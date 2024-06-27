@@ -1,0 +1,42 @@
+import {
+  Entity,
+  PrimaryGeneratedColumn,
+  Column,
+  UpdateDateColumn,
+  CreateDateColumn,
+} from 'typeorm';
+import { Action } from '../dto/action.enum';
+import { Condition } from '../dto/condition.enum';
+
+@Entity({ name: 'attributes' })
+export class Attribute {
+  @PrimaryGeneratedColumn()
+  id: number;
+
+  @Column({ type: 'varchar' })
+  action: Action;
+
+  @Column()
+  subject: string;
+
+  @Column({ type: 'varchar', nullable: true })
+  conditions: string;
+
+  @Column({ name: 'role_id' })
+  roleId: number;
+
+  @CreateDateColumn({ name: 'created_at' })
+  createdAt: Date;
+
+  @UpdateDateColumn({ name: 'updated_at' })
+  updatedAt: Date;
+
+  @Column({ name: 'created_by' })
+  createdBy: number;
+
+  @Column({ name: 'updated_by', nullable: true })
+  updatedBy: number;
+
+  @Column({ name: 'is_deleted', default: false })
+  isDeleted: boolean;
+}
