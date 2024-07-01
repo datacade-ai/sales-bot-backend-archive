@@ -25,6 +25,9 @@ export class Attribute {
   @Column({ name: 'role_id' })
   roleId: number;
 
+  @Column({name:"is_frontend",default:false})
+  isFrontend:boolean
+
   @CreateDateColumn({ name: 'created_at' })
   createdAt: Date;
 
