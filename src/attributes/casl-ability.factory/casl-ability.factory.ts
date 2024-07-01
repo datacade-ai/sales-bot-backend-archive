@@ -14,6 +14,8 @@ import { Attribute } from '../entities/attribute.entity';
 import { Repository } from 'typeorm';
 import { UserOrganization } from 'src/roles/entities/userOrganization.entity';
 import { Tables } from '../dto/tables.enum';
+import { Condition } from '../dto/condition.enum';
+import { PayloadDto } from 'src/guards/dto/payload.dto';
 
 type Subjects = InferSubjects<typeof Organization | typeof User |typeof UserOrganization>| 'all';
 
@@ -29,33 +31,24 @@ export class CaslAbilityFactory {
     private attributeRepository: Repository<Attribute>,
   ) {}
 
-  async createForUser(user: number, organization: number) {
+  async createForUser(user: PayloadDto, organization: number) {
     // get ability instance
-    const { can, cannot, build } = new AbilityBuilder<
+    const builder = new AbilityBuilder<
       PureAbility<[Action, Subjects]>
     >(PureAbility as AbilityClass<AppAbility>);
 
     // get the users roles and his permissions
-    const userRole = await this.getRole(user, organization);
-    const permissions = await this.getPermissionsForRole(userRole.id);
+    const userRole = await this.getRole(user.id, organization);
+    const permissions = await this.getPermissionsForRole(userRole.roleId);
+    
+    for (var permission of permissions) {
+      var subject = this.getSubject(permission.subject);
+      var action = permission.action;
 
-    // loop through the permissions and create the ability
-    permissions.forEach((permission) => {
-      const subject = this.getSubject(permission.subject);
-      const conditions = this.createPermission(permission.conditions, user);
-
-      can(permission.action, subject, conditions);
-    });
-
-    return build();
-  }
-
-  createPermission(condition: string, user: number) {
-    if (condition === 'owner') {
-      return {
-        createdBy: user,
-      };
+      builder.can(action, subject);
     }
+
+    return builder.build();
   }
 
   async getRole(userId: number, organizationId: number) {
@@ -78,8 +71,6 @@ export class CaslAbilityFactory {
       return User;
     } else if (subj === Tables.Organization) {
       return Organization;
-    } else if (subj === 'all') {
-      return [User, Organization];
     }
   }
 }
