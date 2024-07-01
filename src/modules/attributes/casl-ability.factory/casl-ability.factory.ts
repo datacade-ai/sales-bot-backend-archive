@@ -13,6 +13,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Attribute } from '../entities/attribute.entity';
 import { Repository } from 'typeorm';
 import { UserOrganization } from 'src/modules/roles/entities/userOrganization.entity';
+import { Tables } from '../dto/tables.enum';
 
 type Subjects = InferSubjects<typeof Organization | typeof User |typeof UserOrganization>| 'all';
 
@@ -73,9 +74,9 @@ export class CaslAbilityFactory {
   }
 
   getSubject(subj: string) {
-    if (subj === 'user') {
+    if (subj === Tables.USER) {
       return User;
-    } else if (subj === 'organization') {
+    } else if (subj === Tables.Organization) {
       return Organization;
     } else if (subj === 'all') {
       return [User, Organization];
