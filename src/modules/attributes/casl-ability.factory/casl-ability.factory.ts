@@ -4,15 +4,15 @@ import {
   InferSubjects,
   PureAbility,
 } from '@casl/ability';
-import { User } from 'src/home/redacted';
-import { Organization } from 'src/organization/entities/organization.entity';
-import { UserOrganizationService } from 'src/roles/userOrganization.service';
+import { User } from 'src/modules/home/redacted';
+import { Organization } from 'src/modules/organization/entities/organization.entity';
+import { UserOrganizationService } from 'src/modules/roles/userOrganization.service';
 import { Inject, Injectable } from '@nestjs/common';
 import { Action } from '../dto/action.enum';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Attribute } from '../entities/attribute.entity';
 import { Repository } from 'typeorm';
-import { UserOrganization } from 'src/roles/entities/userOrganization.entity';
+import { UserOrganization } from 'src/modules/roles/entities/userOrganization.entity';
 import { Tables } from '../dto/tables.enum';
 import { Condition } from '../dto/condition.enum';
 import { PayloadDto } from 'src/guards/dto/payload.dto';

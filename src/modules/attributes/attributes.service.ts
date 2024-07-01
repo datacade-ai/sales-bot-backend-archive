@@ -1,13 +1,13 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { CreateAttributeDto } from './dto/create-attribute.dto';
 import { UpdateAttributeDto } from './dto/update-attribute.dto';
-import { PayloadDto } from '../guards/dto/payload.dto';
+import { PayloadDto } from '../../guards/dto/payload.dto';
 import { Role } from '../roles/entities/roles.entity';
 import { Attribute } from './entities/attribute.entity';
 import { Repository } from 'typeorm';
 import { InjectRepository } from '@nestjs/typeorm';
-import { UserOrganization } from 'src/roles/entities/userOrganization.entity';
-import { UserOrganizationService } from 'src/roles/userOrganization.service';
+import { UserOrganization } from 'src/modules/roles/entities/userOrganization.entity';
+import { UserOrganizationService } from 'src/modules/roles/userOrganization.service';
 
 @Injectable()
 export class AttributesService {

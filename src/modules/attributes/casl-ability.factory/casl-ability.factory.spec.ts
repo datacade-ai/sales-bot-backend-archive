@@ -6,7 +6,7 @@ import { Attribute } from '../entities/attribute.entity';
 import { Repository } from 'typeorm';
 import { Action } from '../dto/action.enum';
 import { UserOrganization } from 'src/roles/entities/userOrganization.entity';
-import { User } from 'src/home/redacted/user.entity';
+import { User } from 'src/modules/home/redacted/user.entity';
 
 describe('CaslAbilityFactory', () => {
   let caslAbilityFactory: CaslAbilityFactory;

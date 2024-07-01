@@ -1,9 +1,9 @@
 import { AppAbility } from '../casl-ability.factory/casl-ability.factory';
 import { PolicyHandler } from './policy-handler.interface';
 import { Action } from '../dto/action.enum';
-import { Organization } from 'src/organization/entities/organization.entity';
-import { User } from 'src/home/redacted';
-import { UserOrganization } from 'src/roles/entities/userOrganization.entity';
+import { Organization } from 'src/modules/organization/entities/organization.entity';
+import { User } from 'src/modules/home/redacted';
+import { UserOrganization } from 'src/modules/roles/entities/userOrganization.entity';
 
 // User CRUD POLICIES
 export class CreateUserPolicyHandler implements PolicyHandler {
