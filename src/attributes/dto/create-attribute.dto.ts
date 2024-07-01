@@ -1,7 +1,7 @@
 import { IsString, IsNumber, IsNotEmpty } from 'class-validator';
 import { ApiProperty } from '@nestjs/swagger';
 import { Action } from './action.enum';
-import {Tabels} from './tables.enum'
+import {Tables} from './tables.enum'
 
 export class CreateAttributeDto {
   @ApiProperty()
@@ -12,7 +12,7 @@ export class CreateAttributeDto {
   @ApiProperty()
   @IsString()
   @IsNotEmpty()
-  subject: Tabels;
+  subject: Tables;
 
   @ApiProperty()
   @IsString()
