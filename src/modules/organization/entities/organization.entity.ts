@@ -39,6 +39,9 @@ export class Organization {
   @Column()
   revenue: string;
 
+  @Column({name: 'current_owner'})
+  currentOwner: number;
+
   @Column({ nullable: true, name: 'created_by' })
   createdBy: number;
 

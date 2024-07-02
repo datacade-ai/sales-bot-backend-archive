@@ -19,11 +19,14 @@ export class Attribute {
   @Column()
   subject: string;
 
-  @Column({ type: 'varchar', nullable: true })
-  conditions: string;
+  @Column({ type: 'jsonb', nullable: true })
+  conditions: Record<string, string>;
 
   @Column({ name: 'role_id' })
   roleId: number;
+
+  @Column({name:"is_frontend",default:false})
+  isFrontend:boolean
 
   @CreateDateColumn({ name: 'created_at' })
   createdAt: Date;
