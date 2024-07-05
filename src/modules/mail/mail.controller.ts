@@ -1,0 +1,43 @@
+import { Body, Controller, Get,Post, Query, Req, UseGuards } from '@nestjs/common';
+import { GoogleStrategy } from './gmail/google.strategy';
+import { GoogleAuthGuard } from './guards/auth.guard';
+import { Request } from 'express';
+import { EmailService } from './gmail/email.service';
+import { EmailDto } from './dto/email.dto';
+
+@Controller('mail')
+export class MailController {
+  constructor(
+    private readonly googleStrategy: GoogleStrategy,
+    private readonly emailService: EmailService
+  ) {}
+
+
+  @Get('auth/google')
+  @UseGuards(GoogleAuthGuard)
+  async googleAuth() {
+    return { message: 'Google Auth'}
+  }
+
+  @Get('auth/google/callback')
+  @UseGuards(GoogleAuthGuard)
+  async googleAuthCallback(@Req() req:Request) {
+    return req.user;
+  }
+
+  @Post('send-email')
+  async sendEmail(
+    @Query("mailboxEmail") mailboxEmail:string,
+    @Body() emailDto:EmailDto,
+  ) {
+    return await this.emailService.sendEmail(mailboxEmail,emailDto);
+  }
+
+  @Get('read-email')
+  async readEmails(
+    @Query("mailboxEmail") mailboxEmail:string
+  ) {
+    return await this.emailService.readEmails(mailboxEmail);
+  }
+
+}
