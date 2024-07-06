@@ -4,12 +4,16 @@ import { GoogleAuthGuard } from './guards/auth.guard';
 import { Request } from 'express';
 import { EmailService } from './gmail/email.service';
 import { EmailDto } from './dto/email.dto';
+import { AuthGuard } from 'src/guards/auth.guard';
+import { PayloadDto } from 'src/guards/dto/payload.dto';
+import { MailService } from './mail.service';
 
 @Controller('mail')
 export class MailController {
   constructor(
     private readonly googleStrategy: GoogleStrategy,
-    private readonly emailService: EmailService
+    private readonly emailService: EmailService,
+    private readonly mailService: MailService
   ) {}
 
 
@@ -38,6 +42,15 @@ export class MailController {
     @Query("mailboxEmail") mailboxEmail:string
   ) {
     return await this.emailService.readEmails(mailboxEmail);
+  }
+
+  @Get('get-mailboxes')
+  @UseGuards(AuthGuard)
+  async getMailboxes(
+    @Req() req:Request
+  ) {
+    const userId = req["user"] as PayloadDto;
+    return await this.mailService.getMailboxes(userId.id);
   }
 
 }

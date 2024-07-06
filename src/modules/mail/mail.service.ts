@@ -53,4 +53,10 @@ export class MailService {
         const newMailbox = this.mailboxRepository.merge(mailbox); 
         return  await this.mailboxRepository.save(newMailbox);
     }
+
+    async getMailboxes(userId:number): Promise<Mailbox[]> {
+        return await this.mailboxRepository.find({
+            where: { userId }
+        });
+    }
 }
