@@ -45,12 +45,11 @@ export class MailController {
   }
 
   @Get('get-mailboxes')
-  @UseGuards(AuthGuard)
+  // @UseGuards(AuthGuard)
   async getMailboxes(
     @Req() req:Request
   ) {
-    const userId = req["user"] as PayloadDto;
-    return await this.mailService.getMailboxes(userId.id);
+    return await this.mailService.getMailboxes();
   }
 
 }
