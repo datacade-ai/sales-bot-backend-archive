@@ -31,11 +31,13 @@ export class GoogleStrategy extends PassportStrategy(Strategy, 'google') {
     }
 
     async validate(accessToken: string, refreshToken: string, profile:Profile) {
+        const expiresIn = new Date(new Date().getTime() + 3600 * 1000);
         const mailBox:MailboxDto = {
             email: profile.emails[0].value,
             accessToken,
             refreshToken,
-            host: Hosts.GMAIL
+            host: Hosts.GMAIL,
+            accessTokenExpires: expiresIn
         }
         const newMailBox = await this.mailService.createMailbox(mailBox);
         return newMailBox;

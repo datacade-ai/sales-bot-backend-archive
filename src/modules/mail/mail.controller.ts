@@ -1,12 +1,11 @@
 import { Body, Controller, Get,Post, Query, Req, UseGuards } from '@nestjs/common';
 import { GoogleStrategy } from './gmail/google.strategy';
-import { GoogleAuthGuard } from './guards/auth.guard';
+import { GoogleAuthGuard } from './guards/googleAuth.guard';
 import { Request } from 'express';
-import { EmailService } from './gmail/email.service';
+import { EmailService } from './email.service';
 import { EmailDto } from './dto/email.dto';
-import { AuthGuard } from 'src/guards/auth.guard';
-import { PayloadDto } from 'src/guards/dto/payload.dto';
 import { MailService } from './mail.service';
+import { MicrosoftGuard } from './guards/microsoftAuth.guard';
 
 @Controller('mail')
 export class MailController {
@@ -16,13 +15,26 @@ export class MailController {
     private readonly mailService: MailService
   ) {}
 
-
+  // Google Auth Endpoint
   @Get('auth/google')
   @UseGuards(GoogleAuthGuard)
   async googleAuth() {
     return { message: 'Google Auth'}
   }
 
+  // Microsoft Auth Endpoint
+  @Get('auth/microsoft')
+  @UseGuards(MicrosoftGuard)
+  async microsoftAuth() {}
+
+  // Microsoft Auth Callback
+  @Get('auth/microsoft/callback')
+  @UseGuards(MicrosoftGuard)
+  async microsoftAuthCallback(@Req() req:Request) {
+    return { message: 'Microsoft Auth'}
+  }
+
+  // Google Auth Callback
   @Get('auth/google/callback')
   @UseGuards(GoogleAuthGuard)
   async googleAuthCallback(@Req() req:Request) {
@@ -31,17 +43,17 @@ export class MailController {
 
   @Post('send-email')
   async sendEmail(
-    @Query("mailboxEmail") mailboxEmail:string,
+    @Query("mailboxId") mailboxId:number,
     @Body() emailDto:EmailDto,
   ) {
-    return await this.emailService.sendEmail(mailboxEmail,emailDto);
+    return await this.emailService.sendEmail(mailboxId,emailDto);
   }
 
   @Get('read-email')
   async readEmails(
-    @Query("mailboxEmail") mailboxEmail:string
+    @Query("mailboxId") mailboxId:number
   ) {
-    return await this.emailService.readEmails(mailboxEmail);
+    return await this.emailService.readEmails(mailboxId);
   }
 
   @Get('get-mailboxes')

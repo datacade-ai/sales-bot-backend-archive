@@ -1,4 +1,4 @@
-import { IsNotEmpty,IsNumber,IsOptional,IsString } from "class-validator";
+import { IsDate, IsNotEmpty,IsNumber,IsOptional,IsString } from "class-validator";
 import { Hosts } from "../entities/mailHosts.enum";
 
 export class MailboxDto {
@@ -29,4 +29,8 @@ export class MailboxDto {
     @IsString()
     @IsNotEmpty()
     refreshToken: string;
+
+    @IsDate()
+    @IsNotEmpty()
+    accessTokenExpires: Date;
 }

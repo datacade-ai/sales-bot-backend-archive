@@ -20,25 +20,21 @@ export class GmailService implements EmailServerAPI {
     );
   }
 
-  async setCredentials(email:string) {
-    console.log('Setting credentials')
-    const mailbox = await this.mailService.findMailboxByEmail(email)
+  async setCredentials(mailboxId:string) {
+    const mailbox = await this.mailService.findMailboxById(+mailboxId)
 
     this.oauth2Client.setCredentials({
       access_token: mailbox.accessToken,
       refresh_token: mailbox.refreshToken,
     });
-    console.log('Credentials set')
     // Automatically refresh access token when it expires
     this.oauth2Client.on('tokens', (tokens) => {
       if (tokens.refresh_token) {
         mailbox.refreshToken = tokens.refresh_token;
         this.mailService.updateMailbox(mailbox)
-        console.log('New refresh token saved');
       }
       mailbox.accessToken = tokens.access_token;
       this.mailService.updateMailbox(mailbox)
-      console.log('New access token:', tokens.access_token);
     });
   }
 

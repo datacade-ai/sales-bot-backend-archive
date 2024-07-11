@@ -1,8 +1,8 @@
 import { Entity,Column,PrimaryGeneratedColumn,CreateDateColumn,UpdateDateColumn } from "typeorm";
 import { Hosts } from "./mailHosts.enum";
 
-@Entity()
-export class Mailbox {
+@Entity({name:"mailbox_account"})
+export class MailboxAccount {
     @PrimaryGeneratedColumn()
     id: number;
 
@@ -29,6 +29,9 @@ export class Mailbox {
 
     @Column({name:"access_token"})
     accessToken: string;
+
+    @Column({name:"access_token_expires",type:"timestamp"})
+    accessTokenExpires: Date;
 
     @Column({name:"refresh_token"})
     refreshToken: string;

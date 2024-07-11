@@ -1,6 +1,6 @@
 import { PassportSerializer } from '@nestjs/passport';
 import { Injectable } from '@nestjs/common';
-import { Mailbox } from '../entities/mailbox.entity'; 
+import { MailboxAccount } from '../entities/mailbox.entity'; 
 import { MailService } from '../mail.service'; // Adjust the import according to your user service location
 
 @Injectable()
@@ -9,7 +9,7 @@ export class SessionSerializer extends PassportSerializer {
     super();
   }
 
-  serializeUser(mail:Mailbox, done: Function) {
+  serializeUser(mail:MailboxAccount, done: Function) {
     done(null, mail.email);
   }
 
