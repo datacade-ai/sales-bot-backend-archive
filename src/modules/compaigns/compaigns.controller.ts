@@ -8,9 +8,12 @@ export class CampaignController {
 
     @Post()
     async create(@Body() createCampaignDto: CreateCampaignDto): Promise<any> {
-
-        console.log("request agau ", createCampaignDto)
-        return this.campaignService.createCampaign(createCampaignDto);
+        try {
+            console.log("request agai ", createCampaignDto)
+            return await this.campaignService.createCampaign(createCampaignDto);
+        } catch(err) {
+            console.log(err,"err")
+        }
     }
 
     @Get()

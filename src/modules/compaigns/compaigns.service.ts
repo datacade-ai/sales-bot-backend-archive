@@ -21,12 +21,16 @@ export class CampaignService {
         // Destructure DTO
         const { name, is_deleted, is_active, campaign_details, campaign_settings } = createCampaignDto;
 
+        console.log(name,is_active,is_deleted,"name");
+
         // Create Campaign Entity
         const campaign = this.campaignRepository.create({
             name,
             is_deleted,
             is_active,
         });
+
+        console.log("campaign");
 
         // Save Campaign Entity
         await this.campaignRepository.save(campaign);
