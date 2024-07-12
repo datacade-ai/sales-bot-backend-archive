@@ -3,7 +3,7 @@ import { Profile, Strategy } from "passport-google-oauth20";
 import creds from '../credentials/gmail-cred.json';
 import { Inject, Injectable } from "@nestjs/common";
 import { MailService } from "../mail.service";
-import { MailboxDto } from "../dto/mail.dto";
+import { MailboxAccountDto } from "../dto/mail.dto";
 import { Hosts } from "../entities/mailHosts.enum";
 import { access } from "fs";
 
@@ -32,14 +32,14 @@ export class GoogleStrategy extends PassportStrategy(Strategy, 'google') {
 
     async validate(accessToken: string, refreshToken: string, profile:Profile) {
         const expiresIn = new Date(new Date().getTime() + 3600 * 1000);
-        const mailBox:MailboxDto = {
+        const mailboxAccount:MailboxAccountDto = {
             email: profile.emails[0].value,
             accessToken,
             refreshToken,
             host: Hosts.GMAIL,
             accessTokenExpires: expiresIn
         }
-        const newMailBox = await this.mailService.createMailbox(mailBox);
+        const newMailBox = await this.mailService.createMailbox(mailboxAccount);
         return newMailBox;
     }
 }

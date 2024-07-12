@@ -3,7 +3,7 @@ import { PassportStrategy } from '@nestjs/passport';
 import { Strategy } from 'passport-azure-ad-oauth2';
 import { MailService } from '../mail.service';
 import { Hosts } from '../entities/mailHosts.enum';
-import { MailboxDto } from '../dto/mail.dto';
+import { MailboxAccountDto } from '../dto/mail.dto';
 import { Profile } from 'passport';
 import { GraphProvider } from './graph.provider';
 import { response } from 'express';
@@ -53,14 +53,14 @@ export class MicrosoftStrategy {
 
   async validate(expiresIn:Date,accessToken: string, refreshToken: string, profile: ProfileDto): Promise<any> {
     try {
-        const mailBox:MailboxDto = {
+        const mailboxAccount:MailboxAccountDto = {
             email: profile.mail,
             accessToken,
             refreshToken,
             host: Hosts.OUTLOOK,
             accessTokenExpires: expiresIn
         }
-      const newMailBox = await this.mailService.createMailbox(mailBox);
+      const newMailBox = await this.mailService.createMailbox(mailboxAccount);
       return newMailBox
     } catch (err) {
       throw err;

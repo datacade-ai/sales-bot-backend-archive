@@ -1,7 +1,7 @@
 import { IsDate, IsNotEmpty,IsNumber,IsOptional,IsString } from "class-validator";
 import { Hosts } from "../entities/mailHosts.enum";
 
-export class MailboxDto {
+export class MailboxAccountDto {
     @IsNotEmpty()
     @IsNumber()
     userId?:number;

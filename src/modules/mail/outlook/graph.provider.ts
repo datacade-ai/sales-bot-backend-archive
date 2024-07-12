@@ -2,8 +2,8 @@ import { forwardRef, Inject, Injectable } from '@nestjs/common';
 import axios from 'axios';
 import { MicrosoftStrategy } from './microsoft.strategy';
 import { MailService } from '../mail.service';
-import { MailboxAccount } from '../entities/mailbox.entity';
-import { MailboxDto } from '../dto/mail.dto';
+import { MailboxAccount } from '../entities/mailboxAccount.entity';
+import { MailboxAccountDto } from '../dto/mail.dto';
 import { EmailDto } from '../dto/email.dto';
 
 @Injectable()
@@ -86,7 +86,7 @@ export class GraphProvider {
     const now = new Date();
     if (now < mailboxAccount.accessTokenExpires) {
       const tokens = await this.microsoftStrategy.refreshAccessToken(mailboxAccount.id);
-      const mailboxDto:MailboxDto = {
+      const mailboxDto:MailboxAccountDto = {
         email: mailboxAccount.email,
         accessToken: tokens.accessToken,
         refreshToken: tokens.refreshToken,

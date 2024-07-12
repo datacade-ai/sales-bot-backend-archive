@@ -3,7 +3,7 @@ import { MailService } from './mail.service';
 import { MailController } from './mail.controller';
 import { GoogleStrategy } from './gmail/google.strategy';
 import { TypeOrmModule } from '@nestjs/typeorm';
-import { MailboxAccount } from './entities/mailbox.entity';
+import { MailboxAccount } from './entities/mailboxAccount.entity';
 import { User } from '../home/redacted/user.entity';
 import { SessionSerializer } from './gmail/google.serializer';
 import { GmailService } from './gmail/gmail.service';

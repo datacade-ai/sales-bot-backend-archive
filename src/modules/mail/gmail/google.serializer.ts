@@ -1,6 +1,6 @@
 import { PassportSerializer } from '@nestjs/passport';
 import { Injectable } from '@nestjs/common';
-import { MailboxAccount } from '../entities/mailbox.entity'; 
+import { MailboxAccount } from '../entities/mailboxAccount.entity'; 
 import { MailService } from '../mail.service'; // Adjust the import according to your user service location
 
 @Injectable()

@@ -6,7 +6,6 @@ import { Hosts } from "./entities/mailHosts.enum";
 import { GraphProvider } from "./outlook/graph.provider";
 @Injectable()
 export class EmailService {
-    // TODO: based on mailbox type redirect to optlook or google in all functions
     constructor(
         @Inject(GmailService)
         private readonly gmailService: GmailService,
@@ -18,14 +17,14 @@ export class EmailService {
         private readonly graphProvider: GraphProvider
     ) {}
 
-    async sendEmail(mailboxId:number ,emailDto:EmailDto) {
-        console.log('mailboxId',mailboxId);
-        const mailbox = await this.mailService.findMailboxById(+mailboxId);
-        if (mailbox.host === Hosts.GMAIL) {
-            await this.gmailService.setCredentials(mailbox.email);
+    async sendEmail(mailboxAccountId:number ,emailDto:EmailDto) {
+        console.log('mailboxId',mailboxAccountId);
+        const mailboxAccount = await this.mailService.findMailboxById(+mailboxAccountId);
+        if (mailboxAccount.host === Hosts.GMAIL) {
+            await this.gmailService.setCredentials(mailboxAccount.email);
             return await this.gmailService.sendEmail(emailDto.to, emailDto.subject, emailDto.message);
-        } else if (mailbox.host === Hosts.OUTLOOK) {
-            return this.graphProvider.sendEmail(mailbox.id,emailDto);
+        } else if (mailboxAccount.host === Hosts.OUTLOOK) {
+            return this.graphProvider.sendEmail(mailboxAccount.id,emailDto);
         }
     }
 
@@ -34,16 +33,16 @@ export class EmailService {
         return await this.gmailService.createDraft(email, subject, message);
     }
 
-    async readEmails(mailboxId:number) {
-        const mailbox = await this.mailService.findMailboxById(+mailboxId);
-        if (mailbox.host === Hosts.GMAIL) {
+    async readEmails(mailboxAccountId:number) {
+        const mailboxAccount = await this.mailService.findMailboxById(+mailboxAccountId);
+        if (mailboxAccount.host === Hosts.GMAIL) {
         
-            await this.gmailService.setCredentials(mailbox.id as unknown as string);
+            await this.gmailService.setCredentials(mailboxAccount.id as unknown as string);
             return await this.gmailService.readEmails();
         
-        } else if (mailbox.host === Hosts.OUTLOOK) {
+        } else if (mailboxAccount.host === Hosts.OUTLOOK) {
 
-            return this.graphProvider.readEmails(mailbox.id);
+            return this.graphProvider.readEmails(mailboxAccount.id);
         
         }
     }
