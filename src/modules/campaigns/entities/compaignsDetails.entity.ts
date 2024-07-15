@@ -1,6 +1,6 @@
 import { Entity, PrimaryGeneratedColumn, Column, BeforeInsert, BeforeUpdate, OneToOne, JoinColumn } from "typeorm";
 import { Campaign } from "./compaigns.entity"; // Corrected import path
-import { arrayToCommaSeparatedString } from "../../../utils/convertArrayToCommaSeparated";
+import { arrayToCommaSeparatedString } from "../../../utils/utils";
 
 @Entity()
 export class CampaignDetails {

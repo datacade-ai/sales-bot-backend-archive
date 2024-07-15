@@ -6,7 +6,7 @@ import { Campaign } from './entities/campaigns.entity';
 import { CampaignDetails } from './entities/campaignsDetails.entity';
 import { CampaignSettings } from './entities/campaignSetting.entity';
 import { CreateCampaignDto } from './dto/create-campaigns.dto';
-import { commaSeparatedStringToArray } from 'src/utils/convertArrayToCommaSeparated';
+import { commaSeparatedStringToArray } from 'src/utils/utils';
 
 @Injectable()
 export class CampaignService {
