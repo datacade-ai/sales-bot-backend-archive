@@ -28,7 +28,9 @@ export class CampaignController {
 
     @Post('/duplicate/:id')
     async duplicateCampaignById(@Param('id') id: string): Promise<any> {
+        console.log("here")
         const campaignId = parseInt(id, 10);
+        console.log(campaignId,"campaignID")
         return this.campaignService.duplicateCampaign(campaignId)
     }
     
