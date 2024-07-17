@@ -85,7 +85,7 @@ export class CreateCampaignDto {
     created_by: number;
 
     @IsNumber()
-    organization_id: number;
+    duplicate_campaign_id: number;
 
     @ValidateNested()
     @Type(() => CampaignDetailsDto)
