@@ -4,15 +4,26 @@ import { gmail_v1, google } from 'googleapis';
 import creds from '../credentials/gmail-cred.json';
 import { MailService } from '../mail.service';
 import { EmailServerAPI } from '../interfaces/EmailServerAPI.interface';
-
-
+import { EmailStorage } from '../emailStorage.service';
+import { EmailThreadDto } from '../dto/emailThread.dto';
+import { EmailSentRecDto } from '../dto/emailSentRec.dto';
+import { Logger } from '@nestjs/common';
+import { CampaignEnrichedLeadsProvider } from 'src/modules/compaigns/campaignEnrichedLeads.service';
 @Injectable()
 export class GmailService implements EmailServerAPI {
   private oauth2Client: OAuth2Client;
-
+  private userEmail: string;
+  private mailBoxAccountId: number;
+  private logger = new Logger(GmailService.name);
   constructor(
     @Inject(forwardRef(() => MailService))
-    private readonly mailService: MailService
+    private readonly mailService: MailService,
+  
+    @Inject(forwardRef(() => EmailStorage))
+    private readonly emailStorage: EmailStorage,
+
+    @Inject(forwardRef(() => CampaignEnrichedLeadsProvider))
+    private readonly campaignEnrichedLeadsProvider: CampaignEnrichedLeadsProvider
   ) {
     this.oauth2Client = new google.auth.OAuth2(
       creds.web.client_id,
@@ -23,7 +34,8 @@ export class GmailService implements EmailServerAPI {
 
   async setCredentials(mailboxAccountId: string) {
     const mailboxAccount = await this.mailService.findMailboxById(+mailboxAccountId)
-
+    this.userEmail = mailboxAccount.email; 
+    this.mailBoxAccountId = mailboxAccount.id;
     this.oauth2Client.setCredentials({
       access_token: mailboxAccount.accessToken,
       refresh_token: mailboxAccount.refreshToken,
@@ -39,28 +51,24 @@ export class GmailService implements EmailServerAPI {
     });
   }
 
-  async createDraft(userEmail: string, subject: string, message: string) {
-    const gmail = google.gmail({ version: 'v1', auth: this.oauth2Client });
+  async createDraft(userEmail: string, subject: string, message: string) {}
 
-    const raw = this.createEmail(userEmail, subject, message);
-
-    const res = await gmail.users.drafts.create({
-      userId: 'REDACTED',
-      requestBody: {
-        message: {
-          raw: raw,
-        },
-      },
-    });
-
-    return res.data;
-  }
-
-  async sendEmail(userEmail: string, subject: string, message: string, threadId?: string) {
+  async sendEmail(to: string|number, subject: string, message: string, threadId?: string): Promise<EmailThreadDto> {
     this.watchLabel();
+    
+    let userEmail:typeof to;
+    let campaign_email_id: number;
+    if (typeof to === 'number') {
+      const email = await this.campaignEnrichedLeadsProvider.getOne(to);
+      campaign_email_id = to;
+      userEmail = email.emailAddress;
+    } else {
+      userEmail = to;
+    }
 
     const gmail = google.gmail({ version: 'v1', auth: this.oauth2Client });
     const label = await this.getOrCreateLabel();
+
     const raw = this.createEmail(userEmail, subject, message);
 
     const res = await gmail.users.messages.send({
@@ -80,7 +88,23 @@ export class GmailService implements EmailServerAPI {
       },
     });
 
-    return emailWithLabel.data;
+    // saving the thread and message to db
+    const threadDto:EmailThreadDto = {
+      threadId: emailWithLabel.data.threadId,
+      mailboxAccountId: this.mailBoxAccountId,
+      campaignEmailId: campaign_email_id
+    }
+    
+    const emailSentRecDto:EmailSentRecDto = {
+      threadId: emailWithLabel.data.threadId,
+      messageId: messageId
+    }
+
+    const sentEmail = await this.emailStorage.createSentRec(emailSentRecDto);
+    
+    const createdThread = await this.emailStorage.createThread(threadDto);
+
+    return createdThread;
   }
 
   private createEmail(to: string, subject: string, message: string) {
@@ -165,7 +189,7 @@ export class GmailService implements EmailServerAPI {
           console.error(err);
           return;
         }
-        console.log(res.data);
+        this.logger.debug('Watch response for user');
       }
     );
   }
@@ -184,7 +208,7 @@ export class GmailService implements EmailServerAPI {
     }
   }
 
-  async augmentMessages(historyList:gmail_v1.Schema$ListHistoryResponse) {
+  async augmentMessages(historyList:gmail_v1.Schema$ListHistoryResponse):Promise<gmail_v1.Schema$HistoryMessageAdded[]> {
     for (const historyItem of historyList.history) {
         if (historyItem.messagesAdded) {
             for (const messageAdded of historyItem.messagesAdded) {
@@ -204,11 +228,13 @@ export class GmailService implements EmailServerAPI {
             }
         }
     }
-
-    return historyList;
+    const flattenedMessages = historyList.history
+      .flatMap(item => item.messagesAdded)
+      .filter(message => message !== null && message !== undefined);
+    return flattenedMessages;
   }
 
-  async getHistoryByHistoryId(historyId: string) {
+  async getHistoryByHistoryId(historyId: string): Promise<gmail_v1.Schema$HistoryMessageAdded[]|[]> {
     const gmail = google.gmail({ version: 'v1', auth: this.oauth2Client });
     const res = await gmail.users.history.list({
       userId: 'REDACTED',
@@ -216,7 +242,8 @@ export class GmailService implements EmailServerAPI {
     });
 
     if (!res.data.history) {
-      return res.data;
+      const messageAdded = [];
+      return messageAdded
     }
     const augmentedHistory = await this.augmentMessages(res.data);
 

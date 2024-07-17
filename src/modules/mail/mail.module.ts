@@ -11,9 +11,13 @@ import { AuthModule } from '../auth/auth.module';
 import { RolesModule } from '../roles/roles.module';
 import { GmailModule } from './gmail/gmail.module';
 import { forwardRef } from '@nestjs/common';
+import { EmailStorage } from './emailStorage.service';
+import { EmailThreads } from './entities/emailThread.entity';
+import { EmailSentRec } from './entities/emailSentRec.entity';
+
 @Module({
   imports:[
-    TypeOrmModule.forFeature([MailboxAccount,User]),
+    TypeOrmModule.forFeature([MailboxAccount,User,EmailThreads,EmailSentRec]),
     AuthModule,
     RolesModule,
     forwardRef(()=>GmailModule)
@@ -24,9 +28,11 @@ import { forwardRef } from '@nestjs/common';
     EmailService,
     MicrosoftStrategy,
     GraphProvider,
+    EmailStorage,
   ],
   exports: [
-    MailService
+    MailService,
+    EmailStorage
   ]
 })
 export class MailModule {}

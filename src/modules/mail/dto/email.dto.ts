@@ -2,9 +2,8 @@ import { IsEmail, IsNotEmpty, IsString } from 'class-validator';
 
 export class EmailDto {
 
-    @IsEmail()
     @IsNotEmpty()
-    to: string;
+    to: string|number;
 
     @IsEmail()
     @IsNotEmpty()

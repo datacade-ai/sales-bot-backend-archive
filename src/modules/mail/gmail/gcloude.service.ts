@@ -1,6 +1,6 @@
 import {PubSub, Message} from '@google-cloud/pubsub';
 import creds from '../credentials/gcloude-cred.json'
-import { Inject, Injectable } from '@nestjs/common';
+import { Controller, Inject, Injectable } from '@nestjs/common';
 import { Logger,forwardRef } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { GmailService } from './gmail.service';
@@ -8,6 +8,9 @@ import { MailService } from '../mail.service';
 import { writeFile } from 'fs';
 import { GmailHistoryProvider } from './history.service';
 import { InputHistoryDto } from './dto/inputHistory.dto';
+import { EmailStorage } from '../emailStorage.service';
+import { EmailSentRecDto } from '../dto/emailSentRec.dto';
+import { gmail_v1 } from 'googleapis';
 
 @Injectable()
 export class GCloudProvider{
@@ -25,7 +28,10 @@ export class GCloudProvider{
         private readonly mailService: MailService,
 
         @Inject(GmailHistoryProvider)
-        private readonly history: GmailHistoryProvider
+        private readonly history: GmailHistoryProvider,
+
+        @Inject(forwardRef(() => EmailStorage))
+        private readonly emailStorage: EmailStorage
     ){
         this.logger.log('Connecting to google cloud');
         this.pubsub = new PubSub({
@@ -43,33 +49,61 @@ export class GCloudProvider{
         const messages = subscription.addListener('message', this.messageHandler.bind(this));
         
         setTimeout(() => {
-            messages.removeListener('message', this.messageHandler.bind(this));
+            messages.removeAllListeners();
         },5000)
 
         return messages;
     }
 
     async messageHandler(message: Message) {
-        
-        const message_data:InputHistoryDto = JSON.parse(message.data.toString());
-        const mailboxAccount = await this.mailService.findMailboxByEmail(message_data.emailAddress);
-        
-        console.log("message_data: ",message_data);
-        const history = await this.history.createHistory(message_data);
-
-        await this.gmailService.setCredentials(mailboxAccount.id.toString());
-        const historyInfo = await this.gmailService.getHistoryByHistoryId(history.historyId.toString());
-        
-        if(!historyInfo.history){
-            message.ack();
-            console.log(historyInfo)
-            console.log('No history found');
+        try {
+          const messageData: InputHistoryDto = JSON.parse(message.data.toString());
+          const mailboxAccount = await this.mailService.findMailboxByEmail(messageData.emailAddress);
+    
+          this.logger.debug(`Processing message for ${messageData.emailAddress}`);
+          
+          const history = await this.history.createHistory(messageData);
+    
+          await this.gmailService.setCredentials(mailboxAccount.id.toString());
+          const historyInfo = await this.gmailService.getHistoryByHistoryId(history.historyId.toString());
+    
+          if (historyInfo.length === 0) {
             return;
-        }
+          } else {
+            historyInfo.forEach(async (history:gmail_v1.Schema$HistoryMessageAdded) => {
+              const thread = await this.emailStorage.getThread(history.message.threadId);
+              
+              if (!thread){
+                this.logger.debug(`email received from ${history.message.from} but it was ignores since the thread id did not exist in the database`);
+                return;
+              }
 
-        writeFile('history.json', JSON.stringify(historyInfo),()=>{});
-        console.log('History received: ',historyInfo);
-        console.log("")
-        message.ack();
+              if(history.message.labelIds.includes('SENT')){
+                const emailSentRec:EmailSentRecDto = {
+                  messageId: history.message.id,
+                  threadId: history.message.threadId,
+                  s3Location: null
+                };
+                await this.emailStorage.createSentRec(emailSentRec);
+                this.logger.debug(`Email sent to ${history.message.to}`);
+                return;
+              } else if (history.message.labelIds.includes('INBOX')) {
+                const emailSentRec:EmailSentRecDto = {
+                  messageId: history.message.id,
+                  threadId: history.message.threadId,
+                  s3Location: null
+                };
+                this.logger.debug(`Email received from ${history.message.from}`);
+                await this.emailStorage.createSentRec(emailSentRec);
+                return;
+              }
+            });
+            this.logger.debug('History received:', historyInfo);
+          }
+        } catch (error) {
+          this.logger.error(`Error processing message: ${error.message}`);
+        } finally {
+          message.ack();
+        }
     }
 }
