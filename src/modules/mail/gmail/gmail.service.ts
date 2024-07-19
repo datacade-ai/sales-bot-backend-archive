@@ -212,7 +212,13 @@ export class GmailService implements EmailServerAPI {
     for (const historyItem of historyList.history) {
         if (historyItem.messagesAdded) {
             for (const messageAdded of historyItem.messagesAdded) {
-                const messageDetails = await this.getMessageDetails(messageAdded.message.id);
+                let messageDetails: gmail_v1.Schema$Message;
+                try{
+                  messageDetails = await this.getMessageDetails(messageAdded.message.id);
+                } catch {
+                  this.logger.error(`Error fetching message details for message with id ${messageAdded.message.id}`);
+                  continue;
+                }
                 const headers = messageDetails.payload.headers;
 
                 // Extracting specific fields from the message headers
@@ -236,17 +242,22 @@ export class GmailService implements EmailServerAPI {
 
   async getHistoryByHistoryId(historyId: string): Promise<gmail_v1.Schema$HistoryMessageAdded[]|[]> {
     const gmail = google.gmail({ version: 'v1', auth: this.oauth2Client });
-    const res = await gmail.users.history.list({
-      userId: 'REDACTED',
-      startHistoryId: historyId
-    });
-
-    if (!res.data.history) {
-      const messageAdded = [];
-      return messageAdded
+    try{
+      const res = await gmail.users.history.list({
+        userId: 'REDACTED',
+        startHistoryId: historyId
+      });
+      if (!res.data.history) {
+        const messageAdded = [];
+        return messageAdded
+      }
+      this.logger.debug('History received: ',res.data);
+      const augmentedHistory = await this.augmentMessages(res.data);
+      
+      return augmentedHistory;
+    } catch (error) {
+      this.logger.error(`Error fetching history by history id: ${error.message}`);
+      return [];
     }
-    const augmentedHistory = await this.augmentMessages(res.data);
-
-    return augmentedHistory;
   }
 }
