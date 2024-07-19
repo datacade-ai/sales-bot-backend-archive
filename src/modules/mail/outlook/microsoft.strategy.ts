@@ -30,7 +30,7 @@ export class MicrosoftStrategy {
       objectID: "REDACTED",
       clientSecret: 'REDACTED',
       callbackURL: 'https://example.invalid',
-      scope: ['user.read', 'mail.read', 'mail.send','offline_access'],
+      scope: ['user.read', 'mail.read', 'mail.send','offline_access','mail.readwrite'],
       responseType: 'code',
       responseMode: 'query',
       tenant: 'consumers',
@@ -84,7 +84,6 @@ export class MicrosoftStrategy {
             },
         });
         const json = response.data;
-        console.log(json)
 
         // save new access token
 

@@ -12,7 +12,7 @@ export class MailboxAccountDto {
 
     @IsNotEmpty()
     @IsString()
-    host?: Hosts;
+    host: Hosts;
 
     @IsNumber()
     @IsOptional()

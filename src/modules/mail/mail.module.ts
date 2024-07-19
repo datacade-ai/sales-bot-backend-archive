@@ -14,20 +14,19 @@ import { forwardRef } from '@nestjs/common';
 import { EmailStorage } from './emailStorage.service';
 import { EmailThreads } from './entities/emailThread.entity';
 import { EmailSentRec } from './entities/emailSentRec.entity';
-
+import { OutlookModule } from './outlook/outlook.module';
 @Module({
   imports:[
     TypeOrmModule.forFeature([MailboxAccount,User,EmailThreads,EmailSentRec]),
     AuthModule,
     RolesModule,
-    forwardRef(()=>GmailModule)
+    forwardRef(()=>GmailModule),
+    forwardRef(()=>OutlookModule)
   ],
   controllers: [MailController],
   providers: [
     MailService,
     EmailService,
-    MicrosoftStrategy,
-    GraphProvider,
     EmailStorage,
   ],
   exports: [
