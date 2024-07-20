@@ -18,10 +18,9 @@ export class EmailService {
     ) {}
 
     async sendEmail(mailboxAccountId:number ,emailDto:EmailDto) {
-        console.log('mailboxId',mailboxAccountId);
         const mailboxAccount = await this.mailService.findMailboxById(+mailboxAccountId);
         if (mailboxAccount.host === Hosts.GMAIL) {
-            await this.gmailService.setCredentials(mailboxAccount.email);
+            await this.gmailService.setCredentials(mailboxAccount.id as unknown as string);
             return await this.gmailService.sendEmail(emailDto.to, emailDto.subject, emailDto.message);
         } else if (mailboxAccount.host === Hosts.OUTLOOK) {
             return this.graphProvider.sendEmail(mailboxAccount.id,emailDto);
