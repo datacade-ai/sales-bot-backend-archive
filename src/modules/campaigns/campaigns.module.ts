@@ -1,10 +1,10 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
-import { Campaign } from './entities/compaigns.entity';
-import { CampaignDetails } from './entities/compaignsDetails.entity';
-import { CampaignSettings } from './entities/compaignSetting.entity';
-import { CampaignController } from './compaigns.controller';
-import { CampaignService } from './compaigns.service';
+import { Campaign } from './entities/campaigns.entity';
+import { CampaignDetails } from './entities/campaignsDetails.entity';
+import { CampaignSettings } from './entities/campaignSetting.entity';
+import { CampaignController } from './campaigns.controller';
+import { CampaignService } from './campaigns.service';
 import { CampaignEmails } from './entities/campaignEmails.entity';
 import { CampaignEnrichedLeads } from './entities/campaignEnrichedLeads.entity';
 import { CampaignEmailProvider } from './campaignEmail.service';

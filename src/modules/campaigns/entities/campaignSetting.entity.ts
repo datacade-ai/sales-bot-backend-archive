@@ -1,5 +1,5 @@
 import { Entity, PrimaryGeneratedColumn, Column, OneToOne, JoinColumn } from "typeorm";
-import { Campaign } from "./compaigns.entity";
+import { Campaign } from "./campaigns.entity";
 
 @Entity()
 export class CampaignSettings {

@@ -1,6 +1,7 @@
 import { Entity, PrimaryGeneratedColumn, Column, CreateDateColumn, UpdateDateColumn, OneToOne } from "typeorm";
-import { CampaignDetails } from "./compaignsDetails.entity"; 
-import { CampaignSettings } from "./compaignSetting.entity"; 
+import { CampaignDetails } from "./campaignsDetails.entity"; 
+import { CampaignSettings } from "./campaignSetting.entity"; 
+import { CampaignStatus } from "src/constants/CampaignConstant";
 
 @Entity()
 export class Campaign {
@@ -15,6 +16,29 @@ export class Campaign {
 
     @Column({ default: true })
     is_active: boolean;
+
+    @Column({ default: true })
+    is_published: boolean;
+
+    @Column({ default: true })
+    original_campaign_id: number;
+
+    @Column({ default: true })
+    user_organization_id: number;
+    
+    @Column({ default: true })
+    duplicate_campaign_id: number;
+    
+    @Column({
+        type: 'enum',
+        enum: CampaignStatus,
+        default: CampaignStatus.NEW,
+        nullable: true,
+    })
+    status: CampaignStatus;
+
+    @Column({ default: true })
+    version: number;
 
     @CreateDateColumn()
     created_at: Date;

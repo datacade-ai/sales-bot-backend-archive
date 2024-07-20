@@ -8,7 +8,7 @@ import { EmailStorage } from '../emailStorage.service';
 import { EmailThreadDto } from '../dto/emailThread.dto';
 import { EmailSentRecDto } from '../dto/emailSentRec.dto';
 import { Logger } from '@nestjs/common';
-import { CampaignEnrichedLeadsProvider } from 'src/modules/compaigns/campaignEnrichedLeads.service';
+import { CampaignEnrichedLeadsProvider } from 'src/modules/campaigns/campaignEnrichedLeads.service';
 @Injectable()
 export class GmailService implements EmailServerAPI {
   private oauth2Client: OAuth2Client;
@@ -56,7 +56,7 @@ export class GmailService implements EmailServerAPI {
   async sendEmail(to: string|number, subject: string, message: string, threadId?: string): Promise<EmailThreadDto> {
     this.watchLabel();
     
-    let userEmail:typeof to;
+    let userEmail:string;
     let campaign_email_id: number;
     if (typeof to === 'number') {
       const email = await this.campaignEnrichedLeadsProvider.getOne(to);
