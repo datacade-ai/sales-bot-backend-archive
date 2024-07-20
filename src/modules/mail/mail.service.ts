@@ -5,6 +5,7 @@ import { Repository } from 'typeorm';
 import { MailboxAccountDto } from './dto/mail.dto';
 import { User } from '../home/redacted/user.entity';
 import { GmailService } from './gmail/gmail.service';
+import { Hosts } from './entities/mailHosts.enum';
 
 @Injectable()
 export class MailService {
@@ -37,9 +38,9 @@ export class MailService {
         }
       }
 
-    async findMailboxByEmail(email: string): Promise<MailboxAccount> {
+    async findMailboxByEmail(email: string,host?:Hosts): Promise<MailboxAccount> {
         return await this.mailboxAccountRepository.findOne({
-            where: { email }
+            where: { email,host }
         });
     }
 

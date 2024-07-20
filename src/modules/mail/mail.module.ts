@@ -1,32 +1,38 @@
 import { Module } from '@nestjs/common';
 import { MailService } from './mail.service';
 import { MailController } from './mail.controller';
-import { GoogleStrategy } from './gmail/google.strategy';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { MailboxAccount } from './entities/mailboxAccount.entity';
 import { User } from '../home/redacted/user.entity';
-import { SessionSerializer } from './gmail/google.serializer';
-import { GmailService } from './gmail/gmail.service';
 import { EmailService } from './email.service';
 import { MicrosoftStrategy } from './outlook/microsoft.strategy';
 import { GraphProvider } from './outlook/graph.provider';
 import { AuthModule } from '../auth/auth.module';
 import { RolesModule } from '../roles/roles.module';
+import { GmailModule } from './gmail/gmail.module';
+import { forwardRef } from '@nestjs/common';
+import { EmailStorage } from './emailStorage.service';
+import { EmailThreads } from './entities/emailThread.entity';
+import { EmailSentRec } from './entities/emailSentRec.entity';
+
 @Module({
   imports:[
-    TypeOrmModule.forFeature([MailboxAccount,User]),
+    TypeOrmModule.forFeature([MailboxAccount,User,EmailThreads,EmailSentRec]),
     AuthModule,
-    RolesModule
+    RolesModule,
+    forwardRef(()=>GmailModule)
   ],
   controllers: [MailController],
   providers: [
     MailService,
-    GoogleStrategy,
-    SessionSerializer,
-    GmailService,
     EmailService,
     MicrosoftStrategy,
-    GraphProvider
+    GraphProvider,
+    EmailStorage,
   ],
+  exports: [
+    MailService,
+    EmailStorage
+  ]
 })
 export class MailModule {}
