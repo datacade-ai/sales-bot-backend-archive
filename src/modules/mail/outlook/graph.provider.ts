@@ -11,7 +11,7 @@ import { EmailStorage } from '../emailStorage.service';
 import { In } from 'typeorm';
 import { EmailThreadDto } from '../dto/emailThread.dto';
 import { EmailSentRecDto } from '../dto/emailSentRec.dto';
-import { CampaignEnrichedLeadsProvider } from 'src/modules/compaigns/campaignEnrichedLeads.service';
+import { CampaignEnrichedLeadsProvider } from 'src/modules/campaigns/campaignEnrichedLeads.service';
 @Injectable()
 export class GraphProvider {
   private readonly graphApiUrl = 'REDACTED';
