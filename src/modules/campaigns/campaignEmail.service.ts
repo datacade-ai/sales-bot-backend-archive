@@ -1,5 +1,5 @@
 import { Repository } from "typeorm";
-import { CampaignEmails } from "./entities/campaignEmails.entity";
+import { CampaignEmail } from "./entities/campaignEmail.entity";
 import { Injectable } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
 import { CreateCampaignEmailDto } from "./dto/createCampaignEmail.dto";
@@ -8,16 +8,16 @@ import { CreateCampaignEmailDto } from "./dto/createCampaignEmail.dto";
 export class CampaignEmailProvider {
 
     constructor(
-        @InjectRepository(CampaignEmails)
-        private readonly campaignEmailRepository: Repository<CampaignEmails>
+        @InjectRepository(CampaignEmail)
+        private readonly campaignEmailRepository: Repository<CampaignEmail>
     ){}
 
-    async create(data: CreateCampaignEmailDto): Promise<CampaignEmails> {
+    async create(data: CreateCampaignEmailDto): Promise<CampaignEmail> {
         const campaignEmail = this.campaignEmailRepository.create(data);
         return await this.campaignEmailRepository.save(campaignEmail);
     }
 
-    async getOne(id: number): Promise<CampaignEmails> {
+    async getOne(id: number): Promise<CampaignEmail> {
         return await this.campaignEmailRepository.findOne({
             where: { id }
         });

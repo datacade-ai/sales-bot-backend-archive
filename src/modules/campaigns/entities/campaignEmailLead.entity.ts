@@ -1,4 +1,4 @@
-import { Entity, PrimaryGeneratedColumn, Column, ManyToOne, JoinColumn } from "typeorm";
+import { Entity, PrimaryGeneratedColumn, Column, ManyToOne, JoinColumn,CreateDateColumn,UpdateDateColumn } from "typeorm";
 import { CampaignEmail } from "./campaignEmail.entity";
 
 @Entity('campaign_email_leads')
@@ -26,6 +26,12 @@ export class CampaignEmailLead {
 
     @Column()
     recipient_employee_location: string;
+
+    @CreateDateColumn({name: 'created_at'})
+    createdAt: Date
+
+    @UpdateDateColumn({name: 'updated_at'})
+    updatedAt: Date
 
     @ManyToOne(() => CampaignEmail, campaignEmail => campaignEmail.campaign_email_leads)
     @JoinColumn({ name: 'campaign_email_id' })

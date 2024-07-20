@@ -6,8 +6,8 @@ import { CampaignDetails } from './entities/campaignsDetails.entity';
 import { CampaignSettings } from './entities/campaignSetting.entity';
 import { CampaignEmail } from './entities/campaignEmail.entity';
 import { CampaignEmailLead } from './entities/campaignEmailLead.entity';
-import { CreateCampaignDto } from './dto/create-campaigns.dto';
 import { commaSeparatedStringToArray } from 'src/utils/utils';
+import { CampaignEmailStatus } from './dto/campaignEmailStatus.enum';
 import axios from 'axios';
 
 @Injectable()
@@ -178,7 +178,7 @@ export class CampaignService {
                     campaign_id,
                     subject: email.subject_line,
                     body: email.email_body,
-                    status: 'approved',
+                    status: CampaignEmailStatus.APPROVED,
                 });
 
                 await queryRunner.manager.save(campaignEmail);

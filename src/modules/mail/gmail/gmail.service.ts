@@ -61,7 +61,7 @@ export class GmailService implements EmailServerAPI {
     if (typeof to === 'number') {
       const email = await this.campaignEnrichedLeadsProvider.getOne(to);
       campaign_email_id = to;
-      userEmail = email.emailAddress;
+      userEmail = email.recipient_employee_email;
     } else {
       userEmail = to;
     }
