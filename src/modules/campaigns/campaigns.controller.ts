@@ -39,4 +39,21 @@ export class CampaignController {
         const campaignId = parseInt(id, 10);
         return this.campaignService.updateCampaign(campaignId, createCampaignDto)
     }
+
+    @Put('/status/:id')
+    async updateCampaignStatusById(@Param('id') id: string,@Body() body: any): Promise<any> {
+        const campaignId = parseInt(id, 10);
+        return this.campaignService.updateCampaignById(campaignId, body)
+    }
+
+    @Post('/email')
+    async sendCampaignEmail(@Body() body: any): Promise<any> {
+        return this.campaignService.sendCampaignEmail(body)
+    }
+
+
+    @Post('/email_data')
+    async saveCampaignEmailData(@Body() body: any): Promise<any> {
+        return this.campaignService.saveCampaignEmailData(body)
+    }
 }
