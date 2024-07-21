@@ -1,7 +1,8 @@
-import { Entity, PrimaryGeneratedColumn, Column, CreateDateColumn, UpdateDateColumn, OneToOne } from "typeorm";
+import { Entity, PrimaryGeneratedColumn, Column, CreateDateColumn, UpdateDateColumn, OneToOne, OneToMany } from "typeorm";
 import { CampaignDetails } from "./campaignsDetails.entity"; 
 import { CampaignSettings } from "./campaignSetting.entity"; 
 import { CampaignStatus } from "src/constants/CampaignConstant";
+import { CampaignEmail } from "./campaignEmail.entity";
 
 @Entity()
 export class Campaign {
@@ -51,4 +52,7 @@ export class Campaign {
 
     @OneToOne(() => CampaignSettings, campaignSettings => campaignSettings.campaign)
     campaign_settings: CampaignSettings;
+
+    @OneToMany(() => CampaignEmail, campaignEmail => campaignEmail.campaign)
+    campaign_emails: CampaignEmail[];
 }

@@ -26,15 +26,10 @@ import { ApolloService } from './apollo.service';
 export class CommonController {
   constructor(private readonly usersService: CommonService,private readonly apolloService: ApolloService) {}
 
-  @Get()
-  @ApiOperation({ summary: 'Create User' })
-  @ApiResponse({ status: 201, description: 'User Created', type: EstimatedLeadsDTO })
-  @ApiResponse({ status: 400, description: 'Bad Request' })
-  create(@Body() estimatedLeadsDTO: EstimatedLeadsDTO) {
-    console.log("here")
-    const apiKey = 'REDACTED';
-    let searchParams = 'aaa';
-    return this.apolloService.searchCompanies(apiKey, searchParams);
+  @Get('companies')
+  @ApiOperation({ summary: 'Get Estimated Leads' })
+  getCompaniesCount() {
+    return this.apolloService.getNumberOfCompanies();
   }
 
 }
