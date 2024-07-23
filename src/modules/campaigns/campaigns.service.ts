@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository, Connection } from 'typeorm';
 import { Campaign } from './entities/campaigns.entity';
@@ -6,6 +6,7 @@ import { CampaignDetails } from './entities/campaignsDetails.entity';
 import { CampaignSettings } from './entities/campaignSetting.entity';
 import { CampaignEmail } from './entities/campaignEmail.entity';
 import { CampaignEmailLead } from './entities/campaignEmailLead.entity';
+import { CreateCampaignDto } from './dto/create-campaigns.dto';
 import { commaSeparatedStringToArray } from 'src/utils/utils';
 import { CampaignEmailStatus } from './dto/campaignEmailStatus.enum';
 import axios from 'axios';
@@ -67,17 +68,17 @@ export class CampaignService {
             delete campaign_detail_external.search_parameters;
 
             let payload = {
-                campaign_details: { ...campaign_detail_external, company_name: "abc", campaign_id: campaign.id.toString(), search_parameters: search_param }
+                campaign_details: { ...campaign_detail_external, company_name: "abc", campaign_id: campaign.id.toString(), original_campaign_id }
+                , search_parameters: search_param
             }
 
             // TO BE CHECKED
-            /* const response = await axios.post(`${process.env.BASE_URL_APOLO}/campaigns`, payload, {
+            const response = await axios.post(`${process.env.BASE_URL_APOLO}/campaigns`, payload, {
                 headers: {
                     'Content-Type': 'application/json',
-                    'X-Api-Key': `${process.env.APOLO_API_KEY}`
                 }
             });
-            console.log('Save successfully:', response.data); */
+            console.log('Save successfully:', response.data);
 
             await queryRunner.commitTransaction();
 
@@ -93,6 +94,12 @@ export class CampaignService {
 
     async getAllCampaigns(): Promise<Campaign[]> {
         const campaigns = await this.campaignRepository.find({
+            where: {
+                is_active: true,
+                is_deleted: false,
+                is_published: true
+            },
+            select: ['name', 'id', 'version'],
             relations: ['campaign_details', 'campaign_settings'],
         });
         return campaigns;
@@ -144,8 +151,23 @@ export class CampaignService {
         }
     }
 
-    async updateCampaignById(id: number, body: any): Promise<void> {
-        await this.campaignRepository.update(id, body);
+    async updateCampaignById(id: number, body: any): Promise<any> {
+        try {
+            const oldCampaign = await this.getCampaignById(id);
+            
+            if (!oldCampaign) {
+                throw new NotFoundException(`Campaign with id ${id} not found`);
+            }
+    
+            await this.campaignRepository.update(id, body);
+            return { message: 'Campaign updated successfully' };
+        } catch (error) {
+            if (error instanceof NotFoundException) {
+                throw error;
+            } else {
+                throw new BadRequestException(`Error updating campaign: ${error.message}`);
+            }
+        }
     }
 
     async sendCampaignEmail(body: any): Promise<any> {
@@ -153,7 +175,6 @@ export class CampaignService {
             const response = await axios.post(`${process.env.BASE_URL_APOLO}/emails`, body, {
                 headers: {
                     'Content-Type': 'application/json',
-                    'X-Api-Key': `${process.env.APOLO_API_KEY}`
                 }
             });
             console.log('Email sent successfully:', response.data);
@@ -171,7 +192,7 @@ export class CampaignService {
         await queryRunner.startTransaction();
 
         try {
-            const { campaign_id, emails, research, recipient_employee_name, recipient_employee_title, recipient_organization, recipient_employee_email, recipient_employee_location } = body;
+            const { campaign_id, emails, research, recipient_employee_name, recipient_employee_title, recipient_organization, recipient_employee_email, recipient_employee_location, recipient_employee_apollo, recipient_organization_apollo } = body;
 
             for (const email of emails) {
                 const campaignEmail = await this.campaignEmailRepository.create({
@@ -179,6 +200,8 @@ export class CampaignService {
                     subject: email.subject_line,
                     body: email.email_body,
                     status: CampaignEmailStatus.APPROVED,
+		            email_id: email.email_id,
+                    email_type: email.email_type
                 });
 
                 await queryRunner.manager.save(campaignEmail);
@@ -190,7 +213,9 @@ export class CampaignService {
                     recipient_employee_title,
                     recipient_organization,
                     recipient_employee_email,
-                    recipient_employee_location
+                    recipient_employee_location,
+                    recipient_employee_apollo,
+                    recipient_organization_apollo
                 });
 
                 await queryRunner.manager.save(campaignEmailLead);
@@ -205,6 +230,29 @@ export class CampaignService {
             throw error;
         } finally {
             await queryRunner.release();
+        }
+    }
+    
+
+    async deleteCampaignbyId(id) {
+       await this.updateCampaignById(id, { is_deleted: true });
+       return { success: true }
+    }
+    
+    
+    async fetchPendingEmail() {
+        try {
+            console.log("yahan kuch aaya ")
+            const pendingCampaignEmails = await this.campaignEmailRepository
+                .createQueryBuilder('campaign_email')
+                .leftJoinAndSelect('campaign_email.campaign_email_leads', 'campaign_email_lead')
+                .where('campaign_email.status = :status', { status: 'pending' })
+                .getMany();
+    
+            return pendingCampaignEmails;
+        } catch (error) {
+            console.error('Error fetching pending campaign emails with leads:', error);
+            throw error;
         }
     }
 }

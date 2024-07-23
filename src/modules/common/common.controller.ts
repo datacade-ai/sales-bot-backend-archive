@@ -20,16 +20,15 @@ import { CheckPolicies } from 'src/modules/attributes/policy/policy.decorator';
 import { UpdateUserPolicyHandler } from 'src/modules/attributes/policy/policy-handler.handlers';
 import { Request } from 'express';
 import { ApolloService } from './apollo.service';
+import { GetCompaniesCountDto } from './dto/get_companies_count.dto';
 
 @ApiTags('common')
 @Controller('common')
 export class CommonController {
   constructor(private readonly usersService: CommonService,private readonly apolloService: ApolloService) {}
 
-  @Get('companies')
-  @ApiOperation({ summary: 'Get Estimated Leads' })
-  getCompaniesCount() {
-    return this.apolloService.getNumberOfCompanies();
+  @Get('count')
+  getCompaniesCount(@Query() params: GetCompaniesCountDto) {
+    return this.apolloService.getNumberOfCompanies(params);
   }
-
 }

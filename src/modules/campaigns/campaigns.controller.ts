@@ -1,6 +1,8 @@
-import { Controller, Post, Body, Get, Param, Put } from '@nestjs/common';
+import { Controller, Post, Body, Get, Param, Put, Delete } from '@nestjs/common';
 import { CampaignService } from './campaigns.service';
 import { CreateCampaignDto } from './dto/create-campaigns.dto';
+import { CreateCampaignEmailDto } from './dto/create-campaign-email.dto';
+import { UpdateCampaignStatusDto } from './dto/update-campaign-status.dto';
 
 
 @Controller('campaigns')
@@ -41,7 +43,7 @@ export class CampaignController {
     }
 
     @Put('/status/:id')
-    async updateCampaignStatusById(@Param('id') id: string,@Body() body: any): Promise<any> {
+    async updateCampaignStatusById(@Param('id') id: string,@Body() body: UpdateCampaignStatusDto): Promise<any> {
         const campaignId = parseInt(id, 10);
         return this.campaignService.updateCampaignById(campaignId, body)
     }
@@ -53,7 +55,19 @@ export class CampaignController {
 
 
     @Post('/email_data')
-    async saveCampaignEmailData(@Body() body: any): Promise<any> {
+    async saveCampaignEmailData(@Body() body: CreateCampaignEmailDto): Promise<any> {
         return this.campaignService.saveCampaignEmailData(body)
     }
+
+    @Delete(':id')
+    async deleteCampaign(@Param('id') id): Promise<any> {
+        return this.campaignService.deleteCampaignbyId(id)
+    }
+
+    @Get('/emails')
+    async getPendingEmail(): Promise<any> {
+        return this.campaignService.fetchPendingEmail();
+    }
+
+    
 }

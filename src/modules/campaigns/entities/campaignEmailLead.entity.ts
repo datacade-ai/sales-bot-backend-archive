@@ -36,4 +36,10 @@ export class CampaignEmailLead {
     @ManyToOne(() => CampaignEmail, campaignEmail => campaignEmail.campaign_email_leads)
     @JoinColumn({ name: 'campaign_email_id' })
     campaign_email: CampaignEmail;
+
+    @Column({ type: 'jsonb', nullable: true })
+    recipient_employee_apollo: object;
+
+    @Column({ type: 'jsonb', nullable: true })
+    recipient_organization_apollo: object;
 }
