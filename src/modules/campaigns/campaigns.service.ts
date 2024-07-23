@@ -1,4 +1,5 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+// campaign.service.ts
+import { BadRequestException, Injectable, NotFoundException, InternalServerErrorException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository, Connection } from 'typeorm';
 import { Campaign } from './entities/campaigns.entity';
@@ -9,7 +10,7 @@ import { CampaignEmailLead } from './entities/campaignEmailLead.entity';
 import { CreateCampaignDto } from './dto/create-campaigns.dto';
 import { commaSeparatedStringToArray } from 'src/utils/utils';
 import { CampaignEmailStatus } from './dto/campaignEmailStatus.enum';
-import axios from 'axios';
+import { axiosPostRequest } from 'src/utils/axios';
 
 @Injectable()
 export class CampaignService {
@@ -72,13 +73,8 @@ export class CampaignService {
                 , search_parameters: search_param
             }
 
-            // TO BE CHECKED
-            const response = await axios.post(`${process.env.BASE_URL_APOLO}/campaigns`, payload, {
-                headers: {
-                    'Content-Type': 'application/json',
-                }
-            });
-            console.log('Save successfully:', response.data);
+            const response = await axiosPostRequest(`${process.env.BASE_URL_APOLO}/campaigns`, payload);
+            console.log('Save successfully:', response);
 
             await queryRunner.commitTransaction();
 
@@ -86,23 +82,27 @@ export class CampaignService {
         } catch (err) {
             console.log(err);
             await queryRunner.rollbackTransaction();
-            throw err;
+            throw new InternalServerErrorException(`Error creating campaign: ${err.message}`);
         } finally {
             await queryRunner.release();
         }
     }
 
     async getAllCampaigns(): Promise<Campaign[]> {
-        const campaigns = await this.campaignRepository.find({
-            where: {
-                is_active: true,
-                is_deleted: false,
-                is_published: true
-            },
-            select: ['name', 'id', 'version'],
-            relations: ['campaign_details', 'campaign_settings'],
-        });
-        return campaigns;
+        try {
+            const campaigns = await this.campaignRepository.find({
+                where: {
+                    is_active: true,
+                    is_deleted: false,
+                    is_published: true
+                },
+                select: ['name', 'id', 'version'],
+                relations: ['campaign_details', 'campaign_settings'],
+            });
+            return campaigns;
+        } catch (err) {
+            throw new InternalServerErrorException(`Error fetching campaigns: ${err.message}`);
+        }
     }
 
     async getCampaignById(id: number): Promise<Campaign> {
@@ -119,35 +119,47 @@ export class CampaignService {
             }
             return campaign;
         } catch (error) {
-            throw new NotFoundException(`Campaign with id ${id} not found`);
+            if (error.name === 'EntityNotFound') {
+                throw new NotFoundException(`Campaign with id ${id} not found`);
+            } else {
+                throw new InternalServerErrorException(`Error fetching campaign by id: ${error.message}`);
+            }
         }
     }
 
     async duplicateCampaign(id: number): Promise<any> {
-        let oldCampaign = await this.getCampaignById(id);
-        if (oldCampaign) {
-            delete oldCampaign.id;
-            delete oldCampaign.campaign_details.campaign_id;
-            delete oldCampaign.campaign_details.id;
-            delete oldCampaign.campaign_settings.campaign_id;
-            delete oldCampaign.campaign_settings.id;
-            oldCampaign['duplicate_campaign_id'] = id;
-        }
-        let newCampaign = await this.createCampaign(oldCampaign);
+        try {
+            let oldCampaign = await this.getCampaignById(id);
+            if (oldCampaign) {
+                delete oldCampaign.id;
+                delete oldCampaign.campaign_details.campaign_id;
+                delete oldCampaign.campaign_details.id;
+                delete oldCampaign.campaign_settings.campaign_id;
+                delete oldCampaign.campaign_settings.id;
+                oldCampaign['duplicate_campaign_id'] = id;
+            }
+            let newCampaign = await this.createCampaign(oldCampaign);
 
-        return newCampaign;
+            return newCampaign;
+        } catch (err) {
+            throw new InternalServerErrorException(`Error duplicating campaign: ${err.message}`);
+        }
     }
 
     async updateCampaign(id: number, campaignBody: any): Promise<any> {
-        let oldCampaign = await this.getCampaignById(id);
-        if (oldCampaign) {
-            console.log(oldCampaign.version);
-            campaignBody.version = oldCampaign.version + 1;
-            campaignBody.original_campaign_id = id;
-            let newCampaign = await this.createCampaign(campaignBody);
-            await this.campaignRepository.update(id, { is_published: false });
+        try {
+            let oldCampaign = await this.getCampaignById(id);
+            if (oldCampaign) {
+                console.log(oldCampaign.version);
+                campaignBody.version = oldCampaign.version + 1;
+                campaignBody.original_campaign_id = id;
+                let newCampaign = await this.createCampaign(campaignBody);
+                await this.campaignRepository.update(id, { is_published: false });
 
-            return newCampaign;
+                return newCampaign;
+            }
+        } catch (err) {
+            throw new InternalServerErrorException(`Error updating campaign: ${err.message}`);
         }
     }
 
@@ -172,16 +184,12 @@ export class CampaignService {
 
     async sendCampaignEmail(body: any): Promise<any> {
         try {
-            const response = await axios.post(`${process.env.BASE_URL_APOLO}/emails`, body, {
-                headers: {
-                    'Content-Type': 'application/json',
-                }
-            });
-            console.log('Email sent successfully:', response.data);
-            return response.data;
+            const response = await axiosPostRequest(`${process.env.BASE_URL_APOLO}/emails`, body);
+            console.log('Email sent successfully:', response);
+            return response;
         } catch (error) {
-            console.error('Error sending email:', error.response ? error.response.data : error.message);
-            throw error;
+            console.error('Error sending email:', error.message);
+            throw new InternalServerErrorException(`Error sending campaign email: ${error.message}`);
         }
     }
 
@@ -209,11 +217,11 @@ export class CampaignService {
                 const campaignEmailLead = await this.campaignEmailLeadRepository.create({
                     campaign_email_id: campaignEmail.id,
                     employee_research: research,
-                    recipient_employee_name,
-                    recipient_employee_title,
+                    recipient_employee_name: recipient_employee_apollo.name || '',
+                    recipient_employee_title: recipient_employee_apollo.title || '',
                     recipient_organization,
-                    recipient_employee_email,
-                    recipient_employee_location,
+                    recipient_employee_email: recipient_employee_apollo.email,
+                    recipient_employee_location: recipient_employee_apollo.country,
                     recipient_employee_apollo,
                     recipient_organization_apollo
                 });
@@ -225,9 +233,9 @@ export class CampaignService {
 
             return { message: 'Data saved successfully' };
         } catch (error) {
-            console.error('Error saving campaign email data:', error.response ? error.response.data : error.message);
+            console.error('Error saving campaign email data:', error.message);
             await queryRunner.rollbackTransaction();
-            throw error;
+            throw new InternalServerErrorException(`Error saving campaign email data: ${error.message}`);
         } finally {
             await queryRunner.release();
         }
@@ -235,23 +243,29 @@ export class CampaignService {
     
 
     async deleteCampaignbyId(id) {
-       await this.updateCampaignById(id, { is_deleted: true });
-       return { success: true }
+        try { 
+            await this.updateCampaignById(id, { is_deleted: true });
+            return { success: true }
+        } catch (err) {
+            throw new InternalServerErrorException(`Error deleting campaign: ${err.message}`);
+        }    
     }
-    
-    
-    async fetchPendingEmail() {
+
+    async fetchPendingEmail(campaignId?: number): Promise<any> {
         try {
-            const pendingCampaignEmails = await this.campaignEmailRepository
+            const queryBuilder = this.campaignEmailRepository
                 .createQueryBuilder('campaign_email')
                 .leftJoinAndSelect('campaign_email.campaign_email_leads', 'campaign_email_lead')
-                .where('campaign_email.status = :status', { status: 'pending' })
-                .getMany();
-    
-            return pendingCampaignEmails;
+                .where('campaign_email.status = :status', { status: 'pending' });
+
+            if (campaignId) {
+                queryBuilder.andWhere('campaign_email.campaign_id = :campaignId', { campaignId });
+            }
+
+            return await queryBuilder.getMany();
         } catch (error) {
             console.error('Error fetching pending campaign emails with leads:', error);
-            throw error;
+            throw new InternalServerErrorException(`Error fetching pending campaign emails with leads: ${error.message}`);
         }
     }
 }
