@@ -66,6 +66,7 @@ export class CampaignController {
 
     @Get('/emails/pending')
     async getPendingEmail(@Query('campaign_id') campaignId?: string): Promise<any> {
+        console.log("here");
         return this.campaignService.fetchPendingEmail(parseInt(campaignId));
     }
 

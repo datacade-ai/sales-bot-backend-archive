@@ -207,7 +207,7 @@ export class CampaignService {
                     campaign_id,
                     subject: email.subject_line,
                     body: email.email_body,
-                    status: CampaignEmailStatus.APPROVED,
+                    status: CampaignEmailStatus.PENDING,
 		            email_id: email.email_id,
                     email_type: email.email_type
                 });
@@ -256,9 +256,10 @@ export class CampaignService {
             const queryBuilder = this.campaignEmailRepository
                 .createQueryBuilder('campaign_email')
                 .leftJoinAndSelect('campaign_email.campaign_email_leads', 'campaign_email_lead')
-                .where('campaign_email.status = :status', { status: 'pending' });
+                .where('campaign_email.status = :status', { status: CampaignEmailStatus.PENDING});
 
             if (campaignId) {
+                console.log(campaignId,"campaign_id");
                 queryBuilder.andWhere('campaign_email.campaign_id = :campaignId', { campaignId });
             }
 
