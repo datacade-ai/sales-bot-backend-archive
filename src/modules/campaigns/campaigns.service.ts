@@ -242,7 +242,6 @@ export class CampaignService {
     
     async fetchPendingEmail() {
         try {
-            console.log("yahan kuch aaya ")
             const pendingCampaignEmails = await this.campaignEmailRepository
                 .createQueryBuilder('campaign_email')
                 .leftJoinAndSelect('campaign_email.campaign_email_leads', 'campaign_email_lead')
