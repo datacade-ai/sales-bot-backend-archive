@@ -219,7 +219,7 @@ export class CampaignService {
                     employee_research: research,
                     recipient_employee_name: recipient_employee_apollo.name || '',
                     recipient_employee_title: recipient_employee_apollo.title || '',
-                    recipient_organization,
+                    recipient_organization: recipient_organization_apollo.name || '',
                     recipient_employee_email: recipient_employee_apollo.email,
                     recipient_employee_location: recipient_employee_apollo.country,
                     recipient_employee_apollo,
