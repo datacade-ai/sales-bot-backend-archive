@@ -74,6 +74,8 @@ export class CampaignService {
             }
 
             const response = await axiosPostRequest(`${process.env.BASE_URL_APOLO}/campaigns`, payload);
+
+            await this.sendCampaignEmail({campaign_id: campaign.id.toString(), num_emails: 4})
             console.log('Save successfully:', response);
 
             await queryRunner.commitTransaction();
@@ -88,9 +90,9 @@ export class CampaignService {
         }
     }
 
-    async getAllCampaigns(): Promise<Campaign[]> {
+    async getAllCampaigns(page: number= 1, limit: number= 10): Promise<any> {
         try {
-            const campaigns = await this.campaignRepository.find({
+            const [result, total] = await this.campaignRepository.findAndCount({
                 where: {
                     is_active: true,
                     is_deleted: false,
@@ -98,8 +100,16 @@ export class CampaignService {
                 },
                 select: ['name', 'id', 'version'],
                 relations: ['campaign_details', 'campaign_settings'],
+                take: limit,
+                skip: (page - 1) * limit,
             });
-            return campaigns;
+
+            return {
+                data: result,
+                count: total,
+                page,
+                pageCount: Math.ceil(total / limit),
+            };
         } catch (err) {
             throw new InternalServerErrorException(`Error fetching campaigns: ${err.message}`);
         }
@@ -251,7 +261,7 @@ export class CampaignService {
         }    
     }
 
-    async fetchPendingEmail(campaignId?: number): Promise<any> {
+    async fetchPendingEmail(campaignId?: number, page: number = 1, limit: number = 10): Promise<any> {
         try {
             const queryBuilder = this.campaignEmailRepository
                 .createQueryBuilder('campaign_email')
@@ -262,11 +272,57 @@ export class CampaignService {
                 console.log(campaignId,"campaign_id");
                 queryBuilder.andWhere('campaign_email.campaign_id = :campaignId', { campaignId });
             }
-
-            return await queryBuilder.getMany();
+    
+            const [result, total] = await queryBuilder
+                .take(limit)
+                .skip((page - 1) * limit)
+                .getManyAndCount();
+    
+            return {
+                data: result,
+                count: total,
+                page,
+                pageCount: Math.ceil(total / limit),
+            };
         } catch (error) {
             console.error('Error fetching pending campaign emails with leads:', error);
             throw new InternalServerErrorException(`Error fetching pending campaign emails with leads: ${error.message}`);
         }
     }
+    
+    async updateCampaignEmail(id: number, campaignBody: any): Promise<any> {
+        try {
+            await this.campaignEmailRepository.update(id, campaignBody);
+            return { success: "Status Update Successfully"}
+        } catch (err) {
+            throw new InternalServerErrorException(`Error updating campaign: ${err.message}`);
+        }
+    }
+
+    async fetchCampaignEmailLeads(campaignId?: number, page: number = 1, limit: number = 10): Promise<any> {
+        try {
+            const queryBuilder = this.campaignEmailLeadRepository
+                .createQueryBuilder('campaign_email_lead');
+    
+            if (campaignId) {
+                queryBuilder.where('campaign_email_lead.campaign_email_id = :campaignId', { campaignId });
+            }
+    
+            const [result, total] = await queryBuilder
+                .take(limit)
+                .skip((page - 1) * limit)
+                .getManyAndCount();
+    
+            return {
+                data: result,
+                count: total,
+                page,
+                pageCount: Math.ceil(total / limit),
+            };
+        } catch (error) {
+            console.error('Error fetching campaign email leads:', error);
+            throw new InternalServerErrorException(`Error fetching campaign email leads: ${error.message}`);
+        }
+    }
+    
 }

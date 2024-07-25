@@ -18,8 +18,8 @@ export class CampaignController {
     }
 
     @Get()
-    async findAll(): Promise<any> {
-        return this.campaignService.getAllCampaigns();
+    async findAll(@Query('page') page: number = 1, @Query('limit') limit: number = 10): Promise<any> {
+        return this.campaignService.getAllCampaigns(page, limit);
     }
 
     @Get(':id')
@@ -65,10 +65,22 @@ export class CampaignController {
     }
 
     @Get('/emails/pending')
-    async getPendingEmail(@Query('campaign_id') campaignId?: string): Promise<any> {
-        console.log("here");
-        return this.campaignService.fetchPendingEmail(parseInt(campaignId));
+    async getPendingEmail(@Query('campaign_id') campaignId?: string, @Query('page') page: number = 1,
+    @Query('limit') limit: number = 10): Promise<any> {
+        return this.campaignService.fetchPendingEmail(parseInt(campaignId), page, limit);
     }
 
+    @Put('/emails/status/:campaign_id')
+    async updateCampaignEmailById(@Param('campaign_id') campaign_id: string,@Body() createCampaignDto: CreateCampaignDto): Promise<any> {
+        const campaignId = parseInt(campaign_id, 10);
+        return this.campaignService.updateCampaignEmail(campaignId, createCampaignDto)
+    }
+
+    @Get('/email-leads/pending')
+    async getPendingEmailLeads(@Query('campaign_email_id') campaignEmailId?: string, @Query('page') page: number = 1,
+        @Query('limit') limit: number = 10
+    ): Promise<any> {
+        return this.campaignService.fetchCampaignEmailLeads(parseInt(campaignEmailId), page, limit);
+    }
     
 }
