@@ -75,7 +75,7 @@ export class CampaignService {
 
             const response = await axiosPostRequest(`${process.env.BASE_URL_APOLO}/campaigns`, payload);
 
-            await this.sendCampaignEmail({campaign_id: campaign.id.toString(), num_emails: 4})
+            await this.sendCampaignEmail({campaign_id: campaign.id, num_emails: 4})
             console.log('Save successfully:', response);
 
             await queryRunner.commitTransaction();
