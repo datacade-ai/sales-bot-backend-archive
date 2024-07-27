@@ -55,7 +55,9 @@ export class MailService {
         return  await this.mailboxAccountRepository.save(newMailbox);
     }
 
-    async getMailboxes(): Promise<MailboxAccount[]> {
-        return await this.mailboxAccountRepository.find();
+    async getMailboxes(userId:number): Promise<MailboxAccount[]> {
+        return await this.mailboxAccountRepository.find({
+            where: { userId }
+        });
     }
 }

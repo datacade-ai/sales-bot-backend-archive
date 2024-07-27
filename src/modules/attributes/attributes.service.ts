@@ -55,8 +55,8 @@ export class AttributesService {
       throw new Error('Role not found');
     }
 
-    const attributes = await this.attributeRepository.findOne(
-      { where: { roleId:role.id,isDeleted:false }},
+    const attributes = await this.attributeRepository.find(
+      { where: { roleId:role.id,isDeleted:false,isFrontend:true }},
     )
 
     return attributes;

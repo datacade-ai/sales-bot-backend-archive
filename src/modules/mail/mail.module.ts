@@ -15,11 +15,15 @@ import { EmailStorage } from './emailStorage.service';
 import { EmailThreads } from './entities/emailThread.entity';
 import { EmailSentRec } from './entities/emailSentRec.entity';
 import { OutlookModule } from './outlook/outlook.module';
+import { UsersModule } from '../home/redacted';
+import { ThreadManagerService } from './threadManager.service';
+import { EnrichmentService } from './emailEnrichment.service';
 @Module({
   imports:[
     TypeOrmModule.forFeature([MailboxAccount,User,EmailThreads,EmailSentRec]),
     AuthModule,
     RolesModule,
+    UsersModule,
     forwardRef(()=>GmailModule),
     forwardRef(()=>OutlookModule)
   ],
@@ -28,6 +32,8 @@ import { OutlookModule } from './outlook/outlook.module';
     MailService,
     EmailService,
     EmailStorage,
+    ThreadManagerService,
+    EnrichmentService
   ],
   exports: [
     MailService,

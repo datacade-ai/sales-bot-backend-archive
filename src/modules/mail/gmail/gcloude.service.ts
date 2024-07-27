@@ -63,7 +63,8 @@ export class GCloudProvider{
           this.logger.debug(`Processing message for ${messageData.emailAddress}`);
           
           const history = await this.history.createHistory(messageData);
-    
+          this.logger.debug(`History created: ${history.historyId}`);
+          
           await this.gmailService.setCredentials(mailboxAccount.id.toString());
           const historyInfo = await this.gmailService.getHistoryByHistoryId(history.historyId.toString());
     

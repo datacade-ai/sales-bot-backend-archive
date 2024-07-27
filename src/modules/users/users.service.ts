@@ -110,7 +110,7 @@ export class UsersService {
   async findOne(
     id: number,
     organizationId: number,
-  ): Promise<User | NotFoundException> {
+  ): Promise<User> {
     
     // const isInOrg = await this.isInOrganization(id,organizationId)
 

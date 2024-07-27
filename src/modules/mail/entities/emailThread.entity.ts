@@ -14,6 +14,9 @@ export class EmailThreads {
     @Column({name: 'mailbox_account_id'})
     mailboxAccountId: number;
 
+    @Column({name: 'sent_to', nullable: true})
+    sentTo: string;
+
     @CreateDateColumn({name: 'created_at'})
     createdAt: Date;
 

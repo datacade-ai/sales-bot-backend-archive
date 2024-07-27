@@ -12,8 +12,9 @@ import { In } from 'typeorm';
 import { EmailThreadDto } from '../dto/emailThread.dto';
 import { EmailSentRecDto } from '../dto/emailSentRec.dto';
 import { CampaignEnrichedLeadsProvider } from 'src/modules/campaigns/campaignEnrichedLeads.service';
+import { EmailServerAPI } from '../interfaces/EmailServerAPI.interface';
 @Injectable()
-export class GraphProvider {
+export class GraphProvider{
   private readonly graphApiUrl = 'REDACTED';
   private readonly logger = new Logger(GraphProvider.name);
   constructor(
@@ -48,17 +49,6 @@ export class GraphProvider {
       await this.mailService.findMailboxById(mailboxAccountId)
     );
 
-    let userEmail:typeof email.to;
-    let campaign_email_id: number;
-
-    if(typeof email.to != 'number'){
-      userEmail = email.to;
-    } else {
-      const campaignEnrichedLead = await this.campaignEnrichedLeadsProvider.getOne(email.to);
-      userEmail = campaignEnrichedLead.emailAddress;
-      campaign_email_id = email.to;
-    }
-
     this.logger.debug(`Sending Email ${email}`);
     const draftEmail ={
         subject: email.subject,
@@ -69,7 +59,7 @@ export class GraphProvider {
         toRecipients: [
             {
                 emailAddress: {
-                    address: userEmail
+                    address: email.to
                 }
             }
         ]
@@ -94,6 +84,15 @@ export class GraphProvider {
     const mailboxAccount = await this.checkTokenExpiration(
       await this.mailService.findMailboxById(mailboxAccountId,Hosts.OUTLOOK)
     );
+
+    let campaign_email_id: number;
+
+    if(typeof email.to == 'number'){
+      const campaignEnrichedLead = await this.campaignEnrichedLeadsProvider.getOne(email.to);
+      campaign_email_id = email.to;
+      email.to = campaignEnrichedLead.recipient_employee_email;
+    }
+
     const draft = await this.createDraft(mailboxAccountId, email);
     try {
       const response = await axios.post(`${this.graphApiUrl}/me/messages/${draft.id}/send`, {}, {
@@ -102,9 +101,12 @@ export class GraphProvider {
           'Content-Type': 'application/json',
         },
       });
+      
       const threadDto:EmailThreadDto = {
         threadId: draft.conversationId,
-        mailboxAccountId: mailboxAccount.id
+        mailboxAccountId: mailboxAccount.id,
+        campaignEmailId: campaign_email_id,
+        sentTo: email.to
       }
 
       const emailDto:EmailSentRecDto = {
@@ -158,4 +160,12 @@ export class GraphProvider {
     }
     return mailboxAccount
   }
+
+  getThreads(threadId: string) {
+    
+  }
+  setCredentials(mailboxAccountId: string) {
+    
+  }
+
 }
