@@ -1,6 +1,8 @@
-import { Controller, Post, Body, Get, Param, Put } from '@nestjs/common';
+import { Controller, Post, Body, Get, Param, Put, Delete, Query, ParseIntPipe } from '@nestjs/common';
 import { CampaignService } from './campaigns.service';
 import { CreateCampaignDto } from './dto/create-campaigns.dto';
+import { CreateCampaignEmailDto } from './dto/create-campaign-email.dto';
+import { UpdateCampaignStatusDto } from './dto/update-campaign-status.dto';
 
 
 @Controller('campaigns')
@@ -16,8 +18,8 @@ export class CampaignController {
     }
 
     @Get()
-    async findAll(): Promise<any> {
-        return this.campaignService.getAllCampaigns();
+    async findAll(@Query('page') page: number = 1, @Query('limit') limit: number = 10): Promise<any> {
+        return this.campaignService.getAllCampaigns(page, limit);
     }
 
     @Get(':id')
@@ -41,7 +43,7 @@ export class CampaignController {
     }
 
     @Put('/status/:id')
-    async updateCampaignStatusById(@Param('id') id: string,@Body() body: any): Promise<any> {
+    async updateCampaignStatusById(@Param('id') id: string,@Body() body: UpdateCampaignStatusDto): Promise<any> {
         const campaignId = parseInt(id, 10);
         return this.campaignService.updateCampaignById(campaignId, body)
     }
@@ -56,4 +58,29 @@ export class CampaignController {
     async saveCampaignEmailData(@Body() body: any): Promise<any> {
         return this.campaignService.saveCampaignEmailData(body)
     }
+
+    @Delete(':id')
+    async deleteCampaign(@Param('id') id): Promise<any> {
+        return this.campaignService.deleteCampaignbyId(id)
+    }
+
+    @Get('/emails/pending')
+    async getPendingEmail(@Query('campaign_id') campaignId?: string, @Query('page') page: number = 1,
+    @Query('limit') limit: number = 10): Promise<any> {
+        return this.campaignService.fetchPendingEmail(parseInt(campaignId), page, limit);
+    }
+
+    @Put('/emails/status/:campaign_id')
+    async updateCampaignEmailById(@Param('campaign_id') campaign_id: string,@Body() createCampaignDto: CreateCampaignDto): Promise<any> {
+        const campaignId = parseInt(campaign_id, 10);
+        return this.campaignService.updateCampaignEmail(campaignId, createCampaignDto)
+    }
+
+    @Get('/email-leads/pending')
+    async getPendingEmailLeads(@Query('campaign_email_id') campaignEmailId?: string, @Query('page') page: number = 1,
+        @Query('limit') limit: number = 10
+    ): Promise<any> {
+        return this.campaignService.fetchCampaignEmailLeads(parseInt(campaignEmailId), page, limit);
+    }
+    
 }

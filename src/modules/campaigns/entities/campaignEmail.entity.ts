@@ -33,4 +33,14 @@ export class CampaignEmail {
 
     @OneToMany(() => CampaignEmailLead, campaignEmailLead => campaignEmailLead.campaign_email)
     campaign_email_leads: CampaignEmailLead[];
+
+    @Column({ type: 'integer', nullable: true })
+    email_id: number;
+
+    @Column({ nullable: true })
+    email_type: String;
+
+    
+
+    
 }

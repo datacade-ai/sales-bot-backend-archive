@@ -1,10 +1,11 @@
-import { Entity, PrimaryGeneratedColumn, Column, CreateDateColumn, UpdateDateColumn, OneToOne, OneToMany } from "typeorm";
+import { Entity, PrimaryGeneratedColumn, Column, CreateDateColumn, UpdateDateColumn, OneToOne, OneToMany,Index } from "typeorm";
 import { CampaignDetails } from "./campaignsDetails.entity"; 
 import { CampaignSettings } from "./campaignSetting.entity"; 
 import { CampaignStatus } from "src/constants/CampaignConstant";
 import { CampaignEmail } from "./campaignEmail.entity";
 
 @Entity()
+@Index(["name"], { unique: true })
 export class Campaign {
     @PrimaryGeneratedColumn()
     id: number;
@@ -40,6 +41,9 @@ export class Campaign {
 
     @Column({ default: true })
     version: number;
+
+    @Column({ type: 'varchar', nullable: true })
+    reason: string;
 
     @CreateDateColumn()
     created_at: Date;
