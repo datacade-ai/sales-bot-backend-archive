@@ -45,6 +45,7 @@ export class GmailService {
     });
     // Automatically refresh access token when it expires
     this.oauth2Client.on('tokens', (tokens) => {
+      this.logger.debug('Gmail Tokens are refreshed');
       if (tokens.refresh_token) {
         mailboxAccount.refreshToken = tokens.refresh_token;
         this.mailService.updateMailbox(mailboxAccount)
@@ -259,7 +260,24 @@ export class GmailService {
     return flattenedMessages;
   }
 
+  async ensureValidTokens() {
+    const currentTime = Math.floor(Date.now() / 1000);
+    const tokenExpiryTime = this.oauth2Client.credentials.expiry_date / 1000;
+
+    if (tokenExpiryTime && tokenExpiryTime < currentTime + 300) {
+      await this.oauth2Client.refreshAccessToken();
+      const tokens = this.oauth2Client.credentials;
+      const mailboxAccount = await this.mailService.findMailboxById(this.mailBoxAccountId);
+      mailboxAccount.accessToken = tokens.access_token;
+      if (tokens.refresh_token) {
+        mailboxAccount.refreshToken = tokens.refresh_token;
+      }
+      await this.mailService.updateMailbox(mailboxAccount);
+    }
+  }
+
   async getHistoryByHistoryId(historyId: string): Promise<gmail_v1.Schema$HistoryMessageAdded[]|[]> {
+    await this.ensureValidTokens();
     const gmail = google.gmail({ version: 'v1', auth: this.oauth2Client });
     try{
       const res = await gmail.users.history.list({
