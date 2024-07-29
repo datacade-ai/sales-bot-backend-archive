@@ -18,7 +18,6 @@ export class MicrosoftGuard implements CanActivate {
         } else {
             const token = await this.microsoftStrategy.getAccessToken(queryParams.code)
             const user = await this.microsoftStrategy.getUserProfile(token.access_token)
-            console.log(token)
             const expiresIn = new Date(new Date().getTime() + token.expires_in * 1000)
             this.microsoftStrategy.validate(expiresIn,token.access_token, token.refresh_token, user)
         }

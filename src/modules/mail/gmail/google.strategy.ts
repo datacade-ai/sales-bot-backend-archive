@@ -5,18 +5,20 @@ import { Inject, Injectable } from "@nestjs/common";
 import { MailService } from "../mail.service";
 import { MailboxAccountDto } from "../dto/mail.dto";
 import { Hosts } from "../entities/mailHosts.enum";
-import { access } from "fs";
+import { ConfigService } from "@nestjs/config";
 
 @Injectable()
 export class GoogleStrategy extends PassportStrategy(Strategy, 'google') {
     constructor(
         @Inject(MailService)
-        private readonly mailService: MailService
+        private readonly mailService: MailService,
+
+        private readonly configService: ConfigService
     ) {
         super({
-            clientID: creds.web.client_id,
-            clientSecret: creds.web.client_secret,
-            callbackURL: creds.web.redirect_uris[0],
+            clientID: configService.get('GOOGLE_OAUTH_CLIENT_ID'),
+            clientSecret: configService.get('GOOGLE_OAUTH_CLIENT_SECRET'),
+            callbackURL: configService.get('GOOGLE_OAUTH_REDIRECT_URIS'),
             accessType: 'offline',
             scope: ['email', 'profile','https://example.invalid']
         });
