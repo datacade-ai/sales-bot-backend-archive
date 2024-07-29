@@ -25,7 +25,7 @@ export class MailService {
           throw new Error('The mailbox you are trying to connect does not exist in the system. Please create an account first.');
         }
     
-        const existingMailbox = await this.mailboxAccountRepository.findOne({ where: { email: mailboxAccountDto.email } });
+        const existingMailbox = await this.mailboxAccountRepository.findOne({ where: { email: mailboxAccountDto.email,host:mailboxAccountDto.host } });
     
         if (!existingMailbox) {
             mailboxAccountDto.userId = user.id;
@@ -44,9 +44,9 @@ export class MailService {
         });
     }
 
-    async findMailboxById(id: number): Promise<MailboxAccount> {
+    async findMailboxById(id: number,host?:Hosts): Promise<MailboxAccount> {
         return await this.mailboxAccountRepository.findOne({
-            where: { id }
+            where: { id,host }
         });
     }
 
@@ -55,7 +55,9 @@ export class MailService {
         return  await this.mailboxAccountRepository.save(newMailbox);
     }
 
-    async getMailboxes(): Promise<MailboxAccount[]> {
-        return await this.mailboxAccountRepository.find();
+    async getMailboxes(userId:number): Promise<MailboxAccount[]> {
+        return await this.mailboxAccountRepository.find({
+            where: { userId }
+        });
     }
 }

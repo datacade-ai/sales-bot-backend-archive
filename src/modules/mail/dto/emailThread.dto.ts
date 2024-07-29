@@ -1,4 +1,4 @@
-import { IsNotEmpty,IsOptional,IsString } from "class-validator";
+import { IsNotEmpty,IsNumber,IsOptional,IsString } from "class-validator";
 import {EmailThreads} from "../entities/emailThread.entity";
 
 export class EmailThreadDto implements Partial<EmailThreads>{
@@ -8,10 +8,14 @@ export class EmailThreadDto implements Partial<EmailThreads>{
     threadId: string;
 
     @IsNotEmpty()
-    @IsString()
+    @IsNumber()
     mailboxAccountId: number;
 
     @IsOptional()
-    @IsString()
+    @IsNumber()
     campaignEmailId?: number;
+
+    @IsNotEmpty()
+    @IsString()
+    sentTo: string;
 }

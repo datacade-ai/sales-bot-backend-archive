@@ -10,7 +10,7 @@ import { EmailSentRecDto } from '../dto/emailSentRec.dto';
 import { Logger } from '@nestjs/common';
 import { CampaignEnrichedLeadsProvider } from 'src/modules/campaigns/campaignEnrichedLeads.service';
 @Injectable()
-export class GmailService implements EmailServerAPI {
+export class GmailService {
   private oauth2Client: OAuth2Client;
   private userEmail: string;
   private mailBoxAccountId: number;
@@ -34,6 +34,9 @@ export class GmailService implements EmailServerAPI {
 
   async setCredentials(mailboxAccountId: string) {
     const mailboxAccount = await this.mailService.findMailboxById(+mailboxAccountId)
+    if (!mailboxAccount) {
+      throw new Error('Mailbox account not found for id : '+ mailboxAccountId);
+    }
     this.userEmail = mailboxAccount.email; 
     this.mailBoxAccountId = mailboxAccount.id;
     this.oauth2Client.setCredentials({
@@ -42,6 +45,7 @@ export class GmailService implements EmailServerAPI {
     });
     // Automatically refresh access token when it expires
     this.oauth2Client.on('tokens', (tokens) => {
+      this.logger.debug('Gmail Tokens are refreshed');
       if (tokens.refresh_token) {
         mailboxAccount.refreshToken = tokens.refresh_token;
         this.mailService.updateMailbox(mailboxAccount)
@@ -92,7 +96,8 @@ export class GmailService implements EmailServerAPI {
     const threadDto:EmailThreadDto = {
       threadId: emailWithLabel.data.threadId,
       mailboxAccountId: this.mailBoxAccountId,
-      campaignEmailId: campaign_email_id
+      campaignEmailId: campaign_email_id,
+      sentTo: userEmail
     }
     
     const emailSentRecDto:EmailSentRecDto = {
@@ -194,6 +199,21 @@ export class GmailService implements EmailServerAPI {
     );
   }
 
+  async getThreads(threadId: string,format: 'full'|'metadata'|'minimal' = 'full') {
+    const gmail = google.gmail({ version: 'v1', auth: this.oauth2Client });
+    try{
+      const res = await gmail.users.threads.get({
+        userId: 'REDACTED',
+        id: threadId,
+        format: format
+      });
+      return res.data;
+    } catch (error) {
+      this.logger.error(`Error fetching thread by thread id: ${error}`);
+      return [];
+    }
+  }
+
   async getMessageDetails(messageId: string) {
     const gmail = google.gmail({ version: 'v1', auth: this.oauth2Client });
     try {
@@ -240,7 +260,24 @@ export class GmailService implements EmailServerAPI {
     return flattenedMessages;
   }
 
+  async ensureValidTokens() {
+    const currentTime = Math.floor(Date.now() / 1000);
+    const tokenExpiryTime = this.oauth2Client.credentials.expiry_date / 1000;
+
+    if (tokenExpiryTime && tokenExpiryTime < currentTime + 300) {
+      await this.oauth2Client.refreshAccessToken();
+      const tokens = this.oauth2Client.credentials;
+      const mailboxAccount = await this.mailService.findMailboxById(this.mailBoxAccountId);
+      mailboxAccount.accessToken = tokens.access_token;
+      if (tokens.refresh_token) {
+        mailboxAccount.refreshToken = tokens.refresh_token;
+      }
+      await this.mailService.updateMailbox(mailboxAccount);
+    }
+  }
+
   async getHistoryByHistoryId(historyId: string): Promise<gmail_v1.Schema$HistoryMessageAdded[]|[]> {
+    await this.ensureValidTokens();
     const gmail = google.gmail({ version: 'v1', auth: this.oauth2Client });
     try{
       const res = await gmail.users.history.list({
@@ -256,7 +293,7 @@ export class GmailService implements EmailServerAPI {
       
       return augmentedHistory;
     } catch (error) {
-      this.logger.error(`Error fetching history by history id: ${error.message}`);
+      this.logger.error(`Error fetching history by history id: ${error}`);
       return [];
     }
   }
