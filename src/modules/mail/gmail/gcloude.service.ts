@@ -1,6 +1,5 @@
 import {PubSub, Message} from '@google-cloud/pubsub';
-import creds from '../credentials/gcloude-cred.json'
-import { Controller, Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 import { Logger,forwardRef } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { GmailService } from './gmail.service';

@@ -1,16 +1,12 @@
 import { forwardRef, Inject, Injectable } from '@nestjs/common';
-import { PassportStrategy } from '@nestjs/passport';
-import { Strategy } from 'passport-azure-ad-oauth2';
 import { MailService } from '../mail.service';
 import { Hosts } from '../entities/mailHosts.enum';
 import { MailboxAccountDto } from '../dto/mail.dto';
-import { Profile } from 'passport';
 import { GraphProvider } from './graph.provider';
-import { response } from 'express';
 import { ClientDataDto } from './dto/clientData.dto';
 import axios from 'axios';
 import { ProfileDto } from './dto/profile.dto';
-
+import { ConfigService } from '@nestjs/config';
 @Injectable()
 export class MicrosoftStrategy {
   public loginUrl: URL;
@@ -22,14 +18,16 @@ export class MicrosoftStrategy {
     private readonly mailService: MailService,
 
     @Inject(forwardRef(()=>GraphProvider))
-    private readonly graphProvider: GraphProvider
+    private readonly graphProvider: GraphProvider,
+
+    private readonly configService: ConfigService
   ) {
     
     this.params = {
-      clientID: 'REDACTED',
-      objectID: "REDACTED",
-      clientSecret: 'REDACTED',
-      callbackURL: 'https://example.invalid',
+      clientID: this.configService.get('AZURE_OAUTH_CLIENT_ID'),
+      objectID: this.configService.get('AZURE_OAUTH_OBJECT_ID'),
+      clientSecret: this.configService.get('AZURE_OAUTH_CLIENT_SECRET'),
+      callbackURL: this.configService.get('AZURE_OAUTH_REDIRECT_URIS'),
       scope: ['user.read', 'mail.read', 'mail.send','offline_access','mail.readwrite'],
       responseType: 'code',
       responseMode: 'query',
