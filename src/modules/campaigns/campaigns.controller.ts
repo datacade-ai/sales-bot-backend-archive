@@ -77,10 +77,23 @@ export class CampaignController {
     }
 
     @Get('/email-leads/pending')
-    async getPendingEmailLeads(@Query('campaign_email_id') campaignEmailId?: string, @Query('page') page: number = 1,
+    async getPendingEmailLeads(@Query('campaign_id') campaignId?: string, @Query('page') page: number = 1,
         @Query('limit') limit: number = 10
     ): Promise<any> {
         return this.campaignService.fetchCampaignEmailLeads(parseInt(campaignEmailId), page, limit);
+    }
+    
+    
+    @Post('/emails/rewrite')
+    async saveEmailRewrite(@Body() body: any): Promise<any> {
+        return this.campaignService.emailRewrite(body);
+        
+    }
+    
+    
+    @Post('/emails/change-lead')
+    async saveEmailLead(@Body() body: any): Promise<any> {
+        return this.campaignService.changeCampaignLeads(body);
     }
     
 }

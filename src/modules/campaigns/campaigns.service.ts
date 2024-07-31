@@ -325,4 +325,73 @@ export class CampaignService {
         }
     }
     
+    
+    async emailRewrite(body: any): Promise<any> {
+        try {
+            const campaignEmails = await this.campaignEmailRepository.find({where: {email_id: body.email_id} });
+            for(let campaignEmail of campaignEmails){
+                await this.campaignEmailRepository.update(campaignEmail.id, {subject: body.subject, body: body.body});
+            }
+            return campaignEmails
+        } catch (error) {
+            console.error('Error fetching campaign email leads:', error);
+            throw new InternalServerErrorException(`Error fetching campaign email leads: ${error.message}`);
+        }
+    }
+    
+    async changeCampaignLeads(body: any): Promise<any> {
+        try {
+            const campaignEmails = await this.campaignEmailRepository.find({
+                where: {
+                    campaign_id: body.campaign_id,
+                },
+                relations: ['campaign_email_leads'],
+            });
+    
+            if (campaignEmails.length === 0) {
+                throw new NotFoundException(`No campaign emails found for campaign_id ${body.campaign_id}`);
+            }
+    
+            const recipientOrganization = campaignEmails[0].campaign_email_leads.find(lead => lead.recipient_employee_email === body.receipient_email)?.recipient_organization;
+    
+            if (!recipientOrganization) {
+                throw new NotFoundException(`No recipient organization found for recipient email ${body.receipient_email}`);
+            }
+    
+            const campaignsLeads = await this.campaignEmailLeadRepository.find({
+                where: {
+                    recipient_organization: recipientOrganization,
+                }
+            });
+    
+            if (campaignsLeads.length === 0) {
+                throw new NotFoundException(`No campaign leads found for recipient organization ${recipientOrganization}`);
+            }
+    
+            let receipients = [];
+            for (let lead of campaignsLeads) {
+                receipients.push(lead.recipient_employee_email);
+            }
+            const uniqueReceipients = [...new Set(receipients)];
+    
+            let payload = {
+                "campaign_id": body.campaign_id,
+                "recipient_organization_primary_domain": recipientOrganization,
+                "recipient_names": uniqueReceipients
+            };
+    
+            const response = await axiosPostRequest(`${process.env.BASE_URL_APOLO}/change_lead`, payload);
+    
+            return response;
+        } catch (error) {
+            if (error instanceof NotFoundException) {
+                console.error('NotFoundException:', error.message);
+                throw error;
+            } else {
+                console.error('Error changing campaign leads:', error.message);
+                throw new InternalServerErrorException(`Error changing campaign leads: ${error.message}`);
+            }
+        }
+    }
+    
 }
