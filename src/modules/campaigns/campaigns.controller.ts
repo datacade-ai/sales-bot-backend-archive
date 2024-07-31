@@ -80,7 +80,7 @@ export class CampaignController {
     async getPendingEmailLeads(@Query('campaign_id') campaignId?: string, @Query('page') page: number = 1,
         @Query('limit') limit: number = 10
     ): Promise<any> {
-        return this.campaignService.fetchCampaignEmailLeads(parseInt(campaignEmailId), page, limit);
+        return this.campaignService.fetchCampaignEmailLeads(parseInt(campaignId), page, limit);
     }
     
     
