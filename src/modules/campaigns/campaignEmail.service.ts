@@ -6,7 +6,6 @@ import { CreateCampaignEmailDto } from "./dto/createCampaignEmail.dto";
 
 @Injectable()
 export class CampaignEmailProvider {
-
     constructor(
         @InjectRepository(CampaignEmail)
         private readonly campaignEmailRepository: Repository<CampaignEmail>
