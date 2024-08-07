@@ -6,6 +6,8 @@ import { EmailThreads } from "./entities/emailThread.entity";
 import { EmailServerAPI } from "./interfaces/EmailServerAPI.interface";
 import { Logger } from "@nestjs/common";
 import { Inject } from "@nestjs/common";
+import { EmailStorage } from "./emailStorage.service";
+import { MailService } from "./mail.service";
 
 Injectable()
 export class EnrichmentService {
@@ -17,14 +19,19 @@ export class EnrichmentService {
         private gmailService: GmailService,
         
         @Inject(GraphProvider)
-        private outlookService: GraphProvider
+        private outlookService: GraphProvider,
+
+        @Inject(EmailStorage)
+        private emailStorage: EmailStorage,
+
+        @Inject(MailService)
+        private mailAccountService: MailService
     ){}
 
     async enrichThread(thread:EmailThreads){
         this.selectServiceType(thread.threadId)
         this.logger.debug('Mail Service set to: ', this.mailService)
         await this.mailService.setCredentials(thread.mailboxAccountId.toString())
-        console.log(this.mailService.accessToken)
         const threadEnriched = await this.mailService.getThreads(thread.threadId)
         return threadEnriched
     }
@@ -47,11 +54,14 @@ export class EnrichmentService {
         this.logger.debug('Mail Service successfully set to:', this.mailService);
     }
 
-    selectServiceType(threadId: string): void {
-        if (threadId.length <= 16) {
+    async selectServiceType(threadId: string): Promise<void> {
+        const thread = await this.emailStorage.getThread(threadId);
+        const mailbox = await this.mailAccountService.findMailboxById(thread.mailboxAccountId)
+
+        if (mailbox.host == Hosts.GMAIL) {
             this.logger.debug('Depending on thread length, Service Type: Gmail');
             this.setServiceType(Hosts.GMAIL);
-        } else if (threadId.length > 16) {
+        } else if (mailbox.host == Hosts.OUTLOOK) {
             this.logger.debug('Depending on thread length, Service Type: Outlook');
             this.setServiceType(Hosts.OUTLOOK);
         }

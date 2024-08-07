@@ -1,7 +1,10 @@
 export enum Action {
-  Manage = 'manage',
-  Create = 'create',
-  Read = 'read',
-  Update = 'update',
-  Delete = 'delete',
+  GET = 'GET',
+  POST = 'POST',
+  PATCH = 'PATCH',
+  DELETE = 'DELETE',
+  PUT = 'PUT',
+  READ = 'READ',
+  UPDATE = 'UPDATE',
+  CREATE = 'CREATE',
 }

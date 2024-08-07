@@ -7,6 +7,8 @@ import {
 } from 'typeorm';
 import { Action } from '../dto/action.enum';
 import { Condition } from '../dto/condition.enum';
+import { ApiPaths } from '../dto/paths.enum';
+import { FrontendAssetEnum } from '../dto/frontendAssets.enum';
 
 @Entity({ name: 'attributes' })
 export class Attribute {
@@ -16,8 +18,8 @@ export class Attribute {
   @Column({ type: 'varchar' })
   action: Action;
 
-  @Column()
-  subject: string;
+  @Column({type:"varchar"})
+  subject: ApiPaths | FrontendAssetEnum;
 
   @Column({ type: 'jsonb', nullable: true })
   conditions: Record<string, string>;

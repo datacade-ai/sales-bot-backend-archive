@@ -7,6 +7,8 @@ import { ClientDataDto } from './dto/clientData.dto';
 import axios from 'axios';
 import { ProfileDto } from './dto/profile.dto';
 import { ConfigService } from '@nestjs/config';
+import { PayloadDto } from 'src/guards/dto/payload.dto';
+import { Request } from 'express';
 @Injectable()
 export class MicrosoftStrategy {
   public loginUrl: URL;
@@ -49,14 +51,17 @@ export class MicrosoftStrategy {
     this.tokenUrl = new URL(baseUrl+"token")
   }
 
-  async validate(expiresIn:Date,accessToken: string, refreshToken: string, profile: ProfileDto): Promise<any> {
+  async validate(request:Request,expiresIn:Date,accessToken: string, refreshToken: string, profile: ProfileDto): Promise<any> {
     try {
+        const user = request.user as PayloadDto
         const mailboxAccount:MailboxAccountDto = {
             email: profile.mail,
             accessToken,
             refreshToken,
             host: Hosts.OUTLOOK,
-            accessTokenExpires: expiresIn
+            accessTokenExpires: expiresIn,
+            createdBy: user.id,
+            userId: user.id
         }
       const newMailBox = await this.mailService.createMailbox(mailboxAccount);
       return newMailBox

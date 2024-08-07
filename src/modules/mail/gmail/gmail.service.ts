@@ -1,7 +1,6 @@
 import { Inject, Injectable, forwardRef } from '@nestjs/common';
 import { OAuth2Client } from 'google-auth-library';
 import { gmail_v1, google } from 'googleapis';
-import creds from '../credentials/gmail-cred.json';
 import { MailService } from '../mail.service';
 import { EmailServerAPI } from '../interfaces/EmailServerAPI.interface';
 import { EmailStorage } from '../emailStorage.service';
@@ -9,6 +8,7 @@ import { EmailThreadDto } from '../dto/emailThread.dto';
 import { EmailSentRecDto } from '../dto/emailSentRec.dto';
 import { Logger } from '@nestjs/common';
 import { CampaignEnrichedLeadsProvider } from 'src/modules/campaigns/campaignEnrichedLeads.service';
+import { ConfigService } from '@nestjs/config';
 @Injectable()
 export class GmailService {
   private oauth2Client: OAuth2Client;
@@ -23,12 +23,14 @@ export class GmailService {
     private readonly emailStorage: EmailStorage,
 
     @Inject(forwardRef(() => CampaignEnrichedLeadsProvider))
-    private readonly campaignEnrichedLeadsProvider: CampaignEnrichedLeadsProvider
+    private readonly campaignEnrichedLeadsProvider: CampaignEnrichedLeadsProvider,
+
+    private readonly configService: ConfigService
   ) {
     this.oauth2Client = new google.auth.OAuth2(
-      creds.web.client_id,
-      creds.web.client_secret,
-      creds.web.redirect_uris[0],
+      configService.get('GOOGLE_OAUTH_CLIENT_ID'),
+      configService.get('GOOGLE_OAUTH_CLIENT_SECRET'),
+      configService.get('GOOGLE_OAUTH_REDIRECT_URIS'),
     );
   }
 

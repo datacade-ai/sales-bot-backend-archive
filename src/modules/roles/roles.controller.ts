@@ -14,6 +14,7 @@ import { UpdateRoleDto } from './dto/update-role.dto';
 import { ApiTags } from '@nestjs/swagger';
 import { Req } from '@nestjs/common';
 import { PayloadDto } from 'src/guards/dto/payload.dto';
+import { Request } from 'express';
 
 @ApiTags('roles')
 @Controller('roles')
@@ -27,31 +28,39 @@ export class RolesController {
   }
 
   @Get()
-  findAll(@Query('organizationId') organizationId: number) {
+  findAll(@Req() req: Request) {
+    const user = req['user'] as PayloadDto;
+    const organizationId = user.organizationIds[0];
     return this.rolesService.findAll(organizationId);
   }
 
   @Get(':userId')
   findOne(
-    @Query('organizationId') organizationId: number,
+    @Req() req: Request,
     @Param('userId') userId: number,
   ) {
+    const user = req['user'] as PayloadDto;
+    const organizationId = user.organizationIds[0];
     return this.rolesService.findOne(organizationId, userId);
   }
 
   @Patch()
   update(
     updateRoleDto: UpdateRoleDto,
-    @Query('organizationId') organizationId: number,
+    @Req() req: Request,
   ) {
+    const user = req['user'] as PayloadDto;
+    const organizationId = user.organizationIds[0];
     return this.rolesService.update(updateRoleDto, organizationId);
   }
 
   @Delete(':userId')
   remove(
-    @Query('organizationId') organizationId: number,
+    @Req() req: Request,
     @Param('userId') userId: number,
   ) {
+    const user = req['user'] as PayloadDto;
+    const organizationId = user.organizationIds[0];
     return this.rolesService.remove(organizationId, userId);
   }
 }

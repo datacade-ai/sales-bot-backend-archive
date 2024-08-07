@@ -1,5 +1,4 @@
-import { Body, Controller, Get,Post, Query, Req, UseGuards } from '@nestjs/common';
-import { GoogleStrategy } from './gmail/google.strategy';
+import { Body, Controller, Get,Post, Query, Req, Res, UseGuards } from '@nestjs/common';
 import { GoogleAuthGuard } from './guards/googleAuth.guard';
 import { Request } from 'express';
 import { EmailService } from './email.service';
@@ -9,17 +8,21 @@ import { MicrosoftGuard } from './guards/microsoftAuth.guard';
 import { ThreadManagerService } from './threadManager.service';
 import { AuthGuard } from 'src/guards/auth.guard';
 import { PayloadDto } from 'src/guards/dto/payload.dto';
-
+import { ConfigService } from '@nestjs/config';
+import { SkipAuth, SkipOrganization, SkipPermission } from 'src/guards/skip.decorator';
 @Controller('mail')
 export class MailController {
   constructor(
-    private readonly googleStrategy: GoogleStrategy,
     private readonly emailService: EmailService,
     private readonly mailService: MailService,
-    private readonly threadManagerService: ThreadManagerService
+    private readonly threadManagerService: ThreadManagerService,
+    private readonly configService:ConfigService
   ) {}
 
   // Google Auth Endpoint
+  @SkipAuth()
+  @SkipPermission()
+  @SkipOrganization()
   @Get('auth/google')
   @UseGuards(GoogleAuthGuard)
   async googleAuth() {
@@ -27,6 +30,9 @@ export class MailController {
   }
 
   // Microsoft Auth Endpoint
+  @SkipAuth()
+  @SkipPermission()
+  @SkipOrganization()
   @Get('auth/microsoft')
   @UseGuards(MicrosoftGuard)
   async microsoftAuth() {}
@@ -34,15 +40,15 @@ export class MailController {
   // Microsoft Auth Callback
   @Get('auth/microsoft/callback')
   @UseGuards(MicrosoftGuard)
-  async microsoftAuthCallback(@Req() req:Request) {
-    return { message: 'Microsoft Auth'}
+  async microsoftAuthCallback(@Res() res) {
+    return {message: "Mailbox Sucessfully added"}
   }
 
   // Google Auth Callback
   @Get('auth/google/callback')
   @UseGuards(GoogleAuthGuard)
-  async googleAuthCallback(@Req() req:Request) {
-    return req.user;
+  async googleAuthCallback(@Query() query) {
+    return {message: "Mailbox Sucessfully added"}
   }
 
   @Post('send-email')
@@ -65,7 +71,8 @@ export class MailController {
   async getMailboxes(
     @Req() req:Request
   ) {
-    return await this.mailService.getMailboxes(1);
+    const user = req.user as PayloadDto;
+    return await this.mailService.getMailboxes(user.id);
   }
 
   @Get('get-threads')

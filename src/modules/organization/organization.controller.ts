@@ -12,18 +12,20 @@ import { OrganizationService } from './organization.service';
 import { CreateOrganizationDto } from './dto/create-organization.dto';
 import { UpdateOrganizationDto } from './dto/update-organization.dto';
 import { AuthGuard } from 'src/guards/auth.guard';
-import { UseGuards } from '@nestjs/common';
 import { Request } from 'express';
 import { PayloadDto } from 'src/guards/dto/payload.dto';
 import { ApiTags } from '@nestjs/swagger';
 import { OrganizationPayloadDto } from 'src/modules/roles/dto/organization-payload.dto';
+import { Organization } from './entities/organization.entity';
+import { SkipOrganization, SkipPermission } from 'src/guards/skip.decorator';
 
 @ApiTags('organization')
 @Controller('organization')
 export class OrganizationController {
   constructor(private readonly organizationService: OrganizationService) {}
 
-  @UseGuards(AuthGuard)
+  @SkipOrganization()
+  @SkipPermission()
   @Post()
   create(
     @Body() createOrganizationDto: CreateOrganizationDto,
@@ -33,19 +35,17 @@ export class OrganizationController {
     return this.organizationService.create(createOrganizationDto, user);
   }
 
-  @UseGuards(AuthGuard)
   @Get()
-  findAll(@Req() req: Request):OrganizationPayloadDto[]{
-    return req["user"]["organizations"] 
+  findAll(@Req() req: Request){
+    const users = req["user"] as PayloadDto;
+    return this.organizationService.findAll(users.organizationIds);
   }
 
-  @UseGuards(AuthGuard)
   @Get(':id')
   findOne(@Param('id') id: string) {
     return this.organizationService.findOne(+id);
   }
 
-  @UseGuards(AuthGuard)
   @Patch(':id')
   update(
     @Param('id') id: string,
@@ -56,7 +56,6 @@ export class OrganizationController {
     return this.organizationService.update(+id, updateOrganizationDto, user);
   }
 
-  @UseGuards(AuthGuard)
   @Delete(':id')
   remove(@Param('id') id: string) {
     return this.organizationService.remove(+id);

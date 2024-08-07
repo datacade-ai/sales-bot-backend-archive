@@ -1,9 +1,10 @@
 import { IsString, IsNumber, IsNotEmpty } from 'class-validator';
 import { ApiProperty } from '@nestjs/swagger';
 import { Action } from './action.enum';
-import {Tables} from './tables.enum'
-import { Condition } from './condition.enum';
-export class CreateAttributeDto {
+import {ApiPaths} from './paths.enum'
+import { Attribute } from '../entities/attribute.entity';
+
+export class CreateAttributeDto implements Partial<Attribute> {
   @ApiProperty()
   @IsString()
   @IsNotEmpty()
@@ -12,7 +13,7 @@ export class CreateAttributeDto {
   @ApiProperty()
   @IsString()
   @IsNotEmpty()
-  subject: Tables;
+  subject: ApiPaths;
 
   @ApiProperty()
   @IsString()
@@ -21,4 +22,8 @@ export class CreateAttributeDto {
   @ApiProperty()
   @IsNumber()
   roleId: number;
+
+  @ApiProperty()
+  @IsNumber()
+  isFrontend: boolean;
 }

@@ -1,8 +1,8 @@
-import { Injectable, forwardRef } from '@nestjs/common';
+import { ForbiddenException, Injectable, forwardRef } from '@nestjs/common';
 import { CreateOrganizationDto } from './dto/create-organization.dto';
 import { UpdateOrganizationDto } from './dto/update-organization.dto';
 import { Organization } from './entities/organization.entity';
-import { Repository, UpdateResult } from 'typeorm';
+import { In, Repository, UpdateResult } from 'typeorm';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Request } from 'express';
 import { PayloadDto } from 'src/guards/dto/payload.dto';
@@ -10,6 +10,7 @@ import { Inject } from '@nestjs/common';
 import { RoleService } from 'src/modules/roles/role.service';
 import { CreateRoleDto } from 'src/modules/roles/dto/create-role.dto';
 import { UserOrganizationService } from 'src/modules/roles/userOrganization.service';
+import { Roles } from 'src/seed/roles.enum';
 
 @Injectable()
 export class OrganizationService {
@@ -30,7 +31,16 @@ export class OrganizationService {
     user: PayloadDto,
   ) {
     
-    const role = await this.rolesService.getRoleByName('OrganizationAdmin');
+    const role = await this.rolesService.getRoleByName(Roles.ORGANIZATION_OWNER);
+
+    const existingOrg = await this.organizationRepository.findOne({ where: [
+      { createdBy: user.id },
+      {currentOwner: user.id}
+    ] })
+
+    if (existingOrg) {
+      throw new ForbiddenException('User already has an organization');
+    }
 
     const organizationEntity: Organization = this.organizationRepository.create(
       createOrganizationDto as CreateOrganizationDto,
@@ -38,6 +48,7 @@ export class OrganizationService {
     const organizationPresisted = await this.organizationRepository.save({
       ...organizationEntity,
       createdBy: user.id,
+      currentOwner: user.id,
     });
 
     const assignOrganizationPayload:CreateRoleDto = {
@@ -51,9 +62,9 @@ export class OrganizationService {
     return organizationPresisted;
   }
 
-  async findAll() {
+  async findAll(organizationIds:number[]) {
     const organizations: Organization[] =
-      await this.organizationRepository.find({ where: { isDeleted: false } });
+      await this.organizationRepository.find({ where: { id:In(organizationIds),isDeleted: false } });
     return organizations;
   }
 

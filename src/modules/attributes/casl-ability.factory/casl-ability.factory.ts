@@ -4,20 +4,17 @@ import {
   InferSubjects,
   PureAbility,
 } from '@casl/ability';
-import { User } from 'src/modules/home/redacted';
-import { Organization } from 'src/modules/organization/entities/organization.entity';
 import { UserOrganizationService } from 'src/modules/roles/userOrganization.service';
 import { Inject, Injectable } from '@nestjs/common';
 import { Action } from '../dto/action.enum';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Attribute } from '../entities/attribute.entity';
 import { Repository } from 'typeorm';
-import { UserOrganization } from 'src/modules/roles/entities/userOrganization.entity';
-import { Tables } from '../dto/tables.enum';
-import { Condition } from '../dto/condition.enum';
+import { ApiPaths } from '../dto/paths.enum';
 import { PayloadDto } from 'src/guards/dto/payload.dto';
+import { FrontendAssetEnum } from '../dto/frontendAssets.enum';
 
-type Subjects = InferSubjects<typeof Organization | typeof User |typeof UserOrganization>| 'all';
+type Subjects = ApiPaths | 'all' | FrontendAssetEnum;
 
 export type AppAbility = PureAbility<[Action, Subjects]>;
 
@@ -31,18 +28,19 @@ export class CaslAbilityFactory {
     private attributeRepository: Repository<Attribute>,
   ) {}
 
-  async createForUser(user: PayloadDto, organization: number) {
+  async createForUser(user: PayloadDto) {
     // get ability instance
     const builder = new AbilityBuilder<
       PureAbility<[Action, Subjects]>
     >(PureAbility as AbilityClass<AppAbility>);
 
     // get the users roles and his permissions
+    const organization = user.organizationIds[0];
     const userRole = await this.getRole(user.id, organization);
     const permissions = await this.getPermissionsForRole(userRole.roleId);
     
     for (var permission of permissions) {
-      var subject = this.getSubject(permission.subject);
+      var subject = permission.subject
       var action = permission.action;
 
       builder.can(action, subject);
@@ -64,13 +62,5 @@ export class CaslAbilityFactory {
         roleId: roleId,
       },
     });
-  }
-
-  getSubject(subj: string) {
-    if (subj === Tables.USER) {
-      return User;
-    } else if (subj === Tables.Organization) {
-      return Organization;
-    }
   }
 }

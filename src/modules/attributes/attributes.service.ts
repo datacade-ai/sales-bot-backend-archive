@@ -19,7 +19,7 @@ export class AttributesService {
     private attributeRepository: Repository<Attribute>,
 
     @Inject(UserOrganizationService)
-    private rolesService: UserOrganizationService,
+    private userOrganisationService: UserOrganizationService,
   ) {}
 
   create(createAttributeDto: CreateAttributeDto, user: PayloadDto) {
@@ -50,13 +50,13 @@ export class AttributesService {
   }
 
   async findOne(user: PayloadDto, organizationId: number) {
-    const role = await this.rolesService.findOne(user.id, organizationId);
+    const role = await this.userOrganisationService.findOne(organizationId,user.id, );
+
     if (!role) {
       throw new Error('Role not found');
     }
-
     const attributes = await this.attributeRepository.find(
-      { where: { roleId:role.id,isDeleted:false,isFrontend:true }},
+      { where: { roleId:role.roleId,isDeleted:false,isFrontend:true }},
     )
 
     return attributes;
