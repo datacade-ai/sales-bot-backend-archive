@@ -59,7 +59,9 @@ export class CampaignController {
         return this.campaignService.sendCampaignEmail(body)
     }
 
-
+    @SkipAuth()
+    @SkipOrganization()
+    @SkipPermission()
     @Post('/email_data')
     async saveCampaignEmailData(@Body() body: any): Promise<any> {
         return this.campaignService.saveCampaignEmailData(body)
