@@ -3,7 +3,7 @@ import { CampaignService } from './campaigns.service';
 import { CreateCampaignDto } from './dto/create-campaigns.dto';
 import { CreateCampaignEmailDto } from './dto/create-campaign-email.dto';
 import { UpdateCampaignStatusDto } from './dto/update-campaign-status.dto';
-
+import { SkipAuth,SkipOrganization,SkipPermission } from 'src/guards/skip.decorator';
 
 @Controller('campaigns')
 export class CampaignController {
@@ -11,12 +11,18 @@ export class CampaignController {
 
    
 
+    @SkipAuth()
+    @SkipOrganization()
+    @SkipPermission()
     @Post()
     async create(@Body() createCampaignDto: CreateCampaignDto): Promise<any> {
 
         return this.campaignService.createCampaign(createCampaignDto);
     }
 
+    @SkipAuth()
+    @SkipOrganization()
+    @SkipPermission()
     @Get()
     async findAll(@Query('page') page: number = 1, @Query('limit') limit: number = 10): Promise<any> {
         return this.campaignService.getAllCampaigns(page, limit);
