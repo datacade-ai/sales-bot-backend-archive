@@ -18,8 +18,10 @@ export class CampaignController {
     ) {}
 
     @Post()
-    async create(@Body() createCampaignDto: CreateCampaignDto): Promise<any> {
-        return this.campaignService.createCampaign(createCampaignDto);
+    async create(@Req() req: Request, @Body() createCampaignDto: CreateCampaignDto): Promise<any> {
+        const user = req.user as PayloadDto;
+        const userOrgranization = await this.userOrganisationService.findOne(user.id, user.organizationIds[0]);
+        return this.campaignService.createCampaign(userOrgranization.id, createCampaignDto);
     }
 
     @Get()

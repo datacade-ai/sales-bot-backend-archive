@@ -28,7 +28,7 @@ export class CampaignService {
         private connection: Connection,
     ) {}
 
-    async createCampaign(createCampaignDto: any): Promise<any> {
+    async createCampaign(user_organization_id: number, createCampaignDto: any): Promise<any> {
         const queryRunner = this.connection.createQueryRunner();
 
         await queryRunner.connect();
@@ -43,7 +43,8 @@ export class CampaignService {
                 is_active,
                 duplicate_campaign_id,
                 original_campaign_id,
-                version
+                version,
+                user_organization_id
             });
 
             await queryRunner.manager.save(campaign);
