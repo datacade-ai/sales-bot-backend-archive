@@ -11,7 +11,7 @@ import { UserOrganizationService } from '../roles/userOrganization.service';
 @Controller('campaigns')
 export class CampaignController {
     constructor(
-        private readonly campaignService: CampaignService
+        private readonly campaignService: CampaignService,
 
         @Inject(UserOrganizationService)
         private userOrganisationService: UserOrganizationService,
