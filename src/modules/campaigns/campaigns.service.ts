@@ -196,7 +196,7 @@ export class CampaignService {
 
     async sendCampaignEmail(body: any): Promise<any> {
         try {
-            const response = await axiosPostRequest(`${process.env.BASE_URL_APOLO}/emails`, body);
+            const response = await axiosPostRequest(`https://example.invalid`, body);
             console.log('Email sent successfully:', response);
             return response;
         } catch (error) {
