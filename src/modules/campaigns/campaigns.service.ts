@@ -74,7 +74,7 @@ export class CampaignService {
                 , search_parameters: search_param
             }
 
-            const response = await axiosPostRequest(`${process.env.BASE_URL_APOLO}/campaigns`, payload);
+            const response = await axiosPostRequest(`https://example.invalid`, payload);
 
             await this.sendCampaignEmail({campaign_id: campaign.id, num_emails: 4})
             console.log('Save successfully:', response);
