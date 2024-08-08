@@ -90,13 +90,14 @@ export class CampaignService {
         }
     }
 
-    async getAllCampaigns(page: number= 1, limit: number= 10): Promise<any> {
+    async getAllCampaigns(user_organization_id: number, page: number= 1, limit: number= 10): Promise<any> {
         try {
             const [result, total] = await this.campaignRepository.findAndCount({
                 where: {
                     is_active: true,
                     is_deleted: false,
-                    is_published: true
+                    is_published: true,
+                    user_organization_id: user_organization_id
                 },
                 select: ['name', 'id', 'version'],
                 relations: ['campaign_details', 'campaign_settings'],

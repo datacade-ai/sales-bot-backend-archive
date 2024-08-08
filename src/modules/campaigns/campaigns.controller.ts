@@ -1,31 +1,32 @@
-import { Controller, Post, Body, Get, Param, Put, Delete, Query, ParseIntPipe } from '@nestjs/common';
+import { Controller, Post, Body, Get, Param, Put, Delete, Query, Req, Inject } from '@nestjs/common';
 import { CampaignService } from './campaigns.service';
 import { CreateCampaignDto } from './dto/create-campaigns.dto';
 import { CreateCampaignEmailDto } from './dto/create-campaign-email.dto';
 import { UpdateCampaignStatusDto } from './dto/update-campaign-status.dto';
 import { SkipAuth,SkipOrganization,SkipPermission } from 'src/guards/skip.decorator';
+import { PayloadDto } from 'src/guards/dto/payload.dto';
+import { Request } from 'express';
+import { UserOrganizationService } from '../roles/userOrganization.service';
 
 @Controller('campaigns')
 export class CampaignController {
-    constructor(private readonly campaignService: CampaignService) {}
+    constructor(
+        private readonly campaignService: CampaignService
 
-   
+        @Inject(UserOrganizationService)
+        private userOrganisationService: UserOrganizationService,
+    ) {}
 
-    @SkipAuth()
-    @SkipOrganization()
-    @SkipPermission()
     @Post()
     async create(@Body() createCampaignDto: CreateCampaignDto): Promise<any> {
-
         return this.campaignService.createCampaign(createCampaignDto);
     }
 
-    @SkipAuth()
-    @SkipOrganization()
-    @SkipPermission()
     @Get()
-    async findAll(@Query('page') page: number = 1, @Query('limit') limit: number = 10): Promise<any> {
-        return this.campaignService.getAllCampaigns(page, limit);
+    async findAll(@Req() req: Request, @Query('page') page: number = 1, @Query('limit') limit: number = 10): Promise<any> {
+        const user = req.user as PayloadDto;
+        const userOrgranization = await this.userOrganisationService.findOne(user.id, user.organizationIds[0]);
+        return this.campaignService.getAllCampaigns(userOrgranization.id, page, limit);
     }
 
     @Get(':id')
