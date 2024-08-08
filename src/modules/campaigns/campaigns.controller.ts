@@ -20,14 +20,14 @@ export class CampaignController {
     @Post()
     async create(@Req() req: Request, @Body() createCampaignDto: CreateCampaignDto): Promise<any> {
         const user = req.user as PayloadDto;
-        const userOrgranization = await this.userOrganisationService.findOne(user.id, user.organizationIds[0]);
+        const userOrgranization = await this.userOrganisationService.findOne(user.organizationIds[0],user.id);
         return this.campaignService.createCampaign(userOrgranization.id, createCampaignDto);
     }
 
     @Get()
     async findAll(@Req() req: Request, @Query('page') page: number = 1, @Query('limit') limit: number = 10): Promise<any> {
         const user = req.user as PayloadDto;
-        const userOrgranization = await this.userOrganisationService.findOne(user.id, user.organizationIds[0]);
+        const userOrgranization = await this.userOrganisationService.findOne(user.organizationIds[0],user.id);
         return this.campaignService.getAllCampaigns(userOrgranization.id, page, limit);
     }
 
