@@ -78,9 +78,11 @@ export class CampaignController {
     }
 
     @Get('/emails/pending')
-    async getPendingEmail(@Query('campaign_id') campaignId?: string, @Query('page') page: number = 1,
+    async getPendingEmail(@Req() req:Request,@Query('campaign_id') campaignId?: string, @Query('page') page: number = 1,
     @Query('limit') limit: number = 10): Promise<any> {
-        return this.campaignService.fetchPendingEmail(parseInt(campaignId), page, limit);
+        const user = req.user as PayloadDto;
+        const userOrganizationId = user.userOrganizationIds[0];
+        return this.campaignService.fetchPendingEmail(userOrganizationId,parseInt(campaignId), page, limit);
     }
 
     @Put('/emails/status/:campaign_id')
