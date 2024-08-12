@@ -139,7 +139,7 @@ export class CampaignService {
         }
     }
 
-    async duplicateCampaign(id: number): Promise<any> {
+    async duplicateCampaign(userOrganizationId:number,id: number): Promise<any> {
         try {
             let oldCampaign = await this.getCampaignById(id);
             if (oldCampaign) {
@@ -150,7 +150,7 @@ export class CampaignService {
                 delete oldCampaign.campaign_settings.id;
                 oldCampaign['duplicate_campaign_id'] = id;
             }
-            let newCampaign = await this.createCampaign(oldCampaign);
+            let newCampaign = await this.createCampaign(userOrganizationId,oldCampaign);
 
             return newCampaign;
         } catch (err) {
@@ -158,14 +158,14 @@ export class CampaignService {
         }
     }
 
-    async updateCampaign(id: number, campaignBody: any): Promise<any> {
+    async updateCampaign(userOrganizationId:number,id: number, campaignBody: any): Promise<any> {
         try {
             let oldCampaign = await this.getCampaignById(id);
             if (oldCampaign) {
                 console.log(oldCampaign.version);
                 campaignBody.version = oldCampaign.version + 1;
                 campaignBody.original_campaign_id = id;
-                let newCampaign = await this.createCampaign(campaignBody);
+                let newCampaign = await this.createCampaign(userOrganizationId,campaignBody);
                 await this.campaignRepository.update(id, { is_published: false });
 
                 return newCampaign;

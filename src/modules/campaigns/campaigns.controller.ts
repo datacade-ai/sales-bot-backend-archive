@@ -38,17 +38,19 @@ export class CampaignController {
     }
 
     @Post('/duplicate/:id')
-    async duplicateCampaignById(@Param('id') id: string): Promise<any> {
-        console.log("here")
+    async duplicateCampaignById(@Req() req:Request,@Param('id') id: string): Promise<any> {
         const campaignId = parseInt(id, 10);
-        console.log(campaignId,"campaignID")
-        return this.campaignService.duplicateCampaign(campaignId)
+        const user = req.user as PayloadDto;
+        const organization = user.userOrganizationIds[0];
+        return this.campaignService.duplicateCampaign(organization,campaignId)
     }
     
     @Put(':id')
-    async updateCampaignById(@Param('id') id: string,@Body() createCampaignDto: CreateCampaignDto): Promise<any> {
+    async updateCampaignById(@Req() req:Request,@Param('id') id: string,@Body() createCampaignDto: CreateCampaignDto): Promise<any> {
         const campaignId = parseInt(id, 10);
-        return this.campaignService.updateCampaign(campaignId, createCampaignDto)
+        const user = req.user as PayloadDto;
+        const userOrganizationId = user.userOrganizationIds[0];
+        return this.campaignService.updateCampaign(userOrganizationId,campaignId, createCampaignDto)
     }
 
     @Put('/status/:id')
