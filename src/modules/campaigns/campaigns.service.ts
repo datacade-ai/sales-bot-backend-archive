@@ -267,12 +267,11 @@ export class CampaignService {
         try {
             const queryBuilder = this.campaignEmailRepository
                 .createQueryBuilder('campaign_email')
+                .leftJoinAndSelect('campaign_email.campaign', 'campaign')
                 .leftJoinAndSelect('campaign_email.campaign_email_leads', 'campaign_email_lead')
-                .leftJoin('campaign.id','campaign_email.campaign_id')
-                .where('campaign_email.status = :status', { status: CampaignEmailStatus.PENDING})
-                .andWhere('campaign.is_deleted = :is_deleted', { is_deleted: false})
-                .andWhere('campaign.user_organization_id = :user_organization_id', { user_organization_id: user_organization_id});
-            
+                .where('campaign_email.status = :status', { status: CampaignEmailStatus.PENDING })
+                .andWhere('campaign.is_deleted = :is_deleted', { is_deleted: false })
+                .andWhere('campaign.user_organization_id = :user_organization_id', { user_organization_id });
             if (campaignId) {
                 console.log(campaignId,"campaign_id");
                 queryBuilder.andWhere('campaign_email.campaign_id = :campaignId', { campaignId });
