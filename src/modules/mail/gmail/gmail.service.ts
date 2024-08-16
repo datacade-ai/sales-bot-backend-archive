@@ -187,7 +187,7 @@ export class GmailService {
         userId: 'REDACTED',
         requestBody: {
           labelIds: ['INBOX','SENT'],
-          topicName: 'REDACTED',
+          topicName: this.configService.get('GCP_TOPIC'),
           labelFilterBehavior: 'include',
         },
       },

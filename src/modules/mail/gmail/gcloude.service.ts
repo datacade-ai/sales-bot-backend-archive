@@ -43,7 +43,7 @@ export class GCloudProvider{
     }
 
     async pullMessages(){
-        const subscriptionName = 'REDACTED';
+        const subscriptionName = this.configService.get('GCP_SUBSCRIPTION');
         const subscription = this.pubsub.subscription(subscriptionName);
         const messages = subscription.addListener('message', this.messageHandler.bind(this));
         
