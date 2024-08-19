@@ -1,20 +1,17 @@
 import {
   Entity,
-  PrimaryGeneratedColumn,
   Column,
-  UpdateDateColumn,
-  CreateDateColumn,
+  JoinColumn,
+  ManyToOne
 } from 'typeorm';
 import { Action } from '../dto/action.enum';
-import { Condition } from '../dto/condition.enum';
 import { ApiPaths } from '../dto/paths.enum';
 import { FrontendAssetEnum } from '../dto/frontendAssets.enum';
+import { BaseEntity } from 'src/entity-base/base.entity';
+import { Role } from 'src/modules/roles/entities/roles.entity';
 
 @Entity({ name: 'attributes' })
-export class Attribute {
-  @PrimaryGeneratedColumn()
-  id: number;
-
+export class Attribute extends BaseEntity{
   @Column({ type: 'varchar' })
   action: Action;
 
@@ -24,24 +21,10 @@ export class Attribute {
   @Column({ type: 'jsonb', nullable: true })
   conditions: Record<string, string>;
 
-  @Column({ name: 'role_id' })
-  roleId: number;
+  @ManyToOne(() => Role, { eager: true })
+  @JoinColumn({ name: 'role_id', foreignKeyConstraintName: 'role-attribute' })
+  role: Role;
 
   @Column({name:"is_frontend",default:false})
   isFrontend:boolean
-
-  @CreateDateColumn({ name: 'created_at' })
-  createdAt: Date;
-
-  @UpdateDateColumn({ name: 'updated_at' })
-  updatedAt: Date;
-
-  @Column({ name: 'created_by' })
-  createdBy: number;
-
-  @Column({ name: 'updated_by', nullable: true })
-  updatedBy: number;
-
-  @Column({ name: 'is_deleted', default: false })
-  isDeleted: boolean;
 }

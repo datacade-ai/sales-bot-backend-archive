@@ -1,31 +1,17 @@
-import { Entity,Column,PrimaryGeneratedColumn,CreateDateColumn,UpdateDateColumn } from "typeorm";
+import { Entity,Column,PrimaryGeneratedColumn,CreateDateColumn,UpdateDateColumn, JoinColumn, ManyToOne, OneToOne } from "typeorm";
 import { Hosts } from "./mailHosts.enum";
+import { Organization } from "src/modules/organization/entities/organization.entity";
+import { Persona } from "src/modules/persona/entities/personas.entity";
+import { BaseEntity } from "src/entity-base/base.entity";
+import { History } from "../gmail/entities/history.entity";
 
 @Entity({name:"mailbox_account"})
-export class MailboxAccount {
-    @PrimaryGeneratedColumn()
-    id: number;
-
-    @Column({name:"user_id"})
-    userId:number;
-
+export class MailboxAccount extends BaseEntity {
     @Column()
     email: string;
 
     @Column()
     host: Hosts;
-
-    @CreateDateColumn({name:"created_at"})
-    createdAt: Date;
-
-    @UpdateDateColumn({name:"updated_at"})
-    updatedAt: Date;
-
-    @Column({name:"created_by"})
-    createdBy: number;
-
-    @Column({name:"updated_by",nullable:true})
-    updatedBy: number;
 
     @Column({name:"access_token"})
     accessToken: string;
@@ -35,4 +21,15 @@ export class MailboxAccount {
 
     @Column({name:"refresh_token"})
     refreshToken: string;
+
+    @ManyToOne(() => Organization)
+    @JoinColumn({name: "organization_id", foreignKeyConstraintName: "organization-mailboxAccount"})
+    organization: Organization;
+
+    @ManyToOne(() => Persona)
+    @JoinColumn({name:"persona_id", foreignKeyConstraintName: "persona-mailboxAccount"})
+    persona: Persona;
+
+    @OneToOne(()=> History, history => history.mailboxAccount)
+    history: History;
 }

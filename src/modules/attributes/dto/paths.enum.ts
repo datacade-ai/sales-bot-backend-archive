@@ -40,4 +40,6 @@ export enum ApiPaths {
   CAMPAIGN_EMAIL_LEADS_PENDING = '/campaigns/email-leads/pending',
   CAMPAIGN_EMAIL_ENRICHMENT = '/campaigns-enrichment/create-campaign-email',
   COMMON_COUNT = '/common/count',
+  GET_PENDING_MESSAGES = '/messages/pending',
+  SET_SCHEDULE = "/messages/schedule"
 }

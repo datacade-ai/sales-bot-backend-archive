@@ -2,10 +2,12 @@ import {forwardRef, Module} from '@nestjs/common';
 import { GraphProvider } from './graph.provider';
 import { MicrosoftStrategy } from './microsoft.strategy';
 import { MailModule } from '../mail.module';
-import { CampaignModule } from 'src/modules/campaigns/campaigns.module';
+import { CampaignV2Module } from 'src/modules/campaign-v2/campaigns.module';
+import { MeassageStorageModule } from '../meassage-storage/meassage-storage.module';
+
 @Module({
     providers: [GraphProvider, MicrosoftStrategy],
     exports: [GraphProvider, MicrosoftStrategy],
-    imports: [forwardRef(() => MailModule),CampaignModule]
+    imports: [forwardRef(() => MailModule),CampaignV2Module,MeassageStorageModule]
 })
 export class OutlookModule {}

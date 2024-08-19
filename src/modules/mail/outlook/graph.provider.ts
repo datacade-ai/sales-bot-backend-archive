@@ -7,12 +7,10 @@ import { MailboxAccountDto } from '../dto/mail.dto';
 import { EmailDto } from '../dto/email.dto';
 import { Hosts } from '../entities/mailHosts.enum';
 import { Logger } from '@nestjs/common';
-import { EmailStorage } from '../emailStorage.service';
-import { In } from 'typeorm';
-import { EmailThreadDto } from '../dto/emailThread.dto';
-import { EmailSentRecDto } from '../dto/emailSentRec.dto';
-import { CampaignEnrichedLeadsProvider } from 'src/modules/campaigns/campaignEnrichedLeads.service';
-import { EmailServerAPI } from '../interfaces/EmailServerAPI.interface';
+import { EmailStorage } from '../meassage-storage/emailStorage.service';
+import { EmailThreadDto } from '../meassage-storage/dto/emailThread.dto';
+import { EmailSentRecDto } from '../meassage-storage/dto/emailSentRec.dto';
+
 @Injectable()
 export class GraphProvider{
   private readonly graphApiUrl = 'REDACTED';
@@ -26,9 +24,6 @@ export class GraphProvider{
 
     @Inject(forwardRef(() => EmailStorage))
     private readonly emailStorage: EmailStorage,
-
-    @Inject(forwardRef(() => CampaignEnrichedLeadsProvider))
-    private readonly campaignEnrichedLeadsProvider: CampaignEnrichedLeadsProvider
   ) { }
 
   async getUserData(accessToken: string): Promise<any> {
@@ -85,14 +80,6 @@ export class GraphProvider{
       await this.mailService.findMailboxById(mailboxAccountId,Hosts.OUTLOOK)
     );
 
-    let campaign_email_id: number;
-
-    if(typeof email.to == 'number'){
-      const campaignEnrichedLead = await this.campaignEnrichedLeadsProvider.getOne(email.to);
-      campaign_email_id = email.to;
-      email.to = campaignEnrichedLead.recipient_employee_email;
-    }
-
     const draft = await this.createDraft(mailboxAccountId, email);
     try {
       const response = await axios.post(`${this.graphApiUrl}/me/messages/${draft.id}/send`, {}, {
@@ -101,21 +88,6 @@ export class GraphProvider{
           'Content-Type': 'application/json',
         },
       });
-      
-      const threadDto:EmailThreadDto = {
-        threadId: draft.conversationId,
-        mailboxAccountId: mailboxAccount.id,
-        campaignEmailId: campaign_email_id,
-        sentTo: email.to
-      }
-
-      const emailDto:EmailSentRecDto = {
-        messageId: draft.id,
-        threadId: draft.conversationId
-      }
-
-      await this.emailStorage.createThread(threadDto)
-      await this.emailStorage.createSentRec(emailDto)
 
       return response.data;
     } catch (error) {

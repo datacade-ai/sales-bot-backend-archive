@@ -18,6 +18,8 @@ import { ApiTags } from '@nestjs/swagger';
 import { OrganizationPayloadDto } from 'src/modules/roles/dto/organization-payload.dto';
 import { Organization } from './entities/organization.entity';
 import { SkipOrganization, SkipPermission } from 'src/guards/skip.decorator';
+import { Context } from 'src/common/decorators/context';
+import { AppContext } from 'src/common/interfaces/context';
 
 @ApiTags('organization')
 @Controller('organization')
@@ -31,14 +33,15 @@ export class OrganizationController {
     @Body() createOrganizationDto: CreateOrganizationDto,
     @Req() req: Request,
   ) {
-    const user: PayloadDto = req['user'] as PayloadDto;
-    return this.organizationService.create(createOrganizationDto, user);
+    const user = req['user'] as PayloadDto; 
+    return this.organizationService.create(createOrganizationDto, user.id);
   }
 
   @Get()
   findAll(@Req() req: Request){
     const users = req["user"] as PayloadDto;
-    return this.organizationService.findAll(users.organizationIds);
+    const organizations = users.organizationIds.map((org) => org.id)
+    return this.organizationService.findAll(organizations);
   }
 
   @Get(':id')

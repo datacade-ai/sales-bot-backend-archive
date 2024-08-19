@@ -1,3 +1,4 @@
+import { BaseEntity } from 'src/entity-base/base.entity';
 import {
   Entity,
   Column,
@@ -7,25 +8,7 @@ import {
 } from 'typeorm';
 
 @Entity({ name: 'roles' })
-export class Role {
-  @PrimaryGeneratedColumn()
-  id: number;
-
+export class Role extends BaseEntity{
   @Column()
   name: string;
-
-  @CreateDateColumn({ name: 'created_at' })
-  createdAt: Date;
-
-  @UpdateDateColumn({ name: 'updated_at' })
-  updatedAt: Date;
-
-  @Column({ name: 'created_by', nullable: true})
-  createdBy: number;
-
-  @Column({ name: 'updated_by', nullable: true})
-  updatedBy: number;
-
-  @Column({ name: 'is_deleted',nullable: true})
-  isDeleted: boolean;
 }

@@ -6,16 +6,15 @@ import {
   Patch,
   Param,
   Delete,
-  Query,
+  Req,
 } from '@nestjs/common';
 import { UsersService } from './users.service';
 import { UserDto } from './dto/create-user.dto';
 import { UpdateUserDto } from './dto/update-user.dto';
 import { ApiTags, ApiResponse, ApiOperation } from '@nestjs/swagger';
-import { Req } from '@nestjs/common';
-import { PayloadDto } from '../../guards/dto/payload.dto';
-import { Request } from 'express';
 import { SkipAuth, SkipOrganization, SkipPermission } from 'src/guards/skip.decorator';
+import { PayloadDto } from 'src/guards/dto/payload.dto';
+import { Request } from 'express';
 
 @ApiTags('users')
 @Controller('users')
@@ -39,11 +38,11 @@ export class UsersController {
   @ApiResponse({ status: 400, description: 'Bad Request' })
   adminCreateUser(
     @Body() createUserDto: UserDto,
-    @Req() req: Request,
+    @Req() req: Request
   ) {
     const user = req['user'] as PayloadDto;
-    const organizationId = user.organizationIds[0];
-    return this.usersService.adminCreateUser(createUserDto as any, user, organizationId);
+    const userOrganization = user.userOrganizationId[0];
+    return this.usersService.adminCreateUser(createUserDto as any, user.id, userOrganization.id);
   }
 
   @Get()
@@ -51,20 +50,20 @@ export class UsersController {
   @ApiResponse({ status: 200, description: 'Users Found', type: [UserDto] })
   @ApiResponse({ description: 'Not Found', status: 404 })
   @ApiResponse({ description: 'Unauthorized', status: 401 })
-  findAll(@Req() req: Request){
+  findAll(@Req() req: Request) {
     const user = req['user'] as PayloadDto;
-    const organizationId = user.organizationIds[0];
-    return this.usersService.findAll(organizationId);
+    const userOrganization = user.userOrganizationId[0];
+    return this.usersService.findAll(userOrganization.id);
   }
 
   @Get(':id')
   @ApiOperation({ summary: 'Get User By Id' })
   @ApiResponse({ status: 200, description: 'User Found', type: UserDto })
   @ApiResponse({ description: 'Not Found', status: 404 })
-  findOne(@Param('id') id: string, @Req() req:Request) {
+  findOne(@Param('id') id: string, @Req() req: Request) {
     const user = req['user'] as PayloadDto;
-    const organizationId = user.organizationIds[0];
-    return this.usersService.findOne(+id, organizationId);
+    const userOrganization = user.userOrganizationId[0];
+    return this.usersService.findOne(+id, userOrganization.id);
   }
 
   @Patch(':id')
@@ -80,11 +79,12 @@ export class UsersController {
   update(
     @Param('id') id: string,
     @Body() updateUserDto: UpdateUserDto,
-    @Req() req: Request,
+    @Req() req: Request
   ) {
     const user = req['user'] as PayloadDto;
-    const organizationId = user.organizationIds[0];
-    return this.usersService.update(+id, updateUserDto, organizationId);
+    const userOrganization = user.userOrganizationId[0];
+
+    return this.usersService.update(+id, updateUserDto, userOrganization.id);
   }
 
   @Delete(':id')
@@ -92,9 +92,10 @@ export class UsersController {
   @ApiResponse({ status: 200, description: 'User Deleted' })
   @ApiResponse({ description: 'Not Found', status: 404 })
   @ApiResponse({ description: 'Unauthorized', status: 401 })
-  remove(@Param('id') id: string, @Req() req: Request) {
+  remove(@Param('id') id: string,@Req() req: Request) {
     const user = req['user'] as PayloadDto;
-    const organizationId = user.organizationIds[0];
-    return this.usersService.remove(+id, organizationId);
+    const userOrganization = user.userOrganizationId[0];
+
+    return this.usersService.remove(+id, userOrganization.id);
   }
 }

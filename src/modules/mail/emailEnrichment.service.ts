@@ -2,11 +2,11 @@ import { Injectable } from "@nestjs/common";
 import { GmailService } from "./gmail/gmail.service";
 import { GraphProvider } from "./outlook/graph.provider";
 import { Hosts } from "./entities/mailHosts.enum";
-import { EmailThreads } from "./entities/emailThread.entity";
+import { EmailThreads } from "./meassage-storage/entities/emailThread.entity";
 import { EmailServerAPI } from "./interfaces/EmailServerAPI.interface";
 import { Logger } from "@nestjs/common";
 import { Inject } from "@nestjs/common";
-import { EmailStorage } from "./emailStorage.service";
+import { EmailStorage } from "./meassage-storage/emailStorage.service";
 import { MailService } from "./mail.service";
 
 Injectable()
@@ -31,7 +31,7 @@ export class EnrichmentService {
     async enrichThread(thread:EmailThreads){
         this.selectServiceType(thread.threadId)
         this.logger.debug('Mail Service set to: ', this.mailService)
-        await this.mailService.setCredentials(thread.mailboxAccountId.toString())
+        await this.mailService.setCredentials(thread.mailboxAccount.id.toString())
         const threadEnriched = await this.mailService.getThreads(thread.threadId)
         return threadEnriched
     }
@@ -56,7 +56,7 @@ export class EnrichmentService {
 
     async selectServiceType(threadId: string): Promise<void> {
         const thread = await this.emailStorage.getThread(threadId);
-        const mailbox = await this.mailAccountService.findMailboxById(thread.mailboxAccountId)
+        const mailbox = await this.mailAccountService.findMailboxById(thread.mailboxAccount.id)
 
         if (mailbox.host == Hosts.GMAIL) {
             this.logger.debug('Depending on thread length, Service Type: Gmail');

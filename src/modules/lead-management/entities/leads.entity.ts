@@ -1,0 +1,67 @@
+import {
+    Entity,
+    Column,
+    JoinColumn,
+    OneToMany,
+    OneToOne,
+    ManyToOne,
+  } from 'typeorm';
+import { BaseEntity } from 'src/entity-base/base.entity';
+import { RecipientCompany } from 'src/modules/recipient-company/entities/recipientCompany.entity';
+
+export enum LeadSource {
+    CSV = 'CSV',
+    AI_SERVICE = 'AI Service',
+}
+
+@Entity("leads")
+export class Lead extends BaseEntity {
+    @Column({ type: 'varchar',name:'reference_id',unique:true})
+    referenceId: string;
+    
+    @Column({ type: 'varchar',name:'first_name'})
+    firstName: string;
+
+    @Column({ type: 'varchar',name:'last_name'})
+    lastName: string;
+
+    @Column({ type: 'varchar',name:'linkedin_url',nullable:true})
+    linkedinURL: string;
+
+    @Column({ type: 'varchar',name:'title'})
+    title: string;
+
+    @Column({ type: 'varchar',name:'photo_url',nullable:true})
+    photoURL: string;
+
+    @Column({ type: 'varchar',name:'twitter_url',nullable:true})
+    twitterURL: string;
+
+    @Column({ type: 'varchar',name:'github_url',nullable:true})
+    githubURL: string;
+
+    @Column({ type: 'varchar',name:'facebook_url',nullable:true})
+    facebookURL: string;
+
+    @Column({ type: 'varchar',name:'headline',nullable:true})
+    headline: string;
+
+    @Column({ type: 'varchar',name:'email'})
+    email: string;
+
+    @Column({ type: 'varchar',name:'state',nullable:true})
+    state: string;
+
+    @Column({ type: 'varchar',name:'city',nullable:true})
+    city: string;
+
+    @Column({ type: 'varchar',name:'country',nullable:true})
+    country: string;
+
+    @Column({ type: 'varchar',name:'phone_numbers',nullable:true, array: true })
+    phoneNumbers: string[];
+
+    @ManyToOne(() => RecipientCompany)
+    @JoinColumn({name: 'lead_recipient_company_id', foreignKeyConstraintName: 'lead-RecipientCompany'})
+    recipientCompany: RecipientCompany;
+}

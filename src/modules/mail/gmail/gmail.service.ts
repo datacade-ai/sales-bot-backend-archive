@@ -3,27 +3,26 @@ import { OAuth2Client } from 'google-auth-library';
 import { gmail_v1, google } from 'googleapis';
 import { MailService } from '../mail.service';
 import { EmailServerAPI } from '../interfaces/EmailServerAPI.interface';
-import { EmailStorage } from '../emailStorage.service';
-import { EmailThreadDto } from '../dto/emailThread.dto';
-import { EmailSentRecDto } from '../dto/emailSentRec.dto';
+import { EmailStorage } from '../meassage-storage/emailStorage.service';
+import { EmailThreadDto } from '../meassage-storage/dto/emailThread.dto';
+import { EmailSentRecDto } from '../meassage-storage/dto/emailSentRec.dto';
 import { Logger } from '@nestjs/common';
-import { CampaignEnrichedLeadsProvider } from 'src/modules/campaigns/campaignEnrichedLeads.service';
 import { ConfigService } from '@nestjs/config';
+import { MailboxAccount } from '../entities/mailboxAccount.entity';
 @Injectable()
 export class GmailService {
   private oauth2Client: OAuth2Client;
   private userEmail: string;
   private mailBoxAccountId: number;
   private logger = new Logger(GmailService.name);
+  private mailbox:MailboxAccount;
+
   constructor(
     @Inject(forwardRef(() => MailService))
     private readonly mailService: MailService,
   
     @Inject(forwardRef(() => EmailStorage))
     private readonly emailStorage: EmailStorage,
-
-    @Inject(forwardRef(() => CampaignEnrichedLeadsProvider))
-    private readonly campaignEnrichedLeadsProvider: CampaignEnrichedLeadsProvider,
 
     private readonly configService: ConfigService
   ) {
@@ -50,33 +49,21 @@ export class GmailService {
       this.logger.debug('Gmail Tokens are refreshed');
       if (tokens.refresh_token) {
         mailboxAccount.refreshToken = tokens.refresh_token;
-        this.mailService.updateMailbox(mailboxAccount)
       }
       mailboxAccount.accessToken = tokens.access_token;
       this.mailService.updateMailbox(mailboxAccount)
     });
   }
 
-  async createDraft(userEmail: string, subject: string, message: string) {}
 
-  async sendEmail(to: string|number, subject: string, message: string, threadId?: string): Promise<EmailThreadDto> {
+  async sendEmail(to: string, subject: string, message: string, threadId?: string) {
     this.watchLabel();
-    
-    let userEmail:string;
-    let campaign_email_id: number;
-    if (typeof to === 'number') {
-      const email = await this.campaignEnrichedLeadsProvider.getOne(to);
-      campaign_email_id = to;
-      userEmail = email.recipient_employee_email;
-    } else {
-      userEmail = to;
-    }
-
+    this.logger.debug('Sending email to: ', to);
     const gmail = google.gmail({ version: 'v1', auth: this.oauth2Client });
     const label = await this.getOrCreateLabel();
 
-    const raw = this.createEmail(userEmail, subject, message);
-
+    const raw = this.createEmail(to, subject, message);
+    this.logger.debug('Raw email: ', raw);
     const res = await gmail.users.messages.send({
       userId: 'REDACTED',
       requestBody: {
@@ -93,25 +80,7 @@ export class GmailService {
         addLabelIds: [label.id],
       },
     });
-
-    // saving the thread and message to db
-    const threadDto:EmailThreadDto = {
-      threadId: emailWithLabel.data.threadId,
-      mailboxAccountId: this.mailBoxAccountId,
-      campaignEmailId: campaign_email_id,
-      sentTo: userEmail
-    }
-    
-    const emailSentRecDto:EmailSentRecDto = {
-      threadId: emailWithLabel.data.threadId,
-      messageId: messageId
-    }
-
-    const sentEmail = await this.emailStorage.createSentRec(emailSentRecDto);
-    
-    const createdThread = await this.emailStorage.createThread(threadDto);
-
-    return createdThread;
+    return emailWithLabel;
   }
 
   private createEmail(to: string, subject: string, message: string) {
@@ -130,30 +99,7 @@ export class GmailService {
       .replace(/=+$/, '');
   }
 
-  async readEmails() {
-
-    const gmail = google.gmail({ version: 'v1', auth: this.oauth2Client });
-
-    const res = await gmail.users.messages.list({
-      userId: 'REDACTED',
-      maxResults: 10
-    });
-
-    const messages = res.data.messages || [];
-    const emails = [];
-
-    for (const message of messages) {
-      const msg = await gmail.users.messages.get({
-        userId: 'REDACTED',
-        id: message.id,
-      });
-      emails.push(msg.data);
-    }
-
-    return emails;
-  }
-
-  async getOrCreateLabel(labelName: string = 'SALES_BACKEND') {
+  async getOrCreateLabel(labelName: string = 'AGENT SMITH') {
     const gmail = google.gmail({ version: 'v1', auth: this.oauth2Client });
 
     const res = await gmail.users.labels.list({
@@ -187,7 +133,7 @@ export class GmailService {
         userId: 'REDACTED',
         requestBody: {
           labelIds: ['INBOX','SENT'],
-          topicName: 'REDACTED',
+          topicName: this.configService.get('GCP_TOPIC'),
           labelFilterBehavior: 'include',
         },
       },

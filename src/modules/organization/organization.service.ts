@@ -28,14 +28,14 @@ export class OrganizationService {
 
   async create(
     createOrganizationDto: Partial<CreateOrganizationDto>,
-    user: PayloadDto,
+    userId: number,
   ) {
     
     const role = await this.rolesService.getRoleByName(Roles.ORGANIZATION_OWNER);
 
     const existingOrg = await this.organizationRepository.findOne({ where: [
-      { createdBy: user.id },
-      {currentOwner: user.id}
+      { createdBy: userId },
+      { currentOwner: userId}
     ] })
 
     if (existingOrg) {
@@ -47,17 +47,17 @@ export class OrganizationService {
     );
     const organizationPresisted = await this.organizationRepository.save({
       ...organizationEntity,
-      createdBy: user.id,
-      currentOwner: user.id,
+      createdBy: userId,
+      currentOwner: userId,
     });
 
     const assignOrganizationPayload:CreateRoleDto = {
       organizationId: organizationPresisted.id,
-      userId: user.id,
+      userId: userId,
       roleId: role.id
     };
 
-    const linkUserOrganization = await this.userOrganizationService.create(assignOrganizationPayload, user);
+    const linkUserOrganization = await this.userOrganizationService.create(assignOrganizationPayload, userId);
 
     return organizationPresisted;
   }

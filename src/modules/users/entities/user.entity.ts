@@ -1,17 +1,14 @@
 import {
   Entity,
   Column,
-  PrimaryGeneratedColumn,
-  CreateDateColumn,
-  UpdateDateColumn,
+  OneToMany,
 } from 'typeorm';
 import { PayloadDto } from '../../../guards/dto/payload.dto';
+import { BaseEntity } from 'src/entity-base/base.entity';
+import { UserOrganization } from 'src/modules/roles/entities/userOrganization.entity';
 
 @Entity()
-export class User {
-  @PrimaryGeneratedColumn()
-  id: number;
-
+export class User extends BaseEntity {
   @Column({})
   name: string;
 
@@ -33,22 +30,10 @@ export class User {
   @Column({})
   password: string;
 
-  @CreateDateColumn({ name: 'created_at' })
-  createdAt: Date;
+  @OneToMany(() => UserOrganization, (userOrganization) => userOrganization.user)
+  organizations: UserOrganization[];
 
-  @UpdateDateColumn({ name: 'updated_at' })
-  updatedAt: Date;
-
-  @Column({ name: 'created_by',nullable:true })
-  createdBy: number;
-
-  @Column({ name: 'updated_by',nullable:true})
-  updatedBy: number;
-
-  @Column({ default: false, name: 'is_deleted' })
-  isDeleted: boolean;
-
-  toJSON(): PayloadDto {
+  toJSON() {
     return {
       id: this.id,
       name: this.name,
@@ -57,6 +42,7 @@ export class User {
       department: this.department,
       linkedin: this.linkedin,
       phone: this.phone,
+      userOrganizationId: this.organizations,
       createdAt: this.createdAt,
       updatedAt: this.updatedAt,
     };

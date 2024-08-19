@@ -1,0 +1,22 @@
+import { BaseEntity } from "src/entity-base/base.entity";
+import { GenerateMessage } from "src/modules/generated-email-management/entities/generateMessage.entity";
+import { Column,Entity,PrimaryGeneratedColumn, CreateDateColumn,UpdateDateColumn, JoinColumn, OneToOne, ManyToOne } from "typeorm";
+import { MailboxAccount } from "../../entities/mailboxAccount.entity";
+
+@Entity({name: 'email_threads'})
+export class EmailThreads extends BaseEntity{
+
+    @JoinColumn({name: 'generated_message_id',foreignKeyConstraintName:"generatedMessage-EmailThreads"})
+    @OneToOne(()=>GenerateMessage)
+    generatedMessage: GenerateMessage;
+
+    @Column({name: 'thread_id',unique:true})
+    threadId: string;
+
+    @JoinColumn({name: 'mailbox_account_id',foreignKeyConstraintName:"mailboxAccount-EmailThreads"})
+    @ManyToOne(()=>MailboxAccount)
+    mailboxAccount: MailboxAccount;
+
+    @Column({name: 'sent_to', nullable: true})
+    sentTo: string;
+}

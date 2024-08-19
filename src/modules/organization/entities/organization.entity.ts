@@ -1,3 +1,4 @@
+import { BaseEntity } from 'src/entity-base/base.entity';
 import {
   Entity,
   Column,
@@ -5,13 +6,12 @@ import {
   PrimaryColumn,
   CreateDateColumn,
   UpdateDateColumn,
+  OneToMany,
 } from 'typeorm';
-
+import { UserOrganization } from 'src/modules/roles/entities/userOrganization.entity';
+import { MailboxAccount } from 'src/modules/mail/entities/mailboxAccount.entity';
 @Entity()
-export class Organization {
-  @PrimaryColumn({ type: 'int', generated: true })
-  id: number;
-
+export class Organization extends BaseEntity{
   @Column()
   name: string;
 
@@ -24,7 +24,7 @@ export class Organization {
   @Column()
   country: string;
 
-  @Column()
+  @Column({name:'zip_code'})
   zipCode: string;
 
   @Column()
@@ -42,18 +42,9 @@ export class Organization {
   @Column({name: 'current_owner'})
   currentOwner: number;
 
-  @Column({ nullable: true, name: 'created_by' })
-  createdBy: number;
+  @OneToMany(() => UserOrganization, (userOrganization) => userOrganization.organization)
+  users: UserOrganization[];
 
-  @Column({ nullable: true, name: 'updated_by' })
-  updatedBy: number;
-
-  @CreateDateColumn({ name: 'created_at' })
-  createdAt: Date;
-
-  @UpdateDateColumn({ name: 'updated_at' })
-  updatedAt: Date;
-
-  @Column({ default: false })
-  isDeleted: boolean;
+  @OneToMany(()=>MailboxAccount,mailbox=>mailbox.organization)
+  mailboxes:MailboxAccount[];
 }

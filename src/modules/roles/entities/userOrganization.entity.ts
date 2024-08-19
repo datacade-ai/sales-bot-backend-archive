@@ -5,39 +5,27 @@ import {
   PrimaryColumn,
   CreateDateColumn,
   UpdateDateColumn,
+  JoinColumn,
+  ManyToOne,
 } from 'typeorm';
 import { OrganizationPayloadDto } from '../dto/organization-payload.dto';
+import { User } from 'src/modules/home/redacted/user.entity';
+import { BaseEntity } from 'src/entity-base/base.entity';
+import { Organization } from 'src/modules/organization/entities/organization.entity';
+import { Role } from './roles.entity';
 
 @Entity({ name: 'user_organization' })
-export class UserOrganization {
-  @PrimaryColumn({ type: 'int', generated: true })
-  id: number;
+export class UserOrganization extends BaseEntity{
 
-  @Column({ name: 'user_id' })
-  userId: number;
+  @ManyToOne(() => User, (user) => user.organizations)
+  @JoinColumn({ name: 'user_id' ,foreignKeyConstraintName: 'user-userOrganization' })
+  user: User;
 
-  @Column({ name: 'organization_id' })
-  organizationId: number;
+  @ManyToOne(() => Organization, (organization) => organization.users)
+  @JoinColumn({ name: 'organization_id', foreignKeyConstraintName: 'organization-userOrganization' })
+  organization: Organization;
 
-  @Column({ name: 'created_by' })
-  createdBy: number;
-
-  @CreateDateColumn({ name: 'created_at' })
-  createdAt: Date;
-
-  @UpdateDateColumn({ name: 'updated_at' })
-  updatedAt: Date;
-
-  @Column()
-  roleId: number;
-
-  @Column({ name: 'is_deleted', default: false })
-  isDeleted: boolean;
-
-  toJSON(): OrganizationPayloadDto {
-    return {
-      organizationId: this.organizationId,
-      role: this.roleId
-    };
-  }
+  @ManyToOne(()=> Role)
+  @JoinColumn({ name: 'role_id', foreignKeyConstraintName: 'role-userOrganization' })
+  role: Role;
 }
