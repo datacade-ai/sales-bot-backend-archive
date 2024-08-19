@@ -1,6 +1,6 @@
 import { EmploymentHistoryDto } from './employmentHistory.dto';
 import { OrganizationDto } from './company.dto';
-import { PhoneNumberDto } from './phoneNumber.dto';
+import { PhoneNumberDto } from './phoneNumbers.dto';
 
 export class RecipientEmployeeDto {
     id: string;
