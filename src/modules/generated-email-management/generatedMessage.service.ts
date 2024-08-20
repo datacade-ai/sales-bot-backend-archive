@@ -31,7 +31,10 @@ export class GeneratedMessageService {
                     campaign: {id:In(campaigns.map(camp => camp.id))},
                     status: EmailStatus.PENDING
                 },
-                relations: ['lead']
+                relations: [
+                    'lead',
+                    'lead.recipientCompany'
+                ]
             }
         )
     }
