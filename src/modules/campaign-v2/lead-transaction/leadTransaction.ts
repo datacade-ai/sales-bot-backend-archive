@@ -67,7 +67,7 @@ export class LeadTransaction {
 
     async createLead(response:MainResponseDto, queryRunner:CustomQueryRunner) {
         const recipientCompany = await this.createRecipientCompany(response,queryRunner);
-        
+        const phonrNumbers = response.recipient_employee_apollo.phone_numbers ? response.recipient_employee_apollo.phone_numbers.map(phone => phone.sanitized_number) : [];
         const leadDto:LeadDto={
             firstName: response.recipient_employee_apollo.first_name,
             lastName: response.recipient_employee_apollo.last_name,
@@ -82,7 +82,7 @@ export class LeadTransaction {
             city: response.recipient_employee_apollo.city,
             state: response.recipient_employee_apollo.state,
             country: response.recipient_employee_apollo.country,
-            phoneNumbers: response.recipient_employee_apollo.phone_numbers.map(phone=>phone.sanitized_number),
+            phoneNumbers: phonrNumbers,
             referenceId: response.recipient_employee_apollo.id
         }
         const lead = await queryRunner.getOrCreate<Lead>(Lead,{

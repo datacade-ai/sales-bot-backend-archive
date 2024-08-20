@@ -85,7 +85,7 @@ export class GmailService {
 
   private createEmail(to: string, subject: string, message: string) {
     const str = [
-      'Content-Type: text/plain; charset="UTF-8"\n',
+      'Content-Type: text/html; charset="UTF-8"\n',
       'MIME-Version: 1.0\n',
       `To: ${to}\n`,
       `Subject: ${subject}\n\n`,

@@ -3,8 +3,8 @@ import { Column, Entity, JoinColumn, OneToOne } from "typeorm";
 import { Campaign } from "./campaigns.entity";
 
 class EmployeeRange {
-    min: number;
-    max: number;
+    minimum: number;
+    maximum: number;
 }
 
 @Entity("campaigns_search_params")
@@ -14,7 +14,7 @@ export class SearchParameters extends BaseEntity {
     campaign: Campaign;
 
     @Column({name: 'keywords',type: 'text', array: true})
-    keyword: string[];
+    keywords: string[];
 
     @Column({name: 'locations',type: 'text', array: true})
     locations: string[];
@@ -23,5 +23,5 @@ export class SearchParameters extends BaseEntity {
     leadPerCompany: number;
 
     @Column({name: 'employee_number_range',type: 'jsonb'})
-    employeeNumberRange: EmployeeRange;
+    numEmployeesRange: EmployeeRange;
 }
