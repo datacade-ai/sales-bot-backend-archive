@@ -8,6 +8,8 @@ import {
   } from 'typeorm';
 import { BaseEntity } from 'src/entity-base/base.entity';
 import { RecipientCompany } from 'src/modules/recipient-company/entities/recipientCompany.entity';
+import { LeadEducationHistory } from './leadEducationHistory.entity';
+import { LeadEmploymentHistory } from './leadEmploymentHistory.entity';
 
 export enum LeadSource {
     CSV = 'CSV',
@@ -64,4 +66,10 @@ export class Lead extends BaseEntity {
     @ManyToOne(() => RecipientCompany)
     @JoinColumn({name: 'lead_recipient_company_id', foreignKeyConstraintName: 'lead-RecipientCompany'})
     recipientCompany: RecipientCompany;
+
+    @OneToOne(() => LeadEducationHistory,lead => lead.lead)
+    leadEducationHistory: LeadEducationHistory;
+
+    @OneToOne(() => LeadEmploymentHistory,lead => lead.lead)
+    leadEmploymentHistory: LeadEmploymentHistory;
 }

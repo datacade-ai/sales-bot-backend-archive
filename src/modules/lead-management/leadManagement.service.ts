@@ -14,7 +14,12 @@ export class LeadManagementService {
         return this.organizationLeadRepository.find({
             where: {
                 organization: {id:organizationId}
-            }
+            },relations: [
+                "lead",
+                "lead.leadEducationHistory",
+                "lead.leadEmploymentHistory",
+                "recipientCompany"
+            ]
         });
     }
 

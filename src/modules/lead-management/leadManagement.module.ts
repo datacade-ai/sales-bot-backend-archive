@@ -8,6 +8,7 @@ import { LeadEducationHistory } from './entities/leadEducationHistory.entity';
 import { LeadContactHistory } from './entities/leadContactHistory.entity';
 import { OrganizationLead } from './entities/organizationLeads.entity';
 import { LeadManagementService } from './leadManagement.service';
+import { LeadManagementController } from './leadManagement.controller';
 
 @Module({
     imports: [
@@ -20,7 +21,7 @@ import { LeadManagementService } from './leadManagement.service';
             OrganizationLead
         ]),
     ],
-    controllers: [],
+    controllers: [LeadManagementController],
     providers: [LeadListenerService,LeadManagementService],
     exports: [LeadListenerService,LeadManagementService],
 })
