@@ -10,6 +10,7 @@ import { InjectRepository } from "@nestjs/typeorm";
 import { EmailThreadCommunication } from "./entities/emailSentRec.entity";
 import { EnrichmentService } from "../emailEnrichment.service";
 import { PayloadDto } from "src/guards/dto/payload.dto";
+import { MailboxAccount } from "../entities/mailboxAccount.entity";
 
 @Injectable()
 export class ThreadManagerService {
@@ -31,7 +32,12 @@ export class ThreadManagerService {
     }
 
     async getEmailsForThread(threadId: string) {
-        const thread = await this.threadRepository.findOne({where:{threadId}});
+        const thread = await this.threadRepository.findOne({
+            where:{
+                threadId
+            },
+            relations:['mailboxAccount']
+        });
         return await this.emailEnrichmentService.enrichThread(thread);
     }
 
