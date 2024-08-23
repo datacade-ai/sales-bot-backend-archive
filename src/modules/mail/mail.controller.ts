@@ -63,6 +63,8 @@ export class MailController {
     const mailbox = await this.threadManagerService.getNextMailbox(organizationId)
     console.log(`select mailbox ${mailbox.email}`);
 
+    console.log(`send email using ${mailbox.host}`);
+
     emailDto.to = "redacted@example.invalid";
 
     return await this.emailService.sendEmail(mailbox.id,emailDto);

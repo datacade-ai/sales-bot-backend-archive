@@ -4,10 +4,10 @@ import { Campaign } from '../entities/campaigns.entity';
 
 export class CampaignSettingsDto {
     @IsString()
-    emailSendTime: Date;
+    allowSendingFrom: string;
 
     @IsString()
-    timezone: string;
+    allowSendingTo: string;
 
     @Type(()=>Campaign)
     campaign?: Campaign;

@@ -52,4 +52,10 @@ export class MailService {
             where: { organization:{ id: organizationId } }
         });
     }
+
+    async getMailboxById(id: number): Promise<MailboxAccount> {
+        return await this.mailboxAccountRepository.findOne({
+            where: { id }
+        });
+    }
 }

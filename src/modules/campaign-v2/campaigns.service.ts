@@ -40,7 +40,7 @@ export class CampaignsService {
       await queryRunner.create<CampaignDetails>(CampaignDetails,dto.campaignDetails)
       
       await queryRunner.create<SearchParameters>(SearchParameters,dto.searchParameters);
-      
+
       await queryRunner.create<CampaignSettings>(CampaignSettings,dto.campaignSettings);
 
       await queryRunner.commitTransaction();

@@ -6,15 +6,13 @@ import { GeneratedMessageService } from './generatedMessage.service';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { GenerateMessage } from './entities/generateMessage.entity';
 import { SchedulingService } from './scheduling.service';
-import { SendingSchedule } from './entities/sendingSchedule.entity';
 import { MeassageStorageModule } from '../mail/meassage-storage/meassage-storage.module';
 import { MailModule } from '../mail/mail.module';
 
 @Module({
     imports: [
         TypeOrmModule.forFeature([
-            GenerateMessage,
-            SendingSchedule
+            GenerateMessage
         ]),
         LeadManagementModule,
         CampaignV2Module,

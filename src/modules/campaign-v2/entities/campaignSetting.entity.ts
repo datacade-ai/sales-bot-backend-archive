@@ -8,9 +8,23 @@ export class CampaignSettings extends BaseEntity{
     @JoinColumn({ name: 'campaign_id',foreignKeyConstraintName: 'campaign-campaignSettings'})
     campaign: Campaign;
 
-    @Column({name: 'email_send_time'})
-    emailSendTime: Date;
+    @Column({ type: 'time',name: 'allow_sending_from' })
+    private _allowSendingFrom: string;
 
-    @Column({name: 'timezone'})
-    timezone: string;
+    @Column({ type: 'time',name: 'allow_sending_to' })
+    private _allowSendingTo: string;
+    
+    get allowSendingFrom(): Date {
+        const [hour, minute] = this._allowSendingFrom.split(':');
+        const date = new Date();
+        date.setHours(parseInt(hour), parseInt(minute));
+        return date;
+    }
+
+    get allowSendingTo(): Date {
+        const [hour, minute] = this._allowSendingTo.split(':');
+        const date = new Date();
+        date.setHours(parseInt(hour), parseInt(minute));
+        return date;
+    }
 }

@@ -2,7 +2,7 @@ import { Inject, Injectable, forwardRef } from '@nestjs/common';
 import { OAuth2Client } from 'google-auth-library';
 import { gmail_v1, google } from 'googleapis';
 import { MailService } from '../mail.service';
-import { EmailServerAPI } from '../interfaces/EmailServerAPI.interface';
+import { EmailFormat, IEmailSentResponse, IEmailServerAPI } from '../interfaces/EmailServerAPI.interface';
 import { EmailStorage } from '../meassage-storage/emailStorage.service';
 import { EmailThreadDto } from '../meassage-storage/dto/emailThread.dto';
 import { EmailSentRecDto } from '../meassage-storage/dto/emailSentRec.dto';
@@ -10,12 +10,11 @@ import { Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { MailboxAccount } from '../entities/mailboxAccount.entity';
 @Injectable()
-export class GmailService {
+export class GmailService implements IEmailServerAPI {
   private oauth2Client: OAuth2Client;
-  private userEmail: string;
   private mailBoxAccountId: number;
   private logger = new Logger(GmailService.name);
-  private mailbox:MailboxAccount;
+  private mailboxAccount: MailboxAccount
 
   constructor(
     @Inject(forwardRef(() => MailService))
@@ -33,12 +32,12 @@ export class GmailService {
     );
   }
 
-  async setCredentials(mailboxAccountId: string) {
+  async setCredentials(mailboxAccountId: string):Promise<void> {
     const mailboxAccount = await this.mailService.findMailboxById(+mailboxAccountId)
     if (!mailboxAccount) {
       throw new Error('Mailbox account not found for id : '+ mailboxAccountId);
     }
-    this.userEmail = mailboxAccount.email; 
+    this.mailboxAccount = mailboxAccount;
     this.mailBoxAccountId = mailboxAccount.id;
     this.oauth2Client.setCredentials({
       access_token: mailboxAccount.accessToken,
@@ -55,8 +54,7 @@ export class GmailService {
     });
   }
 
-
-  async sendEmail(to: string, subject: string, message: string, threadId?: string) {
+  async sendEmail(to: string, subject: string, message: string, threadId?: string): Promise<IEmailSentResponse> {
     this.watchLabel();
     this.logger.debug('Sending email to: ', to);
     const gmail = google.gmail({ version: 'v1', auth: this.oauth2Client });
@@ -80,7 +78,13 @@ export class GmailService {
         addLabelIds: [label.id],
       },
     });
-    return emailWithLabel;
+
+    const response:IEmailSentResponse = {
+      threadId: emailWithLabel.data.threadId,
+      mailboxAccount: this.mailboxAccount
+    } 
+
+    return response;
   }
 
   private createEmail(to: string, subject: string, message: string) {
@@ -147,7 +151,7 @@ export class GmailService {
     );
   }
 
-  async getThreads(threadId: string,format: 'full'|'metadata'|'minimal' = 'full') {
+  async getThreads(threadId: string,format: EmailFormat = EmailFormat.FULL) {
     const gmail = google.gmail({ version: 'v1', auth: this.oauth2Client });
     try{
       const res = await gmail.users.threads.get({

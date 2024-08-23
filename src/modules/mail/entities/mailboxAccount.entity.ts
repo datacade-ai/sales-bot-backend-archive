@@ -10,6 +10,9 @@ export class MailboxAccount extends BaseEntity {
     @Column()
     email: string;
 
+    @Column({name:"daily_capacity", default: 10})
+    dailyCapacity: number;
+
     @Column()
     host: Hosts;
 

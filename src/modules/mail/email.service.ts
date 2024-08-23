@@ -10,6 +10,7 @@ import { EmailThreadDto } from "./meassage-storage/dto/emailThread.dto";
 import { EventEmitter2 } from "@nestjs/event-emitter";
 import { Events } from "src/events/events.enum";
 import { GeneratedMessageService } from "../generated-email-management/generatedMessage.service";
+import { IEmailServerAPI } from "./interfaces/EmailServerAPI.interface";
 @Injectable()
 export class EmailService {
     constructor(
@@ -31,15 +32,17 @@ export class EmailService {
 
     async sendEmail(mailboxAccountId:number ,emailDto:EmailDto):Promise<EmailSentResponse> {
         const mailboxAccount = await this.mailService.findMailboxById(+mailboxAccountId);
+        const mailbox = this.getProvider(mailboxAccount.host);
+        
         var returnData:EmailSentResponse;
-        if (mailboxAccount.host === Hosts.GMAIL) {
-            await this.gmailService.setCredentials(mailboxAccount.id as unknown as string);
-            const response =  await this.gmailService.sendEmail(emailDto.to, emailDto.subject, emailDto.message);
-            returnData = {
-                threadId:response.data.threadId,
-                mailboxAccount: await this.mailService.findMailboxById(mailboxAccountId)
-            }
-        } 
+        await mailbox.setCredentials(mailboxAccountId.toString());
+        
+        const response = await mailbox.sendEmail(emailDto.to, emailDto.subject, emailDto.message);
+        returnData = {
+            threadId: response.threadId,
+            mailboxAccount: response.mailboxAccount
+        }
+
         const emailThreadDto:EmailThreadDto = {
             threadId: returnData.threadId,
             mailboxAccount: mailboxAccount,
@@ -49,5 +52,13 @@ export class EmailService {
         this.generatedMessageService.approveMessage(emailDto.generatedMessageId);
         this.eventEmitter.emit(Events.EMAIL_SENT, emailThreadDto);
         return returnData;
+    }
+
+    getProvider(host:Hosts):IEmailServerAPI {
+        if (host === Hosts.GMAIL) {
+            return this.gmailService;
+        } else if (host === Hosts.OUTLOOK) {
+            return this.graphProvider;
+        }
     }
 }
