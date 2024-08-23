@@ -76,11 +76,19 @@ export class SchedulingService {
         const hydratedMessages = scheduledMessages.filter(message => {
             const timezonesInState = cityTimezone.findFromCityStateProvince(message.country);
             const cities = timezonesInState.map(timezone => timezone.city);
+            var timezone;
+            
+            if (message.city){
+                const fuse = new Fuse(cities, { includeScore: true });
+                const result = fuse.search(message.city);
+                timezone = timezonesInState.filter(timezone => timezone.city === result[0].item);
+                
+            } else {
+                timezone = timezonesInState;
+            }
 
-            const fuse = new Fuse(cities, { includeScore: true });
-            const result = fuse.search(message.city);
-            const timezone = timezonesInState.filter(timezone => timezone.city === result[0].item);
             this.logger.debug(`User's state/city in db is  ${message.state}/${message.city} and timezone selected ${timezone[0].timezone}`)
+            
 
             const canSend = this.canSendMessage(message.allowSendingFrom,message.allowSendingTo,timezone[0].timezone)
             
