@@ -68,7 +68,7 @@ export class SchedulingService {
         return isWithinInterval;
     }
 
-    @Cron(CronExpression.EVERY_10_HOURS)
+    @Cron(CronExpression.EVERY_30_SECONDS)
     async runScheduledMessages(){
         const scheduledMessages = await this.generatedMessageService.getScheduledMessages();
 
