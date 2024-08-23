@@ -122,6 +122,7 @@ export class SchedulingService {
             }
             sent++;
             this.eventEmitter.emit(Events.EMAIL_SENT,emailThread)
+            this.generatedMessageService.approveMessage(message.messageId);
         }
         this.logger.debug(`processed messages: ${hydratedMessages.length}`)
 
