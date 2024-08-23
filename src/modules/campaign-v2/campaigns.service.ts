@@ -30,6 +30,9 @@ export class CampaignsService {
       dto.campaign.createdBy = user.id;
       dto.campaignDetails.createdBy = user.id;
       dto.campaignSettings.createdBy = user.id;
+      
+      dto.campaignSettings._allowSendingFrom = "13:00:00"
+      dto.campaignSettings._allowSendingTo = "17:00:00"
 
       const campaign = await queryRunner.create<Campaign>(Campaign,dto.campaign)
       

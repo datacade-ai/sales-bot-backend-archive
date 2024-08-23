@@ -4,10 +4,10 @@ import { Campaign } from '../entities/campaigns.entity';
 
 export class CampaignSettingsDto {
     @IsString()
-    allowSendingFrom: string;
+    _allowSendingFrom: string;
 
     @IsString()
-    allowSendingTo: string;
+    _allowSendingTo: string;
 
     @Type(()=>Campaign)
     campaign?: Campaign;
