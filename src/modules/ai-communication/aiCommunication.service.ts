@@ -21,7 +21,6 @@ export class AiCommunicationService {
     @OnEvent(Events.CREATED_CAMPAIGN)
     async sendCampaignToAI(campaign: Campaign & {orgId:number,companyName:string}) {
         this.logger.log('Sending campaign to AI');
-
         const structureData = {
             campaignDetails: {
                 ...campaign.campaignDetails,
@@ -32,11 +31,14 @@ export class AiCommunicationService {
             campaignSettings: campaign.campaignSettings,
             searchParameters: campaign.searchParameters,
             }
-        
+
         const sendData = snakecaseKeys(instanceToPlain(structureData));
         
-        const url = this.url.href + 'campaigns';
 
+        const url = this.url.href + 'campaigns';
+        
+        this.logger.debug(`Sending campaign to AI at ${url}`);
+        
         let response:AxiosResponse = await axios.post(url, sendData,{
             validateStatus: (status) => {
                 return true; 
