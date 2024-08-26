@@ -59,7 +59,7 @@ export class SchedulingService {
         } else {
             this.logger.debug(`${currentTime} is within the interval ${sendingFromTime} - ${sendingToTime}`)
         }
-        console.log("")    
+        this.logger.log("")    
         return isWithinInterval;
     }
 
