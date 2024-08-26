@@ -13,6 +13,7 @@ import { GenerateMessage } from "./entities/generateMessage.entity";
 import { formatInTimeZone  } from 'date-fns-tz';
 import { format, parse, isAfter, isBefore } from 'date-fns';
 import Fuse from "fuse.js";
+import { GetScheduledMessagesDto } from "./dto/get-scheduled-messages.dto";
 @Injectable()
 export class SchedulingService {
     logger = new Logger('SchedulingService');
@@ -45,55 +46,48 @@ export class SchedulingService {
         const currentUtcTime = new Date().toISOString()
         const currentTimeInZone = formatInTimeZone(currentUtcTime,  timeZone, "yyyy-MM-dd'T'HH:mm:ss.SSS'Z'");
         const currentDateInZone = formatInTimeZone(currentUtcTime,  timeZone, "yyyy-MM-dd");
-        this.logger.debug(`SystemTime: ${currentUtcTime}`);
-        this.logger.debug(`SystemTime in Zone: ${currentTimeInZone}`);
 
         const sendingFromTime = parse(`${currentDateInZone} ${from}`, "yyyy-MM-dd HH:mm:ss", new Date());
         const sendingToTime = parse(`${currentDateInZone} ${to}`, "yyyy-MM-dd HH:mm:ss", new Date());
         const currentTime = parse(currentTimeInZone, "yyyy-MM-dd'T'HH:mm:ss.SSS'Z'", new Date());
 
-        this.logger.debug(`Sending From: ${sendingFromTime}`);
-        this.logger.debug(`Sending To: ${sendingToTime}`);
         const isWithinInterval = isAfter(currentTime, sendingFromTime) && isBefore(currentTime, sendingToTime)
-        
+
+        this.logger.debug(`the current time in ${timeZone} is ${currentTime}`)
         if (!isWithinInterval){
             this.logger.debug(`${currentTime} not within the interval ${sendingFromTime} - ${sendingToTime}`)
         } else {
             this.logger.debug(`${currentTime} is within the interval ${sendingFromTime} - ${sendingToTime}`)
         }
-
-        console.log(currentTime)
-        console.log(currentTimeInZone)
-        
+        this.logger.log("")    
         return isWithinInterval;
     }
+
+    filterValidMessages(message: GetScheduledMessagesDto):boolean {
+        const timezonesInState = cityTimezone.findFromCityStateProvince(message.country);
+        const cities = timezonesInState.map(timezone => timezone.city);
+        var timezone;
+        
+        if (message.city){
+            const fuse = new Fuse(cities, { includeScore: true });
+            const result = fuse.search(message.city);
+            timezone = timezonesInState.filter(timezone => timezone.city === result[0].item);
+            
+        } else {
+            timezone = timezonesInState;
+        }        
+
+        const canSend = this.canSendMessage(message.allowSendingFrom,message.allowSendingTo,timezone[0].timezone)
+        
+        return canSend;
+    }
+
 
     @Cron(CronExpression.EVERY_30_SECONDS)
     async runScheduledMessages(){
         const scheduledMessages = await this.generatedMessageService.getScheduledMessages();
+        const hydratedMessages = scheduledMessages.filter(this.filterValidMessages.bind(this));
 
-        this.logger.debug(`total scheduled messages: ${scheduledMessages.length}`)
-        const hydratedMessages = scheduledMessages.filter(message => {
-            const timezonesInState = cityTimezone.findFromCityStateProvince(message.country);
-            const cities = timezonesInState.map(timezone => timezone.city);
-            var timezone;
-            
-            if (message.city){
-                const fuse = new Fuse(cities, { includeScore: true });
-                const result = fuse.search(message.city);
-                timezone = timezonesInState.filter(timezone => timezone.city === result[0].item);
-                
-            } else {
-                timezone = timezonesInState;
-            }
-
-            this.logger.debug(`User's state/city in db is  ${message.state}/${message.city} and timezone selected ${timezone[0].timezone}`)
-            
-
-            const canSend = this.canSendMessage(message.allowSendingFrom,message.allowSendingTo,timezone[0].timezone)
-            
-            return canSend;
-        })
         let sent = 0;
         for(const message of hydratedMessages){
             this.logger.log(`Sending message ${message.messageId} to ${message.email}`);
@@ -124,7 +118,6 @@ export class SchedulingService {
             this.eventEmitter.emit(Events.EMAIL_SENT,emailThread)
             this.generatedMessageService.approveMessage(message.messageId);
         }
-        this.logger.debug(`processed messages: ${hydratedMessages.length}`)
 
         if (sent > 0){
             this.logger.log(`Sent messages: ${sent}`)
