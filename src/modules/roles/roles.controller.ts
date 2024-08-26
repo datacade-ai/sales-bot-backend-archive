@@ -24,14 +24,14 @@ export class RolesController {
   @Post()
   create(@Body() createRoleDto: CreateRoleDto, @Req() req: Request) {
     const user = req['user'] as PayloadDto;
-    return this.rolesService.create(createRoleDto, user);
+    return this.rolesService.create(createRoleDto, user.id);
   }
 
   @Get()
   findAll(@Req() req: Request) {
     const user = req['user'] as PayloadDto;
-    const organizationId = user.organizationIds[0];
-    return this.rolesService.findAll(organizationId);
+    const userOrganization = user.organizationIds[0];
+    return this.rolesService.findAll(userOrganization.id);
   }
 
   @Get(':userId')
@@ -40,18 +40,18 @@ export class RolesController {
     @Param('userId') userId: number,
   ) {
     const user = req['user'] as PayloadDto;
-    const organizationId = user.organizationIds[0];
-    return this.rolesService.findOne(organizationId, userId);
+    const userOrganization = user.userOrganizationId[0];
+    return this.rolesService.findOne(userOrganization.id, userId);
   }
 
   @Patch()
   update(
     updateRoleDto: UpdateRoleDto,
     @Req() req: Request,
-  ) {
+  ) {    
     const user = req['user'] as PayloadDto;
-    const organizationId = user.organizationIds[0];
-    return this.rolesService.update(updateRoleDto, organizationId);
+    const userOrganization = user.userOrganizationId[0]; 
+    return this.rolesService.update(updateRoleDto, userOrganization.id);
   }
 
   @Delete(':userId')
@@ -60,7 +60,8 @@ export class RolesController {
     @Param('userId') userId: number,
   ) {
     const user = req['user'] as PayloadDto;
-    const organizationId = user.organizationIds[0];
-    return this.rolesService.remove(organizationId, userId);
+    const userOrganization = user.userOrganizationId[0];
+
+    return this.rolesService.remove(userOrganization.id, userId);
   }
 }

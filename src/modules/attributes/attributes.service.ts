@@ -49,14 +49,14 @@ export class AttributesService {
     return `This action returns all attributes`;
   }
 
-  async findOne(user: PayloadDto, organizationId: number) {
-    const role = await this.userOrganisationService.findOne(organizationId,user.id, );
+  async findOne(userId: number, organizationId: number) {
+    const role = await this.userOrganisationService.findOne(organizationId,userId);
 
     if (!role) {
       throw new Error('Role not found');
     }
     const attributes = await this.attributeRepository.find(
-      { where: { roleId:role.roleId,isDeleted:false,isFrontend:true }},
+      { where: { role:{id:role.role.id},isDeleted:false,isFrontend:true }},
     )
 
     return attributes;

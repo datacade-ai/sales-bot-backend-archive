@@ -7,8 +7,8 @@ import { MailService } from '../mail.service';
 import { writeFile } from 'fs';
 import { GmailHistoryProvider } from './history.service';
 import { InputHistoryDto } from './dto/inputHistory.dto';
-import { EmailStorage } from '../emailStorage.service';
-import { EmailSentRecDto } from '../dto/emailSentRec.dto';
+import { EmailStorage } from '../meassage-storage/emailStorage.service';
+import { EmailSentRecDto } from '../meassage-storage/dto/emailSentRec.dto';
 import { gmail_v1 } from 'googleapis';
 
 @Injectable()
@@ -43,7 +43,7 @@ export class GCloudProvider{
     }
 
     async pullMessages(){
-        const subscriptionName = this.configService.get('GCP_SUBSCRIPTION');
+        const subscriptionName = this.configService.get("GCP_SUBSCRIPTION");
         const subscription = this.pubsub.subscription(subscriptionName);
         const messages = subscription.addListener('message', this.messageHandler.bind(this));
         

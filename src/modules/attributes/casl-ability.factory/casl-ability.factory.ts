@@ -36,8 +36,8 @@ export class CaslAbilityFactory {
 
     // get the users roles and his permissions
     const organization = user.organizationIds[0];
-    const userRole = await this.getRole(user.id, organization);
-    const permissions = await this.getPermissionsForRole(userRole.roleId);
+    const userRole = await this.getRole(user.id, organization.id);
+    const permissions = await this.getPermissionsForRole(userRole.role.id);
     
     for (var permission of permissions) {
       var subject = permission.subject
@@ -59,7 +59,7 @@ export class CaslAbilityFactory {
   async getPermissionsForRole(roleId: number) {
     return await this.attributeRepository.find({
       where: {
-        roleId: roleId,
+        role: {id:roleId},
       },
     });
   }

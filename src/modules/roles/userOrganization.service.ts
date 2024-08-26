@@ -9,12 +9,16 @@ import { UsersService } from 'src/modules/home/redacted';
 import { PayloadDto } from 'src/guards/dto/payload.dto';
 import { NotFoundError } from 'rxjs';
 import { forwardRef } from '@nestjs/common';
+import { Role } from './entities/roles.entity';
 
 @Injectable()
 export class UserOrganizationService {
   constructor(
     @InjectRepository(UserOrganization)
     private userOrganizationRepository: Repository<UserOrganization>,
+
+    @InjectRepository(Role)
+    private roleRepository: Repository<Role>,
 
     @Inject(forwardRef(() => OrganizationService))
     private organizationService: OrganizationService,
@@ -25,7 +29,7 @@ export class UserOrganizationService {
 
   async create(
     createRoleDto: CreateRoleDto,
-    reqUser: PayloadDto,
+    userId: number,
   ): Promise<UserOrganization> {
     
     const organization = await this.organizationService.findOne(
@@ -47,8 +51,12 @@ export class UserOrganizationService {
       throw new Error('Organization or User not found');
     }
 
-    const role = this.userOrganizationRepository.create(createRoleDto);
-    role.createdBy = reqUser.id;
+    const role = this.userOrganizationRepository.create({
+      organization: organization,
+      user: user,
+      role: {id:createRoleDto.roleId},
+    });
+    role.createdBy = userId;
     const createdRole: UserOrganization = await this.userOrganizationRepository.save(role);
 
     return createdRole;
@@ -57,7 +65,7 @@ export class UserOrganizationService {
   findAll(organizationId: number): Promise<UserOrganization[]> {
     const roles = this.userOrganizationRepository.find({
       where: {
-        organizationId: organizationId,
+        organization: {id:organizationId},
       },
     });
     return roles;
@@ -66,29 +74,35 @@ export class UserOrganizationService {
   findOne(organizationId: number, userId: number): Promise<UserOrganization> {
     const role = this.userOrganizationRepository.findOne({
       where: {
-        organizationId: organizationId,
-        userId: userId,
+        organization: {id:organizationId},
+        user: {id:userId},
       },
+      relations: ['role', 'organization'],
     });
     return role;
   }
 
-  update(updateRoleDto: UpdateRoleDto, organizationId: number) {
-    const role = this.userOrganizationRepository.update(
+  async update(updateRoleDto: UpdateRoleDto, organizationId: number) {
+    const role = await this.roleRepository.findOne({
+      where: { id: updateRoleDto.roleId },
+    })
+
+    const newRole = this.userOrganizationRepository.update(
       {
-        organizationId: organizationId,
-        userId: updateRoleDto.userId,
+        organization: {id:organizationId},
+        user: {id:updateRoleDto.userId},
       },
-      { roleId: updateRoleDto.roleId },
+      { role: role},
     );
-    return { message: 'Role updated successfully' };
+
+    return newRole;
   }
 
   remove(organizationId: number, userId: number) {
     const role = this.userOrganizationRepository.update(
       {
-        organizationId: organizationId,
-        userId: userId,
+        organization: {id:organizationId},
+        user: {id:userId},
       },
       { isDeleted: true },
     );
@@ -98,9 +112,10 @@ export class UserOrganizationService {
   async getUserOrganizationRole(userId: number, organizationId: number) {
     const roles = await this.userOrganizationRepository.findOne({
       where: {
-        userId: userId,
-        organizationId: organizationId,
+        user: {id:userId},
+        organization: {id:organizationId},
       },
+      relations: ['role', 'organization'],
     });
 
     if (!roles) {
@@ -113,8 +128,9 @@ export class UserOrganizationService {
   async getUserOrganizations(userId: number) {
     const roles = await this.userOrganizationRepository.find({
       where: {
-        userId: userId,
+        user: {id:userId},
       },
+      relations: ['organization', 'role'],
     });
 
     if (!roles) {
@@ -127,7 +143,7 @@ export class UserOrganizationService {
   async getAllOrganizationUsers(organizationId: number): Promise<number[]>{
     const roles = await this.userOrganizationRepository.find({
       where: {
-        organizationId: organizationId,
+        organization: { id: organizationId },
         isDeleted: false,
       },
     });
@@ -137,7 +153,7 @@ export class UserOrganizationService {
     } else {
       const users = []
       roles.map((role) => {
-        users.push(role.userId)
+        users.push(role.user)
       })
       return users;
     }

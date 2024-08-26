@@ -1,4 +1,4 @@
-import { forwardRef, Inject, Injectable } from '@nestjs/common';
+import { forwardRef, Inject, Injectable, Logger } from '@nestjs/common';
 import { MailService } from '../mail.service';
 import { Hosts } from '../entities/mailHosts.enum';
 import { MailboxAccountDto } from '../dto/mail.dto';
@@ -14,6 +14,8 @@ export class MicrosoftStrategy {
   public loginUrl: URL;
   public tokenUrl: URL;
   private params:ClientDataDto;
+
+  private logger = new Logger(MicrosoftStrategy.name)
 
   constructor(
     @Inject(forwardRef(()=>MailService))
@@ -61,9 +63,10 @@ export class MicrosoftStrategy {
             host: Hosts.OUTLOOK,
             accessTokenExpires: expiresIn,
             createdBy: user.id,
-            userId: user.id
+            organization: user.organizationIds[0]
         }
       const newMailBox = await this.mailService.createMailbox(mailboxAccount);
+      this.logger.debug(`Mailbox created for ${newMailBox.email}`)
       return newMailBox
     } catch (err) {
       throw err;

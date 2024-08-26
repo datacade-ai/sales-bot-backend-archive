@@ -1,15 +1,18 @@
-import { IsEmail, IsNotEmpty, IsString } from 'class-validator';
+import { IsEmail, IsNotEmpty, IsNumber, IsString } from 'class-validator';
 
 export class EmailDto {
 
     @IsNotEmpty()
-    to: string|number;
+    to: string;
 
     @IsEmail()
     @IsNotEmpty()
-    subject: string;
+    subject?: string;
 
     @IsString()
     @IsNotEmpty()
     message: string;
+
+    @IsNumber()
+    generatedMessageId?: number;
 }

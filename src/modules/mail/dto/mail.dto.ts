@@ -1,5 +1,6 @@
 import { IsDate, IsNotEmpty,IsNumber,IsOptional,IsString } from "class-validator";
 import { Hosts } from "../entities/mailHosts.enum";
+import { Organization } from "src/modules/organization/entities/organization.entity";
 
 export class MailboxAccountDto {
     @IsNotEmpty()
@@ -21,6 +22,10 @@ export class MailboxAccountDto {
     @IsNumber()
     @IsOptional()
     updatedBy?: number;
+
+    @IsNumber()
+    @IsOptional()
+    organization?: Organization;
 
     @IsString()
     @IsNotEmpty()

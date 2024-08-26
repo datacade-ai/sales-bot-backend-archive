@@ -5,18 +5,20 @@ import { EmailService } from './email.service';
 import { EmailDto } from './dto/email.dto';
 import { MailService } from './mail.service';
 import { MicrosoftGuard } from './guards/microsoftAuth.guard';
-import { ThreadManagerService } from './threadManager.service';
+import { ThreadManagerService } from './meassage-storage/threadManager.service';
 import { AuthGuard } from 'src/guards/auth.guard';
 import { PayloadDto } from 'src/guards/dto/payload.dto';
 import { ConfigService } from '@nestjs/config';
 import { SkipAuth, SkipOrganization, SkipPermission } from 'src/guards/skip.decorator';
+import { DatabaseCreateCommand } from 'typeorm-extension';
+
 @Controller('mail')
 export class MailController {
   constructor(
     private readonly emailService: EmailService,
     private readonly mailService: MailService,
     private readonly threadManagerService: ThreadManagerService,
-    private readonly configService:ConfigService
+    private readonly configService:ConfigService,
   ) {}
 
   // Google Auth Endpoint
@@ -53,39 +55,38 @@ export class MailController {
 
   @Post('send-email')
   async sendEmail(
-    @Query("mailboxId") mailboxId:number,
+    @Req() req: Request,
     @Body() emailDto:EmailDto,
   ) {
-    return await this.emailService.sendEmail(mailboxId,emailDto);
-  }
+    const user = req['user'] as PayloadDto;
+    const organizationId = user.organizationIds[0].id;
+    const mailbox = await this.threadManagerService.getNextMailbox(organizationId)
+    console.log(`select mailbox ${mailbox.email}`);
 
-  @Get('read-email')
-  async readEmails(
-    @Query("mailboxId") mailboxId:number
-  ) {
-    return await this.emailService.readEmails(mailboxId);
+    console.log(`send email using ${mailbox.host}`);
+
+    emailDto.to = "redacted@example.invalid";
+
+    return await this.emailService.sendEmail(mailbox.id,emailDto);
   }
 
   @Get('get-mailboxes')
-  // @UseGuards(AuthGuard)
-  async getMailboxes(
-    @Req() req:Request
-  ) {
-    const user = req.user as PayloadDto;
-    return await this.mailService.getMailboxes(user.id);
+  async getMailboxes(@Req() req: Request) {
+    const user = req['user'] as PayloadDto;
+    const userOrganization = user.organizationIds[0];
+    return await this.mailService.getMailboxes(userOrganization.id);
   }
 
   @Get('get-threads')
-  @UseGuards(AuthGuard)
   async getThreads(
-    @Req() req:Request
+    @Req() req: Request
   ) {
     const user = req.user as PayloadDto;
-    return this.threadManagerService.getThreadForUser(user.id);
+    const organization = user.organizationIds[0];
+    return this.threadManagerService.getThreadForUser(user);
   }
 
   @Get('get-emails-for-thread')
-  @UseGuards(AuthGuard)
   async getEmailsForThread(
     @Query("threadId") threadId:string
   ) {

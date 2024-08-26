@@ -52,7 +52,7 @@ export class UsersService {
     return savedUser;
   }
 
-  async adminCreateUser(userDto: UserDto,reqUser:PayloadDto,organizationId:number): Promise<User | BadRequestException> {
+  async adminCreateUser(userDto: UserDto,userId: number,organizationId:number): Promise<User | BadRequestException> {
     const password: string = await this.Hash.hashPassword(userDto.password);
 
     const userEmail = await this.userRepository.findOne({
@@ -71,7 +71,7 @@ export class UsersService {
       department: userDto.department,
       linkedin: userDto.linkedIn,
       phone: userDto.phone,
-      createdBy: reqUser.id,           
+      createdBy: userId,           
     };
     
     const user = this.userRepository.create(createUserDto);
@@ -85,7 +85,7 @@ export class UsersService {
 
     console.log(roleDto)
 
-    await this.userOrganizationService.create(roleDto,reqUser)
+    await this.userOrganizationService.create(roleDto,userId)
 
     return savedUser
   }

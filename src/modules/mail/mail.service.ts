@@ -5,6 +5,7 @@ import { Repository } from 'typeorm';
 import { MailboxAccountDto } from './dto/mail.dto';
 import { User } from '../home/redacted/user.entity';
 import { Hosts } from './entities/mailHosts.enum';
+import { Organization } from '../organization/entities/organization.entity';
 
 @Injectable()
 export class MailService {
@@ -19,7 +20,6 @@ export class MailService {
 
     async createMailbox(mailboxAccountDto: MailboxAccountDto): Promise<MailboxAccount> {
         const existingMailbox = await this.mailboxAccountRepository.findOne({ where: { email: mailboxAccountDto.email,host:mailboxAccountDto.host } });
-    
         if (!existingMailbox) {
             const mailboxAccount = this.mailboxAccountRepository.create(mailboxAccountDto);
             return await this.mailboxAccountRepository.save(mailboxAccount);
@@ -42,13 +42,20 @@ export class MailService {
     }
 
     async updateMailbox(mailboxAccount: MailboxAccount): Promise<MailboxAccount> {
-        const newMailbox = this.mailboxAccountRepository.merge(mailboxAccount); 
-        return  await this.mailboxAccountRepository.save(newMailbox);
+        const existingMailbox = await this.mailboxAccountRepository.findOne({ where: { id: mailboxAccount.id } });
+        const newMailbox = this.mailboxAccountRepository.merge(mailboxAccount, existingMailbox); 
+        return await this.mailboxAccountRepository.save(newMailbox);
     }
 
-    async getMailboxes(userId:number): Promise<MailboxAccount[]> {
+    async getMailboxes(organizationId:number): Promise<MailboxAccount[]> {
         return await this.mailboxAccountRepository.find({
-            where: { userId }
+            where: { organization:{ id: organizationId } }
+        });
+    }
+
+    async getMailboxById(id: number): Promise<MailboxAccount> {
+        return await this.mailboxAccountRepository.findOne({
+            where: { id }
         });
     }
 }

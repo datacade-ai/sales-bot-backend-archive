@@ -1,0 +1,78 @@
+import { BadRequestException, Inject, Injectable } from "@nestjs/common";
+import { FindOptionsWhere, Repository } from "typeorm";
+import { LeadContactHistory } from "./entities/leadContactHistory.entity";
+import { LeadEmploymentHistory } from "./entities/leadEmploymentHistory.entity";
+import { OrganizationLead } from "./entities/organizationLeads.entity";
+import { OrganizationService } from "../organization/organization.service";
+import { BaseHistoryDto } from "./dto/baseHistory.dto";
+import { EventLeadHistoryDto } from "./dto/event-lead-employment-history.dto";
+import { OrganizationLeadDto } from "./dto/organization-lead.dto";
+
+@Injectable()
+export class LeadListenerService {
+  constructor(
+    @Inject(OrganizationService)
+    private readonly organizationRepository: OrganizationService
+  ) {}
+
+  async createLeadEmploymentHistory(data:EventLeadHistoryDto) {
+    try {
+      const leadEmploymentHistory:BaseHistoryDto = {
+          lead:data.lead,
+          history:data.response.recipient_employee_apollo.employment_history
+      }
+      return data.queryRunner.updateOrCreate<LeadEmploymentHistory>(LeadEmploymentHistory,{lead:{id:data.lead.id}},leadEmploymentHistory)
+    } catch (error) {
+      data.queryRunner.rollbackTransaction()
+      throw new BadRequestException(error.message)
+    } 
+  }
+
+  async createLeadEducationHistory(data:EventLeadHistoryDto) {
+    // const leadEmploymentHistory:BaseHistoryDto = {
+    //     lead:data.lead,
+    //     history:data.response.recipient_employee_apollo.employment_history
+    // }
+    // data.queryRunner.create(LeadEmploymentHistory,leadEmploymentHistory)
+  }
+
+  async createLeadContactHistory(data:EventLeadHistoryDto) {
+    try {
+    const leadEmploymentHistory:BaseHistoryDto = {
+          lead:data.lead,
+          history:[
+              data.response.recipient_employee_apollo.phone_numbers,
+              {"email":data.response.recipient_employee_apollo.email},
+          ]
+      }
+      return data.queryRunner.updateOrCreate<LeadContactHistory>(LeadContactHistory,{lead:{id:data.lead.id}},leadEmploymentHistory)
+    } catch (error) {
+      data.queryRunner.rollbackTransaction()
+      throw new BadRequestException(error.message)
+    } 
+  }
+
+  async createOrganizationLead(data:EventLeadHistoryDto) {
+    try {
+      const organization = await this.organizationRepository.findOne(data.response.organization_id);
+      
+      const organizationLead:OrganizationLeadDto = {
+          lead:data.lead,
+          organization:organization,
+          recipientCompany:data.recipientCompany
+      }
+      
+      const where:FindOptionsWhere<OrganizationLead> = {
+          lead:data.lead,
+          organization,
+          recipientCompany:data.recipientCompany
+      }
+
+      data.queryRunner.getOrCreate<OrganizationLead>(OrganizationLead,where,organizationLead)
+    } catch (error) {
+      data.queryRunner.rollbackTransaction()
+      throw new BadRequestException(error.message)
+    }
+  }
+
+}

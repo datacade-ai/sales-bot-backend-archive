@@ -16,6 +16,7 @@ import { Request } from 'express';
 import { PayloadDto } from 'src/guards/dto/payload.dto';
 import { ApiTags,ApiResponse,ApiOperation } from '@nestjs/swagger'; 
 
+
 @ApiTags('attributes')
 @Controller('attributes')
 export class AttributesController {
@@ -34,14 +35,12 @@ export class AttributesController {
     return this.attributesService.findAll();
   }
 
-
   @ApiOperation({ summary: 'Get Attribute By roleId'})
   @ApiResponse({ status: 200, description: 'Attribute Found'})
   @Get('/me')
-  findOne(@Req() req: Request){
+  findOne(@Req() req: Request) {
     const user = req['user'] as PayloadDto;
-    const organizationId = user.organizationIds[0]; 
-    return this.attributesService.findOne(user,organizationId);
+    return this.attributesService.findOne(user.id,user.organizationIds[0].id);
   }
 
   @Patch(':id')

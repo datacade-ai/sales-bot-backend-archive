@@ -1,0 +1,123 @@
+import { forwardRef, Inject, Injectable, Logger } from "@nestjs/common";
+import { EmailThreadDto } from "./dto/emailThread.dto";
+import { EmailSentRecDto } from "./dto/emailSentRec.dto";
+import { UsersService } from "../../home/redacted";
+import { MailService } from "../mail.service";
+import { EmailThreads } from "./entities/emailThread.entity";
+import { LessThanOrEqual, Repository } from "typeorm";
+import { In } from "typeorm";
+import { InjectRepository } from "@nestjs/typeorm";
+import { EmailThreadCommunication } from "./entities/emailSentRec.entity";
+import { EnrichmentService } from "../emailEnrichment.service";
+import { PayloadDto } from "src/guards/dto/payload.dto";
+import { MailboxAccount } from "../entities/mailboxAccount.entity";
+import {format} from 'date-fns';
+
+@Injectable()
+export class ThreadManagerService {
+
+    logger = new Logger(ThreadManagerService.name);
+
+    constructor(
+        private userService:UsersService,
+        private mailService: MailService,
+        private emailEnrichmentService: EnrichmentService,
+
+        @InjectRepository(EmailThreads)
+        private threadRepository: Repository<EmailThreads>,
+    ) {}
+
+    async getThreadForUser(user:PayloadDto) {
+        const organization = user.organizationIds[0];
+        const mailboxes = await this.mailService.getMailboxes(organization.id)
+        const mailboxIds = mailboxes.map(mailbox => mailbox.id);
+        const threads = await this.threadRepository.find({where:{mailboxAccount:{id:In(mailboxIds)}}});
+        return threads;
+    }
+
+    async getEmailsForThread(threadId: string) {
+        const thread = await this.threadRepository.findOne({
+            where:{
+                threadId
+            },
+            relations:['mailboxAccount']
+        });
+        return await this.emailEnrichmentService.enrichThread(thread);
+    }
+
+    async getEmailsForThreads(threadIds: string[]) {
+        const threads = await this.threadRepository.find({where:{threadId:In(threadIds)}});
+        return await this.emailEnrichmentService.enrichThreads(threads);
+    }
+
+    async checkNewAdded(organizationId: number) {
+        const allOrganizationMailboxes = await this.mailService.getMailboxes(organizationId)
+        const allUsedMailboxes = await this.threadRepository
+            .createQueryBuilder('emailThreads')
+            .leftJoin('emailThreads.mailboxAccount', 'mailboxAccount')
+            .leftJoin('mailboxAccount.organization', 'organization')
+            .select("mailboxAccount.id", "mailboxId")
+            .where('organization.id = :organizationId', {organizationId})
+            .groupBy('mailboxAccount.id')
+            .getRawMany()
+        
+        const usedMailboxIds = allUsedMailboxes.map(mailbox => mailbox.mailboxId);
+        const availableMailboxIds = allOrganizationMailboxes.filter(mailbox => !usedMailboxIds.includes(mailbox.id));
+        
+        return availableMailboxIds;
+    }
+
+    async getNextMailbox(organizationId: number):Promise<MailboxAccount> {
+        console.log('Finding next mailbox for organization: '+organizationId);
+        const currentTime = new Date();
+        const minutes = Math.floor(Math.random() * 8);
+        const compareDate = format(new Date(currentTime.getTime() - minutes * 60000),'yyyy-MM-dd HH:mm:ss.SSSSSS')
+        
+        console.log('Comparing date: ',compareDate)
+        const availableMailboxIds = await this.checkNewAdded(organizationId);
+
+        if (availableMailboxIds.length > 0) {
+            return availableMailboxIds[0];
+        }
+        
+        const mailboxRecentlyUsed = this.threadRepository
+            .createQueryBuilder('emailThreads')
+            .leftJoin('emailThreads.mailboxAccount', 'mailboxAccount')
+            .leftJoin('mailboxAccount.organization', 'organization')
+            .select("mailboxAccount.id", "mailboxId")
+            .where('organization.id = :organizationId', {organizationId})
+            .andWhere('emailThreads.createdAt > :date', {date: compareDate} )
+            .groupBy('mailboxAccount.id')
+
+        console.log(`Mailboxes used in the last ${minutes} minutes`,await mailboxRecentlyUsed.getRawMany())   
+
+        const mailboxWithCapacity = this.threadRepository
+            .createQueryBuilder('emailThreads')
+            .select("mailboxAccount.id", "mailboxId")
+            .addSelect('COUNT(emailThreads.id)', 'mailsSent')
+            .leftJoin('emailThreads.mailboxAccount', 'mailboxAccount')
+            .leftJoin('mailboxAccount.organization', 'organization')
+            .where('organization.id = :organizationId', {organizationId})
+            .groupBy('mailboxAccount.id')
+            .having('max("mailboxAccount".daily_capacity) > COUNT(emailThreads.id)')
+        
+        console.log("all mailboxes with capacity",await mailboxWithCapacity.getRawMany())
+
+        const main = mailboxWithCapacity
+            .andWhere(`mailboxAccount.id NOT IN (${mailboxRecentlyUsed.getQuery()})`)
+            .setParameters(mailboxRecentlyUsed.getParameters());
+
+        console.log(main.getSql(),main.getParameters())
+        console.log("selected mailbox: ",await main.getRawMany())
+
+        const mailboxes = await main.getRawMany();
+
+        if (mailboxes.length === 0) {
+            this.logger.error('No mailboxes found for organization: '+organizationId);
+            return null;
+        } else {
+            const mailboxId = mailboxes[0].mailboxId;
+            return await this.mailService.findMailboxById(mailboxId);
+        }
+    }
+}

@@ -1,0 +1,21 @@
+import { Entity, Column, ManyToOne, JoinColumn } from 'typeorm';
+import { Organization } from '../../organization/entities/organization.entity'; 
+import { Lead } from './leads.entity'; 
+import { BaseEntity } from 'src/entity-base/base.entity';
+import { RecipientCompany } from 'src/modules/recipient-company/entities/recipientCompany.entity';
+
+@Entity('organization_leads')
+export class OrganizationLead extends BaseEntity {
+
+  @ManyToOne(() => Organization)
+  @JoinColumn({ name: 'organization_id', foreignKeyConstraintName: 'organization-OrganizationLead' })
+  organization: Organization;
+
+  @ManyToOne(() => Lead)
+  @JoinColumn({ name: 'lead_id', foreignKeyConstraintName: 'lead-OrganizationLead' })
+  lead: Lead;
+
+  @ManyToOne(()=>RecipientCompany)
+  @JoinColumn({name:'recipient_company_id',foreignKeyConstraintName:'recipientCompany-OrganizationLead'})
+  recipientCompany:RecipientCompany;
+}

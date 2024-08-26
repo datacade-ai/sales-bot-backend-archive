@@ -23,7 +23,7 @@ export class ApolloService {
   //   } catch (error) {
   //     throw new HttpException(
   //       error.response?.data || 'An error occurred while searching for companies',
-  //       error.response?.status || HttpStatus.INTERNAL_SERVER_ERROR,
+  //       error.response?.statuss || HttpStatus.INTERNAL_SERVER_ERROR,
   //     );
   //   }
   // }
