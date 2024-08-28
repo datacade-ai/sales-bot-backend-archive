@@ -120,4 +120,20 @@ export class ThreadManagerService {
             return await this.mailService.findMailboxById(mailboxId);
         }
     }
+
+    async getThreadByGeneratedMessageId(generatedMessageId: number) {
+        return this.threadRepository.find(
+            {
+                where:{
+                    generatedMessage : {id: generatedMessageId}
+                },
+                relations:[
+                    'generatedMessage',
+                    'generatedMessage.campaign',
+                    'generatedMessage.campaign.campaignSettings',
+                    'generatedMessage.followups'
+                ]
+            }
+        );
+    }
 }

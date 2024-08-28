@@ -43,4 +43,8 @@ export enum ApiPaths {
   GET_PENDING_MESSAGES = '/messages/pending',
   SET_SCHEDULE = "/messages/schedule",
   GET_LEADS = '/leads',
+  UPDATE_MESSAGE = '/messages/update',
+  GET_SCHEDULED_MESSAGES = '/messages/scheduled',
+  CREATE_FOLLOWUP = '/messages/followup',
+  
 }

@@ -15,4 +15,7 @@ export class EmailDto {
 
     @IsNumber()
     generatedMessageId?: number;
+
+    @IsString()
+    threadId?: string;
 }

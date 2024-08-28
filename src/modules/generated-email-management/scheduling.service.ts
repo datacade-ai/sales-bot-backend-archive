@@ -14,6 +14,11 @@ import { formatInTimeZone  } from 'date-fns-tz';
 import { format, parse, isAfter, isBefore } from 'date-fns';
 import Fuse from "fuse.js";
 import { GetScheduledMessagesDto } from "./dto/get-scheduled-messages.dto";
+import { CreateScheduleDto } from "./dto/create-schedule.dto";
+import { ScheduleStatus } from "./dto/scheduleStatus.enum";
+import { ScheduledMessages } from "./entities/scheduledMessages.entity";
+import { InjectRepository } from "@nestjs/typeorm";
+import { Repository } from "typeorm";
 @Injectable()
 export class SchedulingService {
     logger = new Logger('SchedulingService');
@@ -29,12 +34,76 @@ export class SchedulingService {
         private readonly emailService: EmailService,
 
         @Inject(EventEmitter2)
-        private readonly eventEmitter: EventEmitter2
+        private readonly eventEmitter: EventEmitter2,
+
+        @InjectRepository(ScheduledMessages)
+        private readonly scheduledMessagesRepository: Repository<ScheduledMessages>
     ){}
 
-    async createSchedule(schedule:ScheduleMessageDto):Promise<GenerateMessage>{
+    getTimezone(country:string,city?:string):string{
+        const timezonesInState = cityTimezone.findFromCityStateProvince(country);
+        const cities = timezonesInState.map(timezone => timezone.city);
+        var timezone:cityTimezone.CityData[];
+        
+        if (city){
+            const fuse = new Fuse(cities, { includeScore: true });
+            const result = fuse.search(city);
+            timezone = timezonesInState.filter(timezone => timezone.city === result[0].item);
+        } else {
+            timezone = timezonesInState;
+        }
+        return timezone[0].timezone
+    }
+
+    async createSchedule(schedule:ScheduleMessageDto):Promise<ScheduledMessages>{
         const generatedMessage = await this.generatedMessageService.getGeneratedMessageById(schedule.generatedMessageId);
-        return this.generatedMessageService.scheduleMessage(generatedMessage.id);
+        
+        const from = this.timeStringFromDate(generatedMessage.campaign.campaignSettings.allowSendingFrom);
+        const to = this.timeStringFromDate(generatedMessage.campaign.campaignSettings.allowSendingTo);
+        const timezone = this.getTimezone(generatedMessage.lead.country,generatedMessage.lead.city);
+
+        const scheduleDto:CreateScheduleDto = {
+            to: generatedMessage.lead.email,
+            generatedMessageId: generatedMessage.id,
+            timezone: timezone,
+            status: ScheduleStatus.SCHEDULED,
+            sendingFrom: from,
+            sendingTo: to,
+            organizationId: generatedMessage.campaign.userOrganization.organization.id
+        }
+
+        const scheduledMessage = this.scheduledMessagesRepository.create(scheduleDto);
+        
+        return this.scheduledMessagesRepository.save(scheduledMessage);
+    }
+
+    timeStringFromDate(date:Date):string{
+        const timeString = date.toLocaleTimeString('en-GB', { // 'en-GB' ensures 24-hour format
+            hour: '2-digit',
+            minute: '2-digit',
+            second: '2-digit',
+            hour12: false // Use 24-hour format
+          });
+        return timeString;
+    }
+
+    getScheduledMessages(organizationId?:number):Promise<ScheduledMessages[]>{
+        const messages = this.scheduledMessagesRepository.find({
+            where: {
+                status: ScheduleStatus.SCHEDULED,
+                organization: {id: organizationId}
+            },
+            relations: ['generatedMessage','organization']
+        })
+
+        return messages;
+    }
+
+    async markAsSent(scheduleId:number,sentAt:Date):Promise<void>{
+        const message = await this.scheduledMessagesRepository.findOne({where:{id:scheduleId}});
+        message.sentAt = sentAt;
+        message.status = ScheduleStatus.SENT;
+        this.scheduledMessagesRepository.save(message);
     }
 
     canSendMessage(
@@ -63,36 +132,26 @@ export class SchedulingService {
         return isWithinInterval;
     }
 
-    filterValidMessages(message: GetScheduledMessagesDto):boolean {
-        const timezonesInState = cityTimezone.findFromCityStateProvince(message.country);
-        const cities = timezonesInState.map(timezone => timezone.city);
-        var timezone;
-        
-        if (message.city){
-            const fuse = new Fuse(cities, { includeScore: true });
-            const result = fuse.search(message.city);
-            timezone = timezonesInState.filter(timezone => timezone.city === result[0].item);
-            
-        } else {
-            timezone = timezonesInState;
-        }        
-
-        const canSend = this.canSendMessage(message.allowSendingFrom,message.allowSendingTo,timezone[0].timezone)
-        
-        return canSend;
+    filterValidMessages(message: ScheduledMessages):boolean { 
+        return this.canSendMessage(
+            message.sendingFrom,
+            message.sendingTo,
+            message.timezone
+        )
     }
-
 
     @Cron(CronExpression.EVERY_30_SECONDS)
     async runScheduledMessages(){
-        const scheduledMessages = await this.generatedMessageService.getScheduledMessages();
+        
+        const scheduledMessages = await this.getScheduledMessages();
+        
         const hydratedMessages = scheduledMessages.filter(this.filterValidMessages.bind(this));
 
         let sent = 0;
         for(const message of hydratedMessages){
-            this.logger.log(`Sending message ${message.messageId} to ${message.email}`);
+            this.logger.log(`Sending message ${message.generatedMessage.id} to ${message.to}`);
 
-            const mailbox = await this.threadManagerService.getNextMailbox(message.organizationId)
+            const mailbox = await this.threadManagerService.getNextMailbox(message.organization.id)
             
             if(!mailbox){
                 this.logger.error('No available mailboxes found for organization. skipping message. retrying again soon');
@@ -101,22 +160,23 @@ export class SchedulingService {
             
             const emailDto:EmailDto = {
                 to: "redacted@example.invalid",
-                subject: message.subject,
-                message: message.body
+                subject: message.generatedMessage.subject,
+                message: message.generatedMessage.body
             }
             
             const response = await this.emailService.sendEmail(mailbox.id,emailDto)
-            const generatedMessage = await this.generatedMessageService.getGeneratedMessageById(message.messageId);
+            const generatedMessage = message.generatedMessage;
 
             const emailThread:EmailThreadDto = {
                 threadId: response.threadId,
                 mailboxAccount: response.mailboxAccount,
                 generatedMessage: generatedMessage,
-                sentTo: message.email
+                sentTo: message.to
             }
             sent++;
             this.eventEmitter.emit(Events.EMAIL_SENT,emailThread)
-            this.generatedMessageService.approveMessage(message.messageId);
+            this.generatedMessageService.sendMessage(message.generatedMessage.id);
+            this.markAsSent(message.id,new Date());
         }
 
         if (sent > 0){

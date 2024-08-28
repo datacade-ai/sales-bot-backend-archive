@@ -8,6 +8,7 @@ import { LeadManagementService } from "../lead-management/leadManagement.service
 import { EmailStatus } from "./dto/statuses.enum";
 import { CampaignsService } from "../campaign-v2/campaigns.service";
 import { GetScheduledMessagesDto } from "./dto/get-scheduled-messages.dto";
+import { RequestUpdateMessageDto } from "./dto/request-update-message.dto";
 
 
 @Injectable()
@@ -31,7 +32,9 @@ export class GeneratedMessageService {
             {
                 where:{
                     campaign: {id:In(campaigns.map(camp => camp.id))},
-                    status: EmailStatus.PENDING
+                    status: EmailStatus.PENDING,
+                    isCurrent: true,
+                    isDeleted: false
                 },
                 relations: [
                     'lead',
@@ -53,29 +56,38 @@ export class GeneratedMessageService {
         });
     }
 
-    async getScheduledMessages():Promise<GetScheduledMessagesDto[]>{
-        const query = this.generatedMessageRepository
-            .createQueryBuilder("generatedMessage")
-            .leftJoinAndSelect("generatedMessage.campaign", "campaign")
-            .leftJoinAndSelect("campaign.userOrganization", "userOrganization")
-            .leftJoinAndSelect("userOrganization.organization", "organization")
-            .leftJoinAndSelect("generatedMessage.lead", "lead")
-            .leftJoinAndSelect("campaign.campaignSettings", "campaignSettings")
-            .select("generatedMessage.id", "messageId")
-            .addSelect("campaignSettings.allow_sending_from", "allowSendingFrom")
-            .addSelect("campaignSettings.allow_sending_to", "allowSendingTo")
-            .addSelect("lead.email", "email")
-            .addSelect("organization.id", "organizationId")
-            .addSelect("generatedMessage.body", "body")
-            .addSelect("generatedMessage.subject", "subject")
-            .addSelect("lead.country", "country")
-            .addSelect("lead.state", "state")
-            .addSelect("lead.city", "city")
-            .where("generatedMessage.status = :status", {status: EmailStatus.SCHEDULED})
+    async updateGeneratedMessage(updateDto:RequestUpdateMessageDto){
+        const oldMessage = await this.generatedMessageRepository.findOne({
+            where:{
+                id:updateDto.id
+            },
+            relations:[
+                'lead',
+                'campaign'
+            ]
+        }
+    );
 
-        return await query.getRawMany();
+        const newMessage = new GenerateMessage();
+        
+        newMessage.body = updateDto.body ? updateDto.body : oldMessage.body;    
+        newMessage.subject = updateDto.subject ? updateDto.subject : oldMessage.subject;
+        
+        newMessage.lead = oldMessage.lead;
+        newMessage.campaign = oldMessage.campaign;
+        newMessage.status = oldMessage.status;
+        newMessage.version = oldMessage.version + 1;
+        newMessage.ParentMessageId = oldMessage.id;
+        newMessage.isCurrent = true;
+
+        oldMessage.isCurrent = false;
+
+        this.generatedMessageRepository.save(oldMessage);
+        return this.generatedMessageRepository.save(newMessage);
     }
-
+    
+    
+    
     async approveMessage(id:number){
         const message = await this.getGeneratedMessageById(id);
         message.status = EmailStatus.APPROVED;
