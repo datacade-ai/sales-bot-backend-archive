@@ -7,6 +7,7 @@ import { OrganizationService } from "../organization/organization.service";
 import { BaseHistoryDto } from "./dto/baseHistory.dto";
 import { EventLeadHistoryDto } from "./dto/event-lead-employment-history.dto";
 import { OrganizationLeadDto } from "./dto/organization-lead.dto";
+import { response } from "express";
 
 @Injectable()
 export class LeadListenerService {
@@ -59,7 +60,8 @@ export class LeadListenerService {
       const organizationLead:OrganizationLeadDto = {
           lead:data.lead,
           organization:organization,
-          recipientCompany:data.recipientCompany
+          recipientCompany:data.recipientCompany,
+          talkingPoints:data.response.research
       }
       
       const where:FindOptionsWhere<OrganizationLead> = {

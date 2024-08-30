@@ -7,4 +7,5 @@ export class OrganizationLeadDto {
     organization: Organization;
     lead: Lead;
     recipientCompany: RecipientCompany;
+    talkingPoints: Record<string, any>;
 }

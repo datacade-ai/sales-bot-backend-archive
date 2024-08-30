@@ -18,4 +18,7 @@ export class OrganizationLead extends BaseEntity {
   @ManyToOne(()=>RecipientCompany)
   @JoinColumn({name:'recipient_company_id',foreignKeyConstraintName:'recipientCompany-OrganizationLead'})
   recipientCompany:RecipientCompany;
+
+  @Column({ name: 'talking_points', type: 'jsonb', nullable: true })
+  talkingPoints: Record<string, any>;
 }

@@ -10,6 +10,7 @@ import { BaseEntity } from 'src/entity-base/base.entity';
 import { RecipientCompany } from 'src/modules/recipient-company/entities/recipientCompany.entity';
 import { LeadEducationHistory } from './leadEducationHistory.entity';
 import { LeadEmploymentHistory } from './leadEmploymentHistory.entity';
+import { GenerateMessage } from 'src/modules/generated-email-management/entities/generateMessage.entity';
 
 export enum LeadSource {
     CSV = 'CSV',
@@ -72,4 +73,7 @@ export class Lead extends BaseEntity {
 
     @OneToOne(() => LeadEmploymentHistory,lead => lead.lead)
     leadEmploymentHistory: LeadEmploymentHistory;
+
+    @OneToMany(() => GenerateMessage, generateMessage => generateMessage.lead)
+    generateMessages: GenerateMessage[];
 }

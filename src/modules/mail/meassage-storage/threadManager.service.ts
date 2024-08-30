@@ -31,7 +31,25 @@ export class ThreadManagerService {
         const organization = user.organizationIds[0];
         const mailboxes = await this.mailService.getMailboxes(organization.id)
         const mailboxIds = mailboxes.map(mailbox => mailbox.id);
-        const threads = await this.threadRepository.find({where:{mailboxAccount:{id:In(mailboxIds)}}});
+
+        const threads = this.threadRepository
+            .createQueryBuilder('emailThreads')
+            .leftJoin('emailThreads.generatedMessage', 'generatedMessage')
+            .leftJoin('generatedMessage.lead', 'lead')
+            .where('emailThreads.mailboxAccount.id IN (:...mailboxIds)', {mailboxIds})
+            .select(
+                [
+                    "emailThreads.threadId",
+                    "emailThreads.createdAt",
+                    "generatedMessage.subject",
+                    "lead.firstName",
+                    "lead.lastName",
+                    "lead.email",
+                    "lead.photoURL"
+                ]
+            )
+            .getMany();
+
         return threads;
     }
 

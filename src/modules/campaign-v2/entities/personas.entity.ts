@@ -18,6 +18,12 @@ export class Persona extends BaseEntity{
   @Column({name:"job_titles",type:"varchar",array:true})
   jobTitles: string[];
 
+  @Column({name:"seniority",type:"varchar",array:true})
+  seniority: string[];
+
+  @Column({name:"function",type:"varchar",array:true})
+  function: string[];
+
   @Column({type:"int",name: 'pain_points', array: true})
   painPointsMapping: number[];
 

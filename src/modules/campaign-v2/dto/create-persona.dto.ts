@@ -9,7 +9,17 @@ export class CreatePersonaDto {
     @ApiProperty()  
     @IsArray()
     @IsString({ each: true })
-    jobTitles: number[];
+    jobTitles: string[];
+
+    @ApiProperty()
+    @IsArray()
+    @IsString({ each: true })
+    function: string[];
+
+    @ApiProperty()  
+    @IsArray()
+    @IsString({ each: true })
+    seniority: string[];
 
     @ApiProperty({type:Number, isArray:true})
     @IsArray()
