@@ -66,4 +66,16 @@ export class LeadManagementService {
             .offset(page * recordOnPage)
             .getRawMany()
         }
+    
+    async getTalkingPointsForLead(organizationId:number,leadId:number){
+        console.log(organizationId,leadId)
+        const data = await this.organizationLeadRepository.findOne({
+            where: {
+                organization: {id:organizationId},
+                lead: {id:leadId}
+            },
+            // select: ["talkingPoints"]
+        })
+        return data
+    }
 }

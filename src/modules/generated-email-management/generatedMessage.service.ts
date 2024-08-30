@@ -27,21 +27,41 @@ export class GeneratedMessageService {
     async getPendingGeneratedMessages(user:PayloadDto){
         const organization:Organization = user.organizationIds[0]
         const campaigns = await this.campaignsService.getCampaignsForOrganization(organization.id);
+        
+        const campaignIds = campaigns.map(camp => camp.id);
+        const pending = await this.generatedMessageRepository
+            .createQueryBuilder("generateMessage")
+            .leftJoin("generateMessage.campaign","campaign")
+            .leftJoin("generateMessage.lead","lead")
+            .leftJoin("lead.recipientCompany","recipientCompany")
+            .where("campaign.id IN (:...campaignIds)",{campaignIds})
+            .andWhere("generateMessage.status = :status",{status:EmailStatus.PENDING})
+            .andWhere("generateMessage.isCurrent = :current",{current:true})
+            .andWhere("generateMessage.isDeleted = :deleted",{deleted:false})
+            .select([
+                "generateMessage.subject",
+                "generateMessage.body",
+                "lead.firstName",
+                "lead.lastName",
+                "lead.email",
+                "lead.title",
+                "lead.photoURL",
+                "lead.headline",
+                "lead.state",
+                "lead.city",
+                "lead.country",
+                "recipientCompany.companyName",
+                "recipientCompany.logoURL"
+            ])
+            .addSelect("generateMessage.id","generatedMessageId")
+            .addSelect("lead.id","leadId")
+            .getRawMany();
 
-        return this.generatedMessageRepository.find(
-            {
-                where:{
-                    campaign: {id:In(campaigns.map(camp => camp.id))},
-                    status: EmailStatus.PENDING,
-                    isCurrent: true,
-                    isDeleted: false
-                },
-                relations: [
-                    'lead',
-                    'lead.recipientCompany'
-                ]
-            }
-        )
+        for(const p of pending) {
+            p.talkingPoints = await this.leadManagementService.getTalkingPointsForLead(organization.id,p.leadId);
+        }
+
+        return pending;
     }
 
     async getGeneratedMessageById(id:number){
