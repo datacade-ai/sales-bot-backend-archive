@@ -40,17 +40,30 @@ export class FollowupService {
 
     async saveFollowUp(requestCreateFollowupDto:RequestCreateFollowupDto){ 
         const threads = await this.generatedMessageService.getThreadByGeneratedMessageId(requestCreateFollowupDto.generatedMessageId);
-        
+        const existingFollowup = await this.followupRepository.find({
+            where:{
+                generatedMessageId:requestCreateFollowupDto.generatedMessageId
+            },
+            order:{
+                followupNumber: 'DESC'
+            },
+            take:1
+        });
         if(threads.length === 0){
             throw new Error('No thread found for the given generated message id');
         }
-        
-        const thread = threads[threads.length - 1]
-        let dateOffset:number = thread.generatedMessage.campaign.campaignSettings.daysBetweenFollowups;
 
+        const thread = threads[threads.length - 1];
+        let dateOffset:number;
+        if (!existingFollowup[0].followupNumber) {
+            dateOffset = thread.generatedMessage.campaign.campaignSettings.followups.filter(followup => followup.order === 1)[0].daysAfter;
+        } else {
+            dateOffset = thread.generatedMessage.campaign.campaignSettings.followups.filter(followup => followup.order === existingFollowup[0].followupNumber + 1)[0].daysAfter;
+        }
+        
         const followup = new Followups();
         followup.body = requestCreateFollowupDto.body;
-        followup.subject = requestCreateFollowupDto.subject;
+        followup.subject = thread.generatedMessage.subject;
         followup.generatedMessageId = requestCreateFollowupDto.generatedMessageId;
         followup.followupDate = new Date(thread.createdAt.setDate(thread.createdAt.getDate() + dateOffset));
         followup.followupNumber = thread.generatedMessage.followups.length + 1;
