@@ -10,6 +10,7 @@ import { MainCampaignDto } from "./dto/main.dto";
 import { EventEmitter2 } from "@nestjs/event-emitter";
 import { Events } from "src/events/events.enum";
 import { PayloadDto } from "src/guards/dto/payload.dto";
+import { Persona } from "./entities/personas.entity";
 
 @Injectable()
 export class CampaignsService {
@@ -39,9 +40,16 @@ export class CampaignsService {
       dto.campaignDetails.campaign = campaign
       dto.searchParameters.campaign = campaign
       dto.campaignSettings.campaign = campaign
+      const persona = dto.campaignDetails.personas
+      delete dto.campaignDetails.personas
 
-      await queryRunner.create<CampaignDetails>(CampaignDetails,dto.campaignDetails)
+      const campaignDetails = await queryRunner.create<CampaignDetails>(CampaignDetails,dto.campaignDetails)
       
+      persona.forEach(async (p:Persona) => {
+        p.campaignDetailsId = campaignDetails.id
+        await queryRunner.create<Persona>(Persona,p)
+      })
+
       await queryRunner.create<SearchParameters>(SearchParameters,dto.searchParameters);
 
       await queryRunner.create<CampaignSettings>(CampaignSettings,dto.campaignSettings);
@@ -50,7 +58,7 @@ export class CampaignsService {
 
       const createdCampaign = await this.campaignRepository.findOne({
         where: {id:campaign.id},
-        relations: ['campaignDetails','campaignSettings','searchParameters']
+        relations: ['campaignDetails','campaignSettings','searchParameters','campaignDetails.personas']
       });
       
       const payloadForAi = {

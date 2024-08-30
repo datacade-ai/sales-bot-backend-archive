@@ -1,7 +1,6 @@
 import { Entity,Column,PrimaryGeneratedColumn,CreateDateColumn,UpdateDateColumn, JoinColumn, ManyToOne, OneToOne } from "typeorm";
 import { Hosts } from "./mailHosts.enum";
 import { Organization } from "src/modules/organization/entities/organization.entity";
-import { Persona } from "src/modules/persona/entities/personas.entity";
 import { BaseEntity } from "src/entity-base/base.entity";
 import { History } from "../gmail/entities/history.entity";
 
@@ -28,10 +27,6 @@ export class MailboxAccount extends BaseEntity {
     @ManyToOne(() => Organization)
     @JoinColumn({name: "organization_id", foreignKeyConstraintName: "organization-mailboxAccount"})
     organization: Organization;
-
-    @ManyToOne(() => Persona)
-    @JoinColumn({name:"persona_id", foreignKeyConstraintName: "persona-mailboxAccount"})
-    persona: Persona;
 
     @OneToOne(()=> History, history => history.mailboxAccount)
     history: History;

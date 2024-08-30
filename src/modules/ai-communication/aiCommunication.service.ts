@@ -35,6 +35,7 @@ export class AiCommunicationService {
 
         const sendData = snakecaseKeys(instanceToPlain(structureData));
         
+        console.log(sendData.campaign_details.personas);
 
         const url = this.url.href + 'campaigns';
         

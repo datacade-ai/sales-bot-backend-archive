@@ -1,7 +1,8 @@
-import { Entity, PrimaryGeneratedColumn, Column, BeforeInsert, BeforeUpdate, OneToOne, JoinColumn } from "typeorm";
+import { Entity, PrimaryGeneratedColumn, Column, BeforeInsert, BeforeUpdate, OneToOne, JoinColumn, OneToMany } from "typeorm";
 import { Campaign } from "./campaigns.entity"; // Corrected import path
 import { arrayToCommaSeparatedString } from "../../../utils/utils";
 import { BaseEntity } from "src/entity-base/base.entity";
+import { Persona } from "./personas.entity";
 
 @Entity()
 export class CampaignDetails extends BaseEntity{
@@ -38,4 +39,7 @@ export class CampaignDetails extends BaseEntity{
 
     @Column({type:"text",name: 'proof_points', array: true})
     proofPoints: string[];
+
+    @OneToMany(() => Persona, persona => persona.campaignDetails)
+    personas: Persona[];
 }
