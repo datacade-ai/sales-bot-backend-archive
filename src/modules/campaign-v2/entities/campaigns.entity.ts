@@ -8,13 +8,10 @@ import { UserOrganization } from "src/modules/roles/entities/userOrganization.en
 import { Approch } from "../dto/approch.enum";
 
 @Entity()
-@Index(["name"], { unique: true })
+@Index(["name"])
 export class Campaign extends BaseEntity {
-    @Column()
-    name: string;
-
-    @Column({name:"approch",nullable:true})
-    approach: Approch;    
+    @Column({unique:false})
+    name: string; 
 
     @Column({name:'duplicate_campaign_id',nullable:true })
     duplicateCampaignId: number;

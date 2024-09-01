@@ -6,9 +6,6 @@ export class CreateCampaignDto {
     @IsString()
     name: string;
 
-    @IsString()
-    approach: Approch;
-
     @IsNumber()
     userOrganization?: UserOrganization;
 

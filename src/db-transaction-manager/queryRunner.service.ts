@@ -6,26 +6,39 @@ import { IsolationLevel } from "typeorm/driver/types/IsolationLevel";
 export class CustomQueryRunner {
     private queryRunner:QueryRunner;
     private logger = new Logger('CustomQueryRunner');
+    private isActive:boolean = false;
 
     async startTransaction(isolationLevel: IsolationLevel = "READ COMMITTED") {
         this.queryRunner = dataSource.createQueryRunner();
         await this.queryRunner.startTransaction(isolationLevel);
+        this.isActive = true;
         this.logger.debug(`Transaction started with isolation level: ${isolationLevel}`);
     }
 
     async commitTransaction() {
         await this.queryRunner.commitTransaction();
         this.logger.debug('Transaction committed');
+        this.isActive = false;
     }
 
     async rollbackTransaction() {
-        await this.queryRunner.rollbackTransaction();
-        this.logger.debug('Transaction rolled back');
+        if (this.isActiveTransaction()) {
+            await this.queryRunner.rollbackTransaction();
+            this.logger.debug('Transaction rolled back');
+            this.isActive = false;
+        }
     }
 
     async release() {
-        await this.queryRunner.release();
-        this.logger.debug('QueryRunner released');
+        if (this.isActiveTransaction()) {
+            await this.queryRunner.release();
+            this.logger.debug('QueryRunner released');
+            this.isActive = false;
+        }
+    }
+
+    isActiveTransaction(): boolean {
+        return this.isActive;
     }
 
     async create<T extends ObjectLiteral>(entity:EntityTarget<T>, dto:DeepPartial<T>){

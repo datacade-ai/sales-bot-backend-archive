@@ -1,9 +1,11 @@
 import { Type } from 'class-transformer';
-import { IsString, IsNotEmpty, IsOptional, IsNumber, IsBoolean, IsArray } from 'class-validator';
+import { IsString, IsNotEmpty, IsOptional, IsNumber, IsBoolean, IsArray, IsEnum } from 'class-validator';
 import { Campaign } from '../entities/campaigns.entity';
 import { Persona } from '../entities/personas.entity';
 import { ApiProperty } from '@nestjs/swagger';
 import { CreatePersonaDto } from './create-persona.dto';
+import { Approch } from './approch.enum';
+import { ProductService } from '../entities/campaignsDetails.entity';
 
 export class CampaignDetailsDto {
 
@@ -17,6 +19,16 @@ export class CampaignDetailsDto {
 
     @IsNumber()
     createdBy?: number;
+
+    @ApiProperty()
+    @IsNotEmpty()
+    @IsString()
+    approach: Approch;
+
+    @ApiProperty()
+    @IsNotEmpty()
+    @IsString()
+    targetCompanyProductService: ProductService;
 
     @ApiProperty()
     @IsNotEmpty()
@@ -35,8 +47,8 @@ export class CampaignDetailsDto {
 
     @ApiProperty()
     @IsNotEmpty()
-    @IsString()
-    productService: string;
+    @IsEnum(ProductService)
+    productService: ProductService;
 
     @ApiProperty()
     @IsNotEmpty()

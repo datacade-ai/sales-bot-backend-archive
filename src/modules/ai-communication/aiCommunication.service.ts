@@ -22,6 +22,7 @@ export class AiCommunicationService {
     @OnEvent(Events.CREATED_CAMPAIGN)
     async sendCampaignToAI(campaign: Campaign & {orgId:number,companyName:string}) {
         this.logger.log('Sending campaign to AI');
+
         const structureData = {
             campaignDetails: {
                 ...campaign.campaignDetails,
@@ -35,7 +36,7 @@ export class AiCommunicationService {
 
         const sendData = snakecaseKeys(instanceToPlain(structureData));
         
-        console.log(sendData.campaign_details.personas);
+        console.log(sendData)
 
         const url = this.url.href + 'campaigns';
         
