@@ -6,6 +6,7 @@ import { MailboxAccountDto } from './dto/mail.dto';
 import { User } from '../home/redacted/user.entity';
 import { Hosts } from './entities/mailHosts.enum';
 import { Organization } from '../organization/entities/organization.entity';
+import { ThreadManagerService } from './meassage-storage/threadManager.service';
 
 @Injectable()
 export class MailService {
@@ -15,7 +16,10 @@ export class MailService {
         private readonly mailboxAccountRepository: Repository<MailboxAccount>,
 
         @InjectRepository(User)
-        private readonly userRepository: Repository<User>
+        private readonly userRepository: Repository<User>,
+
+        @Inject(forwardRef(() => ThreadManagerService))
+        private readonly threadManagerService: ThreadManagerService,
     ) {}
 
     async createMailbox(mailboxAccountDto: MailboxAccountDto): Promise<MailboxAccount> {
@@ -57,5 +61,22 @@ export class MailService {
         return await this.mailboxAccountRepository.findOne({
             where: { id }
         });
+    }
+
+    async getMailboxAndValidate(id: number): Promise<MailboxAccount> {
+        const mailbox = await this.mailboxAccountRepository.findOne({
+            where: { id }
+        });
+        if (!mailbox) {
+            throw new Error('Mailbox not found');
+        }
+
+        const threadCount = await this.threadManagerService.countThreadsByMailbox(mailbox.id);
+
+        if (threadCount >= mailbox.dailyCapacity) {
+            return null;
+        }
+
+        return mailbox;
     }
 }

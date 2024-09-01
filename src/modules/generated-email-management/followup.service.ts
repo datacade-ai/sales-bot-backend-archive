@@ -1,4 +1,4 @@
-import { Inject, Injectable, Logger } from "@nestjs/common";
+import { forwardRef, Inject, Injectable, Logger } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
 import { Followups } from "./entities/followup.entity";
 import { RequestCreateFollowupDto } from "./dto/create-followup.dto";
@@ -10,6 +10,10 @@ import { FollowupStatus } from "./dto/followup-status .enum";
 import { SchedulingService } from "./scheduling.service";
 import { EmailDto } from "../mail/dto/email.dto";
 import { EmailService } from "../mail/email.service";
+import { GenerateMessage } from "./entities/generateMessage.entity";
+import { OnEvent } from "@nestjs/event-emitter";
+import { Events } from "src/events/events.enum";
+import { MailService } from "../mail/mail.service";
 
 @Injectable()
 export class FollowupService {
@@ -19,14 +23,17 @@ export class FollowupService {
         @InjectRepository(Followups)
         private followupRepository: Repository<Followups>,
         
-        @Inject(ThreadManagerService)
-        private generatedMessageService: ThreadManagerService,
+        @Inject(GeneratedMessageService)
+        private generatedMessageService: GeneratedMessageService,
 
         @Inject(SchedulingService)
         private schedulingService: SchedulingService,
 
         @Inject(ThreadManagerService)
         private threadManagerService: ThreadManagerService,
+
+        @Inject(forwardRef(() => MailService))
+        private mailService: MailService,
 
         @Inject(EmailService)
         private emailService: EmailService
@@ -39,36 +46,57 @@ export class FollowupService {
     }
 
     async saveFollowUp(requestCreateFollowupDto:RequestCreateFollowupDto){ 
-        const threads = await this.generatedMessageService.getThreadByGeneratedMessageId(requestCreateFollowupDto.generatedMessageId);
-        const existingFollowup = await this.followupRepository.find({
-            where:{
-                generatedMessageId:requestCreateFollowupDto.generatedMessageId
-            },
-            order:{
-                followupNumber: 'DESC'
-            },
-            take:1
-        });
+        
+        const generatedMessage = await requestCreateFollowupDto.queryRunner.read<GenerateMessage>(GenerateMessage,{id:requestCreateFollowupDto.generatedMessageId});
+        
+        if(!generatedMessage){
+            throw new Error('Generated message not found');
+        }
+
+        const followup = new Followups();
+        followup.body = requestCreateFollowupDto.body;
+        followup.generatedMessageId = requestCreateFollowupDto.generatedMessageId;
+        followup.subject = generatedMessage.subject;
+        followup.followupNumber = requestCreateFollowupDto.order;
+        
+        const savedFollowup = await requestCreateFollowupDto.queryRunner.create<Followups>(Followups,followup);
+
+        return savedFollowup;
+    }
+
+    @OnEvent(Events.SCHEDULE_FOLLOWUP)
+    async scheduleFollowup(generatedMessageId:number){
+        const followups = await this.followupRepository.find(
+            {
+                where:{
+                    generatedMessageId
+                },
+                relations: [
+                    "generatedMessage",
+                    "generatedMessage.campaign",
+                    "generatedMessage.campaign.campaignSettings"
+                ]
+            },            
+        );
+        const threads = await this.threadManagerService.getThreadByGeneratedMessageId(generatedMessageId);
+        
         if(threads.length === 0){
             throw new Error('No thread found for the given generated message id');
         }
-
+        
         const thread = threads[threads.length - 1];
-        let dateOffset:number;
-        if (!existingFollowup[0].followupNumber) {
-            dateOffset = thread.generatedMessage.campaign.campaignSettings.followups.filter(followup => followup.order === 1)[0].daysAfter;
-        } else {
-            dateOffset = thread.generatedMessage.campaign.campaignSettings.followups.filter(followup => followup.order === existingFollowup[0].followupNumber + 1)[0].daysAfter;
+
+        for (const followup of followups) {
+            let dateOffset:number;
+            const chosenFollowup = followup.generatedMessage.campaign.campaignSettings.followups.filter(f => f.order === followup.followupNumber)
+            console.log(followup)
+            dateOffset = chosenFollowup[0].daysAfter;
+            
+            followup.status = FollowupStatus.SCHEDULED;
+            followup.followupDate = new Date(followup.followupDate.setHours(followup.followupDate.getHours() + dateOffset));
+            followup.mailboxId = thread.mailboxAccount.id;
+            this.followupRepository.save(followup);
         }
-        
-        const followup = new Followups();
-        followup.body = requestCreateFollowupDto.body;
-        followup.subject = thread.generatedMessage.subject;
-        followup.generatedMessageId = requestCreateFollowupDto.generatedMessageId;
-        followup.followupDate = new Date(thread.createdAt.setDate(thread.createdAt.getDate() + dateOffset));
-        followup.followupNumber = thread.generatedMessage.followups.length + 1;
-        
-        return this.followupRepository.save(followup);
     }
 
     filterFollowups(followup:Followups){
@@ -85,7 +113,7 @@ export class FollowupService {
         )
     }
 
-    @Cron(CronExpression.EVERY_30_SECONDS)
+    @Cron(CronExpression.EVERY_10_HOURS)
     async sendFollowUp(followupId:number){
         console.log('sending followup');
         const activeFollowups = await this.followupRepository.find(
@@ -96,6 +124,7 @@ export class FollowupService {
                 },
                 relations: [
                     "generatedMessage",
+                    "generatedMessage.campaign",
                     "generatedMessage.campaign.campaignSettings",
                     "generatedMessage.campaign.userOrganization.organization",
                     "generatedMessage.thread",
@@ -108,7 +137,7 @@ export class FollowupService {
         console.log(`filtered followups: ${filteredFollowups.length}`);
         for (const followup of filteredFollowups) {
             const organization = followup.generatedMessage.campaign.userOrganization.organization.id;
-            const mailbox = await this.threadManagerService.getNextMailbox(organization)
+            const mailbox = await this.mailService.getMailboxAndValidate(followup.mailboxId);
             
             if(!mailbox){
                 this.logger.error('No available mailboxes found for organization. skipping message. retrying again soon');

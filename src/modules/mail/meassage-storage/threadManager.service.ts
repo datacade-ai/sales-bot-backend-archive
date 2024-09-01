@@ -4,7 +4,7 @@ import { EmailSentRecDto } from "./dto/emailSentRec.dto";
 import { UsersService } from "../../home/redacted";
 import { MailService } from "../mail.service";
 import { EmailThreads } from "./entities/emailThread.entity";
-import { LessThanOrEqual, Repository } from "typeorm";
+import { LessThanOrEqual, MoreThanOrEqual, Repository } from "typeorm";
 import { In } from "typeorm";
 import { InjectRepository } from "@nestjs/typeorm";
 import { EmailThreadCommunication } from "./entities/emailSentRec.entity";
@@ -19,8 +19,13 @@ export class ThreadManagerService {
     logger = new Logger(ThreadManagerService.name);
 
     constructor(
+        @Inject(UsersService)
         private userService:UsersService,
+        
+        @Inject(forwardRef(() => MailService))
         private mailService: MailService,
+
+        @Inject(EnrichmentService)
         private emailEnrichmentService: EnrichmentService,
 
         @InjectRepository(EmailThreads)
@@ -149,9 +154,22 @@ export class ThreadManagerService {
                     'generatedMessage',
                     'generatedMessage.campaign',
                     'generatedMessage.campaign.campaignSettings',
-                    'generatedMessage.followups'
+                    'generatedMessage.followups',
+                    'mailboxAccount'
                 ]
             }
         );
+    }
+
+    async countThreadsByMailbox(mailboxId: number): Promise<number> {
+        const today = new Date();
+        today.setHours(0, 0, 0, 0);
+
+        return this.threadRepository.count({
+            where: {
+                mailboxAccount: { id: mailboxId },
+                createdAt: MoreThanOrEqual(today)
+            }
+        });
     }
 }

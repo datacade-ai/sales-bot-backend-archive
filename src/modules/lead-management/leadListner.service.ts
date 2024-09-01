@@ -1,4 +1,4 @@
-import { BadRequestException, Inject, Injectable } from "@nestjs/common";
+import { BadRequestException, Inject, Injectable, Logger } from "@nestjs/common";
 import { FindOptionsWhere, Repository } from "typeorm";
 import { LeadContactHistory } from "./entities/leadContactHistory.entity";
 import { LeadEmploymentHistory } from "./entities/leadEmploymentHistory.entity";
@@ -11,6 +11,9 @@ import { response } from "express";
 
 @Injectable()
 export class LeadListenerService {
+
+  logger = new Logger(LeadListenerService.name)
+
   constructor(
     @Inject(OrganizationService)
     private readonly organizationRepository: OrganizationService
@@ -73,6 +76,7 @@ export class LeadListenerService {
       data.queryRunner.getOrCreate<OrganizationLead>(OrganizationLead,where,organizationLead)
     } catch (error) {
       data.queryRunner.rollbackTransaction()
+      this.logger.error(error.message)
       throw new BadRequestException(error.message)
     }
   }

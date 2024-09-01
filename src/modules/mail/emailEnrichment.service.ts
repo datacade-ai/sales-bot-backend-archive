@@ -1,4 +1,4 @@
-import { Injectable } from "@nestjs/common";
+import { forwardRef, Injectable } from "@nestjs/common";
 import { GmailService } from "./gmail/gmail.service";
 import { GraphProvider } from "./outlook/graph.provider";
 import { Hosts } from "./entities/mailHosts.enum";
@@ -24,7 +24,7 @@ export class EnrichmentService {
         @Inject(EmailStorage)
         private emailStorage: EmailStorage,
 
-        @Inject(MailService)
+        @Inject(forwardRef(() => MailService))
         private mailAccountService: MailService
     ){}
 

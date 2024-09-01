@@ -61,9 +61,6 @@ export class MailController {
     const user = req['user'] as PayloadDto;
     const organizationId = user.organizationIds[0].id;
     const mailbox = await this.threadManagerService.getNextMailbox(organizationId)
-    console.log(`select mailbox ${mailbox.email}`);
-
-    console.log(`send email using ${mailbox.host}`);
 
     emailDto.to = "redacted@example.invalid";
 

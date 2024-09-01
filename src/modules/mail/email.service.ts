@@ -48,7 +48,9 @@ export class EmailService {
             mailboxAccount: mailboxAccount,
             sentTo: emailDto.to
         }
-
+        
+        console.log("emitting schedule followup");
+        this.eventEmitter.emit(Events.SCHEDULE_FOLLOWUP, emailDto.generatedMessageId);
         this.generatedMessageService.approveMessage(emailDto.generatedMessageId);
         this.eventEmitter.emit(Events.EMAIL_SENT, emailThreadDto);
         return returnData;

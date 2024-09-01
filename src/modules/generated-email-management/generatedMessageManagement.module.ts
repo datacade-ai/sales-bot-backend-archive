@@ -20,12 +20,12 @@ import { Followups } from './entities/followup.entity';
             Followups
         ]),
         LeadManagementModule,
-        CampaignV2Module,
+        forwardRef(()=>CampaignV2Module),
         MeassageStorageModule,
         forwardRef(()=>MailModule)
     ],
     controllers: [GeneratedMessageController],
     providers: [GeneratedMessageService,SchedulingService,FollowupService],
-    exports: [GeneratedMessageService]
+    exports: [GeneratedMessageService,FollowupService]
 })
 export class GeneratedEmailManagementModule {}

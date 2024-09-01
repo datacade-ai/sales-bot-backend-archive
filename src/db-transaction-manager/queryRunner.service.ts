@@ -1,15 +1,16 @@
 import dataSource from "src/common/db/config/db.config";
 import { DeepPartial, EntityTarget, FindOptionsWhere, ObjectLiteral, QueryRunner } from "typeorm";
 import { InternalServerErrorException, Logger } from "@nestjs/common";
+import { IsolationLevel } from "typeorm/driver/types/IsolationLevel";
 
 export class CustomQueryRunner {
     private queryRunner:QueryRunner;
     private logger = new Logger('CustomQueryRunner');
 
-    async startTransaction(){
+    async startTransaction(isolationLevel: IsolationLevel = "READ COMMITTED") {
         this.queryRunner = dataSource.createQueryRunner();
-        this.queryRunner.startTransaction();
-        this.logger.debug('Transaction started');
+        await this.queryRunner.startTransaction(isolationLevel);
+        this.logger.debug(`Transaction started with isolation level: ${isolationLevel}`);
     }
 
     async commitTransaction() {

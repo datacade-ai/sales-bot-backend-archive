@@ -43,10 +43,4 @@ export class GeneratedMessageController {
     updateMessage(@Body() body:RequestUpdateMessageDto){
         return this.generatedMessageService.updateGeneratedMessage(body);
     }
-
-    @Post('followup')
-    createFollowup(@Body() body:RequestCreateFollowupDto){
-        return this.followupService.saveFollowUp(body);
-    }
-
 }

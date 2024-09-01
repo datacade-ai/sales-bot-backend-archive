@@ -22,7 +22,7 @@ import { MeassageStorageModule } from './meassage-storage/meassage-storage.modul
     UsersModule,
     forwardRef(()=>GmailModule),
     forwardRef(()=>OutlookModule),
-    GeneratedEmailManagementModule,
+    forwardRef(()=>GeneratedEmailManagementModule),
     forwardRef(()=>MeassageStorageModule)
   ],
   controllers: [MailController],

@@ -71,7 +71,8 @@ export class GeneratedMessageService {
                 'campaign',
                 'campaign.campaignSettings',
                 'lead',
-                'campaign.userOrganization.organization'
+                'campaign.userOrganization.organization',
+                'followups'
             ]
         });
     }
