@@ -27,7 +27,7 @@ export class LeadManagementService {
 
         const leadsList = Array.from(new Set(leads.map(l => l.lead.id)))
 
-        return this.leadsRepository
+        const selectedLeads = await this.leadsRepository
             .createQueryBuilder("leads")
             .leftJoin("leads.recipientCompany", "recipientCompany")
             .leftJoin("leads.leadEducationHistory", "leadEducationHistory")
@@ -65,7 +65,14 @@ export class LeadManagementService {
             .limit(recordOnPage)
             .offset(page * recordOnPage)
             .getRawMany()
-        }
+
+            for (const lead of selectedLeads) {
+                const talkingPoints = await this.getTalkingPointsForLead(organizationId,lead.id)
+                lead.talkingPoints = talkingPoints ? talkingPoints.talkingPoints : []
+            }
+
+        return selectedLeads
+    }
     
     async getTalkingPointsForLead(organizationId:number,leadId:number){
         const data = await this.organizationLeadRepository.findOne({
