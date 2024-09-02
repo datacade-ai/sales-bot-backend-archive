@@ -12,6 +12,7 @@ import { SkipAuth, SkipOrganization, SkipPermission } from 'src/guards/skip.deco
 import { Organization } from 'src/decorators/organization.decorator';
 import { Organizations } from '../organization/entities/organization.entity';
 import { User } from 'src/decorators/user.decorator';
+import { AddSignatureDto } from './dto/add-signature.dto';
 
 @Controller('mail')
 export class MailController {
@@ -69,6 +70,11 @@ export class MailController {
   @Get('get-mailboxes')
   async getMailboxes(@Organization() organization:Organizations) {
     return await this.mailService.getMailboxes(organization.id);
+  }
+
+  @Post("set-signature")
+  setSignature(@Organization() organization:Organizations,@Body() addSignatureDto:AddSignatureDto){
+    return this.mailService.setMailboxSignature(organization,addSignatureDto.mailboxId,addSignatureDto.signature);
   }
 
   @Get('get-threads')

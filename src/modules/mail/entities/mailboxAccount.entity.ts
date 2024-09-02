@@ -30,4 +30,13 @@ export class MailboxAccount extends BaseEntity {
 
     @OneToOne(()=> History, history => history.mailboxAccount)
     history: History;
+
+    @Column({name:"health", default: "healthy"})
+    health: string;
+
+    @Column({name:"is_active", default: true})
+    isActive: boolean;
+
+    @Column({name:"signature", default: ""})
+    signature: string;
 }

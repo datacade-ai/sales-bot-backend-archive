@@ -33,7 +33,8 @@ export class EmailService {
     async sendEmail(mailboxAccountId:number ,emailDto:EmailDto):Promise<EmailSentResponse> {
         const mailboxAccount = await this.mailService.findMailboxById(+mailboxAccountId);
         const mailbox = this.getProvider(mailboxAccount.host);
-        
+        emailDto.message = emailDto.message + "<br>" + mailboxAccount.signature
+
         var returnData:EmailSentResponse;
         await mailbox.setCredentials(mailboxAccountId.toString());
         
