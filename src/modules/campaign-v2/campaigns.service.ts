@@ -53,10 +53,6 @@ export class CampaignsService {
         maximum: dto.searchParameters.numEmployeesRange.minimum + 100
       }
 
-      const persona = dto.campaignDetails.personas
-      delete dto.campaignDetails.personas  
-      // TODO: Remove this
-
       // TODO: Remove this
       dto.campaignDetails.pricePerYearUSD = 1000
       dto.campaignDetails.personas = dto.campaignDetails.personas.map((p) => {
@@ -67,6 +63,9 @@ export class CampaignsService {
         minimum: dto.searchParameters.numEmployeesRange.minimum,
         maximum: dto.searchParameters.numEmployeesRange.minimum + 100
       }
+
+      const persona = dto.campaignDetails.personas
+      delete dto.campaignDetails.personas
       // TODO: Remove this
       
       const campaignDetails = await queryRunner.create<CampaignDetails>(CampaignDetails,dto.campaignDetails)
