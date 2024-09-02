@@ -44,6 +44,18 @@ export class CampaignsService {
       delete dto.campaignDetails.personas
       dto.campaignDetails.pricePerYearUSD = 1000
 
+      // TODO: Remove this
+      dto.campaignDetails.pricePerYearUSD = 1000
+      dto.campaignDetails.personas = dto.campaignDetails.personas.map((p) => {
+        p.jobTitles = p.function
+        return p
+      })
+      dto.searchParameters.numEmployeesRange = {
+        minimum: dto.searchParameters.numEmployeesRange.minimum,
+        maximum: dto.searchParameters.numEmployeesRange.minimum + 100
+      }
+      // TODO: Remove this
+      
       const campaignDetails = await queryRunner.create<CampaignDetails>(CampaignDetails,dto.campaignDetails)
       
       persona.forEach(async (p:Persona) => {
