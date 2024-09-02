@@ -42,6 +42,7 @@ export class CampaignsService {
       dto.campaignSettings.campaign = campaign
       const persona = dto.campaignDetails.personas
       delete dto.campaignDetails.personas
+      dto.campaignDetails.pricePerYearUSD = 1000
 
       const campaignDetails = await queryRunner.create<CampaignDetails>(CampaignDetails,dto.campaignDetails)
       

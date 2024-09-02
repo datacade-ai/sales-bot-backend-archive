@@ -68,7 +68,6 @@ export class LeadManagementService {
         }
     
     async getTalkingPointsForLead(organizationId:number,leadId:number){
-        console.log(organizationId,leadId)
         const data = await this.organizationLeadRepository.findOne({
             where: {
                 organization: {id:organizationId},
