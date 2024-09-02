@@ -44,7 +44,7 @@ export class EmailStorage{
     async getThread(threadId: string): Promise<EmailThreads>{
         return await this.emailThreadRepository.findOne({
             where: {threadId},
-            relations:['mailboxAccount']
+            relations:['mailboxAccount','generatedMessage']
         });
     }
 }

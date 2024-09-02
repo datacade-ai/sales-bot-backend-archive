@@ -99,6 +99,11 @@ export class FollowupService {
         }
     }
 
+    @OnEvent(Events.CANCEL_FOLLOWUP)
+    async cancelFollowups(generatedMessageId:number){
+        await this.followupRepository.update({generatedMessageId},{status:FollowupStatus.CANCELLED});
+    }
+                 
     filterFollowups(followup:Followups){
         const timezone = this.schedulingService.getTimezone(
             followup.generatedMessage.lead.country,

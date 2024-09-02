@@ -10,6 +10,9 @@ import { InputHistoryDto } from './dto/inputHistory.dto';
 import { EmailStorage } from '../meassage-storage/emailStorage.service';
 import { EmailSentRecDto } from '../meassage-storage/dto/emailSentRec.dto';
 import { gmail_v1 } from 'googleapis';
+import { EventEmitter2 } from '@nestjs/event-emitter';
+import { GeneratedMessageService } from 'src/modules/generated-email-management/generatedMessage.service';
+import { Events } from 'src/events/events.enum';
 
 @Injectable()
 export class GCloudProvider{
@@ -30,7 +33,13 @@ export class GCloudProvider{
         private readonly history: GmailHistoryProvider,
 
         @Inject(forwardRef(() => EmailStorage))
-        private readonly emailStorage: EmailStorage
+        private readonly emailStorage: EmailStorage,
+
+        @Inject(EventEmitter2)
+        private readonly eventEmitter: EventEmitter2,
+
+        @Inject(GeneratedMessageService)
+        private readonly generatedMessageService: GeneratedMessageService
     ){
         this.logger.log('Connecting to google cloud');
         this.pubsub = new PubSub({
@@ -94,7 +103,9 @@ export class GCloudProvider{
                   s3Location: null
                 };
                 this.logger.debug(`Email received from ${history.message.from}`);
-                await this.emailStorage.createSentRec(emailSentRec);
+                const sentRec = await this.emailStorage.createSentRec(emailSentRec);
+                const thread = await this.emailStorage.getThread(emailSentRec.threadId);
+                this.eventEmitter.emit(Events.CANCEL_FOLLOWUP, thread.generatedMessage.id);
                 return;
               }
             });
