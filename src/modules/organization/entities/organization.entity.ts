@@ -2,16 +2,12 @@ import { BaseEntity } from 'src/entity-base/base.entity';
 import {
   Entity,
   Column,
-  ManyToMany,
-  PrimaryColumn,
-  CreateDateColumn,
-  UpdateDateColumn,
   OneToMany,
 } from 'typeorm';
-import { UserOrganization } from 'src/modules/roles/entities/userOrganization.entity';
+import { UserOrganizations } from 'src/modules/roles/entities/userOrganization.entity';
 import { MailboxAccount } from 'src/modules/mail/entities/mailboxAccount.entity';
-@Entity()
-export class Organization extends BaseEntity{
+@Entity({name:'organization'})
+export class Organizations extends BaseEntity{
   @Column()
   name: string;
 
@@ -42,8 +38,8 @@ export class Organization extends BaseEntity{
   @Column({name: 'current_owner'})
   currentOwner: number;
 
-  @OneToMany(() => UserOrganization, (userOrganization) => userOrganization.organization)
-  users: UserOrganization[];
+  @OneToMany(() => UserOrganizations, (userOrganization) => userOrganization.organization)
+  users: UserOrganizations[];
 
   @OneToMany(()=>MailboxAccount,mailbox=>mailbox.organization)
   mailboxes:MailboxAccount[];

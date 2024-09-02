@@ -7,6 +7,9 @@ import { SchedulingService } from "./scheduling.service";
 import { RequestUpdateMessageDto } from "./dto/request-update-message.dto";
 import { FollowupService } from "./followup.service";
 import { RequestCreateFollowupDto } from "./dto/create-followup.dto";
+import { User } from "src/decorators/user.decorator";
+import { Organization } from "src/decorators/organization.decorator";
+import { Organizations } from "../organization/entities/organization.entity";
 
 @Controller('messages')
 export class GeneratedMessageController {
@@ -22,8 +25,7 @@ export class GeneratedMessageController {
     ) {}
 
     @Get('pending')
-    getPendingGeneratedMessages(@Req() req:Request){
-        const user = req.user as PayloadDto;
+    getPendingGeneratedMessages(@User() user:PayloadDto,){
         return this.generatedMessageService.getPendingGeneratedMessages(user);
     }
 
@@ -33,10 +35,8 @@ export class GeneratedMessageController {
     }
 
     @Get('scheduled')
-    getScheduledMessages(@Req() req:Request){
-        const user = req.user as PayloadDto;
-        const organization = user.userOrganizationId[0].id
-        return this.schedulingService.getScheduledMessages(organization);
+    getScheduledMessages(@User() user:PayloadDto,@Organization() organization:Organizations){
+        return this.schedulingService.getScheduledMessages(organization.id);
     }
 
     @Post('update')

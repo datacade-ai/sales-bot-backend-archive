@@ -1,7 +1,5 @@
-import { IsDate, IsEnum, IsNumber, IsString, ValidateNested } from "class-validator";
-import { GenerateMessage } from "../entities/generateMessage.entity";
+import { IsEnum, IsNumber, IsString, ValidateNested } from "class-validator";
 import { ScheduleStatus } from "./scheduleStatus.enum";
-import { Organization } from "src/modules/organization/entities/organization.entity";
 
 export class CreateScheduleDto {
 

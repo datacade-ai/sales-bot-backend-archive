@@ -5,7 +5,6 @@ import { Repository } from 'typeorm';
 import { MailboxAccountDto } from './dto/mail.dto';
 import { User } from '../home/redacted/user.entity';
 import { Hosts } from './entities/mailHosts.enum';
-import { Organization } from '../organization/entities/organization.entity';
 import { ThreadManagerService } from './meassage-storage/threadManager.service';
 
 @Injectable()

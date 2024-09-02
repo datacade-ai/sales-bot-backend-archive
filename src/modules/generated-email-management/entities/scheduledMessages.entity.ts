@@ -2,7 +2,7 @@ import { BaseEntity } from "src/entity-base/base.entity";
 import { Entity,Column, JoinColumn, ManyToOne } from "typeorm";
 import { GenerateMessage } from "./generateMessage.entity";
 import { ScheduleStatus } from "../dto/scheduleStatus.enum";
-import { Organization } from "src/modules/organization/entities/organization.entity";
+import { Organizations } from "src/modules/organization/entities/organization.entity";
 
 @Entity("scheduled_messages")
 export class ScheduledMessages extends BaseEntity {
@@ -17,9 +17,9 @@ export class ScheduledMessages extends BaseEntity {
     @Column({name:"generated_message_id"})
     generatedMessageId:number;
 
-    @ManyToOne(()=>Organization)
+    @ManyToOne(()=>Organizations)
     @JoinColumn({name:"organization_id",foreignKeyConstraintName:"organization-ScheduledMessages"})
-    organization:Organization;
+    organization:Organizations;
 
     @Column({name:"organization_id"})
     organizationId:number;

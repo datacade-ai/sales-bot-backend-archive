@@ -15,7 +15,7 @@ import { UpdateAttributeDto } from './dto/update-attribute.dto';
 import { Request } from 'express';
 import { PayloadDto } from 'src/guards/dto/payload.dto';
 import { ApiTags,ApiResponse,ApiOperation } from '@nestjs/swagger'; 
-
+import { User } from 'src/decorators/user.decorator';
 
 @ApiTags('attributes')
 @Controller('attributes')
@@ -25,8 +25,7 @@ export class AttributesController {
   @ApiOperation({ summary: 'Create Attribute' })
   @ApiResponse({ status: 201, description: 'Attribute Created', type: CreateAttributeDto })
   @Post()
-  create(@Body() createAttributeDto: CreateAttributeDto, @Req() req: Request) {
-    const user = req['user'] as PayloadDto;
+  create(@Body() createAttributeDto: CreateAttributeDto, @User() user:PayloadDto,) {
     return this.attributesService.create(createAttributeDto, user);
   }
 
@@ -38,8 +37,7 @@ export class AttributesController {
   @ApiOperation({ summary: 'Get Attribute By roleId'})
   @ApiResponse({ status: 200, description: 'Attribute Found'})
   @Get('/me')
-  findOne(@Req() req: Request) {
-    const user = req['user'] as PayloadDto;
+  findOne(@User() user:PayloadDto) {
     return this.attributesService.findOne(user.id,user.organizationIds[0].id);
   }
 

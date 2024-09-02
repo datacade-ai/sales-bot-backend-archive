@@ -4,7 +4,7 @@ import { CampaignSettings } from "./campaignSetting.entity";
 import { CampaignStatus } from "src/constants/CampaignConstant";
 import { BaseEntity } from "src/entity-base/base.entity";
 import { SearchParameters } from "./campaignsSearchParams.entity";
-import { UserOrganization } from "src/modules/roles/entities/userOrganization.entity";
+import { UserOrganizations } from "src/modules/roles/entities/userOrganization.entity";
 import { Approch } from "../dto/approch.enum";
 
 @Entity()
@@ -19,9 +19,9 @@ export class Campaign extends BaseEntity {
     @Column({name:'organization_campaign_id',nullable:true })
     originalCampaignId: number;
 
-    @ManyToOne(()=>UserOrganization)
+    @ManyToOne(()=>UserOrganizations)
     @JoinColumn({name:'user_organization_id',foreignKeyConstraintName:'userOrganization-campaign'})
-    userOrganization: UserOrganization;
+    userOrganization: UserOrganizations;
     
     @Column({
         type: 'varchar',

@@ -6,11 +6,12 @@ import { EmailDto } from './dto/email.dto';
 import { MailService } from './mail.service';
 import { MicrosoftGuard } from './guards/microsoftAuth.guard';
 import { ThreadManagerService } from './meassage-storage/threadManager.service';
-import { AuthGuard } from 'src/guards/auth.guard';
 import { PayloadDto } from 'src/guards/dto/payload.dto';
 import { ConfigService } from '@nestjs/config';
 import { SkipAuth, SkipOrganization, SkipPermission } from 'src/guards/skip.decorator';
-import { DatabaseCreateCommand } from 'typeorm-extension';
+import { Organization } from 'src/decorators/organization.decorator';
+import { Organizations } from '../organization/entities/organization.entity';
+import { User } from 'src/decorators/user.decorator';
 
 @Controller('mail')
 export class MailController {
@@ -55,12 +56,10 @@ export class MailController {
 
   @Post('send-email')
   async sendEmail(
-    @Req() req: Request,
+    @Organization() organization:Organizations,
     @Body() emailDto:EmailDto,
   ) {
-    const user = req['user'] as PayloadDto;
-    const organizationId = user.organizationIds[0].id;
-    const mailbox = await this.threadManagerService.getNextMailbox(organizationId)
+    const mailbox = await this.threadManagerService.getNextMailbox(organization.id)
 
     emailDto.to = "redacted@example.invalid";
 
@@ -68,18 +67,14 @@ export class MailController {
   }
 
   @Get('get-mailboxes')
-  async getMailboxes(@Req() req: Request) {
-    const user = req['user'] as PayloadDto;
-    const userOrganization = user.organizationIds[0];
-    return await this.mailService.getMailboxes(userOrganization.id);
+  async getMailboxes(@Organization() organization:Organizations) {
+    return await this.mailService.getMailboxes(organization.id);
   }
 
   @Get('get-threads')
   async getThreads(
-    @Req() req: Request
+    @User() user:PayloadDto
   ) {
-    const user = req.user as PayloadDto;
-    const organization = user.organizationIds[0];
     return this.threadManagerService.getThreadForUser(user);
   }
 

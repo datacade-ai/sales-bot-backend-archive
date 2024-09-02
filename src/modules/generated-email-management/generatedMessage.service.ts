@@ -3,13 +3,12 @@ import { GenerateMessage } from "./entities/generateMessage.entity";
 import { In, Repository } from "typeorm";
 import { InjectRepository } from "@nestjs/typeorm";
 import { PayloadDto } from "src/guards/dto/payload.dto";
-import { Organization } from "../organization/entities/organization.entity";
+import { Organizations } from "../organization/entities/organization.entity";
 import { LeadManagementService } from "../lead-management/leadManagement.service";
 import { EmailStatus } from "./dto/statuses.enum";
 import { CampaignsService } from "../campaign-v2/campaigns.service";
 import { GetScheduledMessagesDto } from "./dto/get-scheduled-messages.dto";
 import { RequestUpdateMessageDto } from "./dto/request-update-message.dto";
-
 
 @Injectable()
 export class GeneratedMessageService {
@@ -25,7 +24,7 @@ export class GeneratedMessageService {
     ) {}
 
     async getPendingGeneratedMessages(user:PayloadDto){
-        const organization:Organization = user.organizationIds[0]
+        const organization:Organizations = user.organizationIds[0]
         const campaigns = await this.campaignsService.getCampaignsForOrganization(organization.id);
         
         const campaignIds = campaigns.map(camp => camp.id);

@@ -6,7 +6,7 @@ import { Role } from '../roles/entities/roles.entity';
 import { Attribute } from './entities/attribute.entity';
 import { Repository } from 'typeorm';
 import { InjectRepository } from '@nestjs/typeorm';
-import { UserOrganization } from 'src/modules/roles/entities/userOrganization.entity';
+import { UserOrganizations } from 'src/modules/roles/entities/userOrganization.entity';
 import { UserOrganizationService } from 'src/modules/roles/userOrganization.service';
 
 @Injectable()

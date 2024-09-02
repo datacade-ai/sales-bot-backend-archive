@@ -1,5 +1,5 @@
 import {IsNumber, IsString,IsObject,ValidateNested} from 'class-validator';
-import { UserOrganization } from 'src/modules/roles/entities/userOrganization.entity';
+import { UserOrganizations } from 'src/modules/roles/entities/userOrganization.entity';
 import { Approch } from './approch.enum';
 
 export class CreateCampaignDto {
@@ -7,7 +7,7 @@ export class CreateCampaignDto {
     name: string;
 
     @IsNumber()
-    userOrganization?: UserOrganization;
+    userOrganization?: UserOrganizations;
 
     @IsNumber()
     createdBy?: number
