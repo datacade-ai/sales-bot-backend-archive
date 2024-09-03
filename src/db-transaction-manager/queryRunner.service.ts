@@ -30,7 +30,7 @@ export class CustomQueryRunner {
     }
 
     async release() {
-        if (this.isReleasedTransaction()) {
+        if (!this.isReleasedTransaction()) {
             await this.queryRunner.release();
             this.logger.debug('QueryRunner released');
             this.isActive = false;
