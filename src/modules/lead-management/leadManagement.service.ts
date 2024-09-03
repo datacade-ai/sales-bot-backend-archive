@@ -36,6 +36,7 @@ export class LeadManagementService {
             .where("generateMessage.isCurrent = :current",{current:true})
             .andWhere("leads.id IN (:...leadsList)", { leadsList })
             .select([
+                "leads.id",
                 "leads.firstName",
                 "leads.lastName",
                 "leads.linkedinURL",
