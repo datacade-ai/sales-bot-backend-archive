@@ -40,7 +40,7 @@ export class LeadTransaction {
         try{
             const generatedMessage = await this.createGenerateMessage(response,queryRunner);
             await queryRunner.commitTransaction();
-
+            await queryRunner.release();
             return {message:"Data saved successfully"}
         } catch (error) {
             await queryRunner.rollbackTransaction();
