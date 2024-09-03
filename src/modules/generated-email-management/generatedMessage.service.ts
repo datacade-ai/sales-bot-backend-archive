@@ -40,6 +40,7 @@ export class GeneratedMessageService {
             .select([
                 "generateMessage.subject",
                 "generateMessage.body",
+                "generateMessage.parentMessageId",
                 "lead.firstName",
                 "lead.lastName",
                 "lead.email",
@@ -97,7 +98,7 @@ export class GeneratedMessageService {
         newMessage.campaign = oldMessage.campaign;
         newMessage.status = oldMessage.status;
         newMessage.version = oldMessage.version + 1;
-        newMessage.ParentMessageId = oldMessage.id;
+        newMessage.parentMessageId = oldMessage.id;
         newMessage.isCurrent = true;
 
         oldMessage.isCurrent = false;

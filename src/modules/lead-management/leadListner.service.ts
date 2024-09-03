@@ -28,7 +28,7 @@ export class LeadListenerService {
       return data.queryRunner.updateOrCreate<LeadEmploymentHistory>(LeadEmploymentHistory,{lead:{id:data.lead.id}},leadEmploymentHistory)
     } catch (error) {
       data.queryRunner.rollbackTransaction()
-      throw new BadRequestException(error.message)
+      throw new BadRequestException("Error creating lead employment history",error.message)
     } 
   }
 
