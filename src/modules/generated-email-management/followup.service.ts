@@ -100,7 +100,7 @@ export class FollowupService {
             dateOffset = chosenFollowup[0].daysAfter;
             
             followup.status = FollowupStatus.SCHEDULED;
-            followup.followupDate = new Date(followup.followupDate.setHours(followup.followupDate.getHours() + dateOffset));
+            followup.followupDate = new Date(thread.createdAt.getTime() + dateOffset * 24 * 60 * 60 * 1000);
             followup.mailboxId = thread.mailboxAccount.id;
             this.followupRepository.save(followup);
         }
