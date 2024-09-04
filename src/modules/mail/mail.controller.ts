@@ -13,7 +13,8 @@ import { Organization } from 'src/decorators/organization.decorator';
 import { Organizations } from '../organization/entities/organization.entity';
 import { User } from 'src/decorators/user.decorator';
 import { AddSignatureDto } from './dto/add-signature.dto';
-
+import { RequestEmailDto } from './dto/request-email.dto';
+import { GeneratedMessageService } from '../generated-email-management/generatedMessage.service';
 @Controller('mail')
 export class MailController {
   constructor(
@@ -21,6 +22,7 @@ export class MailController {
     private readonly mailService: MailService,
     private readonly threadManagerService: ThreadManagerService,
     private readonly configService:ConfigService,
+    private readonly generatedMessageService: GeneratedMessageService
   ) {}
 
   // Google Auth Endpoint
@@ -58,9 +60,17 @@ export class MailController {
   @Post('send-email')
   async sendEmail(
     @Organization() organization:Organizations,
-    @Body() emailDto:EmailDto,
+    @Body() requestEmailDto:RequestEmailDto,
   ) {
     const mailbox = await this.threadManagerService.getNextMailbox(organization.id)
+    const generatedMessage = await this.generatedMessageService.getGeneratedMessageById(requestEmailDto.generatedMessageId);
+
+    const emailDto:EmailDto = {
+        to: requestEmailDto.to,
+        subject: requestEmailDto.subject,
+        message: requestEmailDto.message,
+        generatedMessage: generatedMessage
+    }
 
     emailDto.to = "redacted@example.invalid";
 
