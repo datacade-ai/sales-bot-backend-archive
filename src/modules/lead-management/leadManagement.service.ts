@@ -14,7 +14,7 @@ export class LeadManagementService {
         private readonly leadsRepository: Repository<Lead>
     ) {}
 
-    async allowedLeadsForOrganization(organizationId: number,page:number = 0,recordOnPage:number=10) {
+    async allowedLeadsForOrganization(organizationId: number,page:number = 0,recordsOnPage:number=10) {
 
         const leads = await this.organizationLeadRepository.find(
             {
@@ -26,6 +26,9 @@ export class LeadManagementService {
         })
 
         const leadsList = Array.from(new Set(leads.map(l => l.lead.id)))
+
+        page = page || 1;
+        recordsOnPage = recordsOnPage || 10;
 
         const selectedLeads = await this.leadsRepository
             .createQueryBuilder("leads")
@@ -63,8 +66,8 @@ export class LeadManagementService {
                 "leadEducationHistory.history",
                 "generateMessage.campaign"
             ])
-            .limit(recordOnPage)
-            .offset(page * recordOnPage)
+            .limit(recordsOnPage)
+            .offset((page - 1) * recordsOnPage)
             .getRawMany()
 
             for (const lead of selectedLeads) {

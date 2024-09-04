@@ -1,4 +1,4 @@
-import { Injectable,Inject } from "@nestjs/common";
+import { Injectable,Inject, forwardRef } from "@nestjs/common";
 import { GenerateMessage } from "./entities/generateMessage.entity";
 import { In, Repository } from "typeorm";
 import { InjectRepository } from "@nestjs/typeorm";
@@ -9,6 +9,8 @@ import { EmailStatus } from "./dto/statuses.enum";
 import { CampaignsService } from "../campaign-v2/campaigns.service";
 import { GetScheduledMessagesDto } from "./dto/get-scheduled-messages.dto";
 import { RequestUpdateMessageDto } from "./dto/request-update-message.dto";
+import { FollowupService } from "./followup.service";
+import { Followups } from "./entities/followup.entity";
 
 @Injectable()
 export class GeneratedMessageService {
@@ -20,13 +22,19 @@ export class GeneratedMessageService {
         private readonly leadManagementService: LeadManagementService,
 
         @Inject(CampaignsService)
-        private readonly campaignsService: CampaignsService
+        private readonly campaignsService: CampaignsService,
+
+        @InjectRepository(Followups)
+        private readonly followupRepository: Repository<Followups>
     ) {}
 
-    async getPendingGeneratedMessages(user:PayloadDto){
+    async getPendingGeneratedMessages(user:PayloadDto,page:number,recordsOnPage:number){
         const organization:Organizations = user.organizationIds[0]
         const campaigns = await this.campaignsService.getCampaignsForOrganization(organization.id);
         
+        recordsOnPage = recordsOnPage || 10;
+        page = page || 1; // Change this to start from 1 instead of 0
+
         const campaignIds = campaigns.map(camp => camp.id);
         const pending = await this.generatedMessageRepository
             .createQueryBuilder("generateMessage")
@@ -55,11 +63,23 @@ export class GeneratedMessageService {
             ])
             .addSelect("generateMessage.id","generatedMessageId")
             .addSelect("lead.id","leadId")
+            .limit(recordsOnPage)
+            .offset((page - 1) * recordsOnPage) // Modify this line
             .getRawMany();
-
+            
         for(const p of pending) {
-            p.talkingPoints = await this.leadManagementService.getTalkingPointsForLead(organization.id,p.leadId);
-        }
+            const followups = await this.followupRepository.find({
+                where:{
+                    generatedMessageId: p.generatedMessageId,
+                    isDeleted: false
+                },
+                select:["id","body","subject","followupNumber"]
+            });
+            const organizationLead = await this.leadManagementService.getTalkingPointsForLead(organization.id,p.leadId);
+
+            p.talkingPoints = organizationLead.talkingPoints
+            p.followups = followups;
+    }
 
         return pending;
     }
