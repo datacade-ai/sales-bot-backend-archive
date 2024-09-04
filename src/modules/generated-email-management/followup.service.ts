@@ -39,6 +39,13 @@ export class FollowupService {
         private emailService: EmailService
     ) {}
 
+    async getFollowupsForGeneratedMessage(generatedMessageId:number){
+        return this.followupRepository.find({where:{
+            generatedMessageId,
+            isDeleted: false
+        }});
+    }
+
     async sentFollowup(followupId:number){
         const followup = await this.followupRepository.findOne({where:{id:followupId}});
         followup.status = FollowupStatus.SENT;

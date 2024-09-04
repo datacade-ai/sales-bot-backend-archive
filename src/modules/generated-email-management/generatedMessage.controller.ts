@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Inject, Post, Req } from "@nestjs/common";
+import { Body, Controller, Get, Inject, Post, Query, Req } from "@nestjs/common";
 import { GeneratedMessageService } from "./generatedMessage.service";
 import { Request } from "express";
 import { PayloadDto } from "src/guards/dto/payload.dto";
@@ -25,12 +25,12 @@ export class GeneratedMessageController {
     ) {}
 
     @Get('pending')
-    getPendingGeneratedMessages(@User() user:PayloadDto,){
-        return this.generatedMessageService.getPendingGeneratedMessages(user);
+    getPendingGeneratedMessages(@User() user:PayloadDto,@Query('page') page:number,@Query('recordsOnPage') recordsOnPage:number){
+        return this.generatedMessageService.getPendingGeneratedMessages(user,page,recordsOnPage);
     }
 
     @Post('schedule')
-    createSchedule(@Body() body:ScheduleMessageDto){
+    createSchedule(@Body() body:RequestUpdateMessageDto){
         return this.schedulingService.createSchedule(body);
     }
 

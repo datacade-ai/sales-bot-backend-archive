@@ -46,7 +46,7 @@ export class GenerateMessage  extends BaseEntity{
     isCurrent: boolean;
 
     @Column({name:"parent_message_id",nullable:true})
-    ParentMessageId: number;
+    parentMessageId: number;
 
     @OneToOne(type => EmailThreads, thread => thread.generatedMessage)
     thread: EmailThreads;

@@ -7,7 +7,7 @@ export class CustomQueryRunner {
     private queryRunner:QueryRunner;
     private logger = new Logger('CustomQueryRunner');
     private isActive:boolean = false;
-
+    private isReleased:boolean = false;
     async startTransaction(isolationLevel: IsolationLevel = "READ COMMITTED") {
         this.queryRunner = dataSource.createQueryRunner();
         await this.queryRunner.startTransaction(isolationLevel);
@@ -30,11 +30,16 @@ export class CustomQueryRunner {
     }
 
     async release() {
-        if (this.isActiveTransaction()) {
+        if (!this.isReleasedTransaction()) {
             await this.queryRunner.release();
             this.logger.debug('QueryRunner released');
             this.isActive = false;
+            this.isReleased = true;
         }
+    }
+
+    isReleasedTransaction(): boolean {
+        return this.isReleased;
     }
 
     isActiveTransaction(): boolean {
