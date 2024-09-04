@@ -56,12 +56,23 @@ export class UsersController {
     return this.usersService.findAll(userOrganization.id);
   }
 
-  @Get(':id')
+  @Get('/me')
   @ApiOperation({ summary: 'Get User By Id' })
   @ApiResponse({ status: 200, description: 'User Found', type: UserDto })
   @ApiResponse({ description: 'Not Found', status: 404 })
-  findOne(@Param('id') id: string, @UserOrganization() userOrganization: UserOrganizations) {
-    return this.usersService.findOne(+id, userOrganization.id);
+  findOne(@User() user:PayloadDto) {
+    const returnData = {
+      id: user.id,
+      name: user.name,
+      email: user.email,
+      designation: user.designation,
+      department: user.department,
+      linkedin: user.linkedin,
+      organization: user.organizationIds[0].name,
+      role: user.userOrganizationId[0].role.name
+    }
+
+    return returnData;
   }
 
   @Patch(':id')

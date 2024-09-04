@@ -51,9 +51,9 @@ export class EmailService {
         }
         
         console.log("emitting schedule followup");
-        this.eventEmitter.emit(Events.SCHEDULE_FOLLOWUP, emailDto.generatedMessageId);
-        this.generatedMessageService.approveMessage(emailDto.generatedMessageId);
-        this.eventEmitter.emit(Events.EMAIL_SENT, emailThreadDto);
+        await this.eventEmitter.emitAsync(Events.EMAIL_SENT, emailThreadDto);
+        await this.eventEmitter.emitAsync(Events.SCHEDULE_FOLLOWUP, emailDto.generatedMessageId);
+        await this.generatedMessageService.approveMessage(emailDto.generatedMessageId);
         return returnData;
     }
 
