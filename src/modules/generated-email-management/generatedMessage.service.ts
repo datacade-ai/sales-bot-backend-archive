@@ -105,8 +105,10 @@ export class GeneratedMessageService {
         oldMessage.isDeleted = true;
         oldMessage.status = EmailStatus.REJECTED
         
-        this.generatedMessageRepository.save(oldMessage);
-        return this.generatedMessageRepository.save(newMessage);
+        await this.generatedMessageRepository.save(oldMessage);
+        const newGeneratedMessage = await this.generatedMessageRepository.save(newMessage);
+        
+        return this.getGeneratedMessageById(newGeneratedMessage.id);
     }
     
     async approveMessage(id:number){
