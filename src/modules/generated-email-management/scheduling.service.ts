@@ -1,4 +1,4 @@
-import { Injectable,Inject, Logger, MethodNotAllowedException } from "@nestjs/common";
+import { Injectable,Inject, Logger, MethodNotAllowedException, BadRequestException } from "@nestjs/common";
 import { ScheduleMessageDto } from "./dto/request-schedule-message.dto";
 import { GeneratedMessageService } from "./generatedMessage.service";
 import { Cron, CronExpression } from "@nestjs/schedule";
@@ -19,6 +19,7 @@ import { ScheduleStatus } from "./dto/scheduleStatus.enum";
 import { ScheduledMessages } from "./entities/scheduledMessages.entity";
 import { InjectRepository } from "@nestjs/typeorm";
 import { Repository } from "typeorm";
+import { EmailStatus } from "./dto/statuses.enum";
 @Injectable()
 export class SchedulingService {
     logger = new Logger('SchedulingService');
@@ -58,6 +59,10 @@ export class SchedulingService {
     async createSchedule(schedule:ScheduleMessageDto):Promise<ScheduledMessages>{
         const generatedMessage = await this.generatedMessageService.getGeneratedMessageById(schedule.generatedMessageId);
         
+        if (generatedMessage.status == EmailStatus.APPROVED){
+            throw new BadRequestException('message already approved');
+        }
+
         const from = this.timeStringFromDate(generatedMessage.campaign.campaignSettings.allowSendingFrom);
         const to = this.timeStringFromDate(generatedMessage.campaign.campaignSettings.allowSendingTo);
         const timezone = this.getTimezone(generatedMessage.lead.country,generatedMessage.lead.city);
@@ -71,6 +76,8 @@ export class SchedulingService {
             sendingTo: to,
             organizationId: generatedMessage.campaign.userOrganization.organization.id
         }
+
+        await this.generatedMessageService.approveMessage(generatedMessage.id);
 
         const scheduledMessage = this.scheduledMessagesRepository.create(scheduleDto);
         
