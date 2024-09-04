@@ -9,7 +9,7 @@ import { EmailThreadDto } from "./dto/emailThread.dto";
 import { Logger } from "@nestjs/common";
 import { OnEvent } from "@nestjs/event-emitter";
 import { Events } from "src/events/events.enum";
-
+import { EventEmitter2 } from "@nestjs/event-emitter";
 @Injectable()
 export class EmailStorage{
 
@@ -20,13 +20,19 @@ export class EmailStorage{
         private readonly emailSentRecRepository: Repository<EmailThreadCommunication>,
 
         @InjectRepository(EmailThreads)
-        private readonly emailThreadRepository: Repository<EmailThreads>
+        private readonly emailThreadRepository: Repository<EmailThreads>,
+
+        @Inject(EventEmitter2)
+        private readonly eventEmitter: EventEmitter2
     ){}
 
     @OnEvent(Events.EMAIL_SENT)
     async createThread(threadDto: EmailThreadDto): Promise<EmailThreads>{
         const thread = this.emailThreadRepository.create(threadDto);
-        return await this.emailThreadRepository.save(thread);
+        const savedThread = await this.emailThreadRepository.save(thread);
+
+        this.eventEmitter.emit(Events.SCHEDULE_FOLLOWUP, threadDto.generatedMessage.id);
+        return savedThread;
     }
 
     async createSentRec(sentRecDto: EmailSentRecDto): Promise<EmailThreadCommunication>{

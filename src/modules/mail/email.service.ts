@@ -54,13 +54,14 @@ export class EmailService {
         const emailThreadDto:EmailThreadDto = {
             threadId: returnData.threadId,
             mailboxAccount: mailboxAccount,
-            sentTo: emailDto.to
+            sentTo: emailDto.to,
+            generatedMessage: emailDto.generatedMessage
         }
 
         this.logger.log("Creating a thread and scheduling the followups");
-        await this.eventEmitter.emitAsync(Events.EMAIL_SENT, emailThreadDto);
-        await this.eventEmitter.emitAsync(Events.SCHEDULE_FOLLOWUP, emailDto.generatedMessageId);
-        await this.generatedMessageService.approveMessage(emailDto.generatedMessageId);
+        this.eventEmitter.emit(Events.EMAIL_SENT, emailThreadDto);
+        
+        await this.generatedMessageService.approveMessage(emailDto.generatedMessage.id);
         return returnData;
     }
 

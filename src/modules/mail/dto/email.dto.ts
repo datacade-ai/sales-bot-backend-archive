@@ -1,4 +1,5 @@
 import { IsEmail, IsNotEmpty, IsNumber, IsString } from 'class-validator';
+import { GenerateMessage } from 'src/modules/generated-email-management/entities/generateMessage.entity';
 
 export class EmailDto {
 
@@ -14,7 +15,7 @@ export class EmailDto {
     message: string;
 
     @IsNumber()
-    generatedMessageId?: number;
+    generatedMessage: GenerateMessage;
 
     @IsString()
     threadId?: string;
