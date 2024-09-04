@@ -30,7 +30,7 @@ export class GeneratedMessageController {
     }
 
     @Post('schedule')
-    createSchedule(@Body() body:ScheduleMessageDto){
+    createSchedule(@Body() body:RequestUpdateMessageDto){
         return this.schedulingService.createSchedule(body);
     }
 

@@ -1,13 +1,16 @@
-import { IsNumber, IsString } from "class-validator";
+import { IsBoolean, IsNumber, IsString } from "class-validator";
 
 export class RequestUpdateMessageDto {
     
     @IsNumber()
-    id: number;
+    generatedMessageId: number;
 
     @IsString()
     body?: string;
     
     @IsString()
     subject?: string;
+
+    @IsBoolean()
+    isEdited?: boolean;
 }

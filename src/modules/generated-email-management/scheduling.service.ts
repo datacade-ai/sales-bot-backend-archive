@@ -20,6 +20,7 @@ import { ScheduledMessages } from "./entities/scheduledMessages.entity";
 import { InjectRepository } from "@nestjs/typeorm";
 import { Repository } from "typeorm";
 import { EmailStatus } from "./dto/statuses.enum";
+import { RequestUpdateMessageDto } from "./dto/request-update-message.dto";
 @Injectable()
 export class SchedulingService {
     logger = new Logger('SchedulingService');
@@ -56,8 +57,18 @@ export class SchedulingService {
         return timezone[0].timezone
     }
 
-    async createSchedule(schedule:ScheduleMessageDto):Promise<ScheduledMessages>{
-        const generatedMessage = await this.generatedMessageService.getGeneratedMessageById(schedule.generatedMessageId);
+    async createSchedule(schedule:RequestUpdateMessageDto):Promise<ScheduledMessages>{
+        let generatedMessage:GenerateMessage;
+
+        if (!schedule.generatedMessageId){
+            throw new BadRequestException('generatedMessageId is required');
+        }
+
+        if (schedule.isEdited){
+            generatedMessage = await this.generatedMessageService.updateGeneratedMessage(schedule);
+        } else {
+            generatedMessage = await this.generatedMessageService.getGeneratedMessageById(schedule.generatedMessageId);
+        }
         
         if (generatedMessage.status == EmailStatus.APPROVED){
             throw new BadRequestException('message already approved');

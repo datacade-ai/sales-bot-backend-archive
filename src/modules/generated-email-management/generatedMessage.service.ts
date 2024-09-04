@@ -80,7 +80,7 @@ export class GeneratedMessageService {
     async updateGeneratedMessage(updateDto:RequestUpdateMessageDto){
         const oldMessage = await this.generatedMessageRepository.findOne({
             where:{
-                id:updateDto.id
+                id:updateDto.generatedMessageId
             },
             relations:[
                 'lead',
@@ -102,12 +102,12 @@ export class GeneratedMessageService {
         newMessage.isCurrent = true;
 
         oldMessage.isCurrent = false;
-
+        oldMessage.isDeleted = true;
+        oldMessage.status = EmailStatus.REJECTED
+        
         this.generatedMessageRepository.save(oldMessage);
         return this.generatedMessageRepository.save(newMessage);
     }
-    
-    
     
     async approveMessage(id:number){
         const message = await this.getGeneratedMessageById(id);
