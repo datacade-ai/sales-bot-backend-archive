@@ -30,7 +30,7 @@ export class LeadManagementService {
         page = page || 1;
         recordsOnPage = recordsOnPage || 10;
 
-        const selectedLeads = await this.leadsRepository
+        const query = await this.leadsRepository
             .createQueryBuilder("leads")
             .leftJoin("leads.recipientCompany", "recipientCompany")
             .leftJoin("leads.leadEducationHistory", "leadEducationHistory")
@@ -66,16 +66,27 @@ export class LeadManagementService {
                 "leadEducationHistory.history",
                 "generateMessage.campaign"
             ])
+
+            const selectedLeads = await query
             .limit(recordsOnPage)
             .offset((page - 1) * recordsOnPage)
             .getRawMany()
+
+            const count = await query.getCount()
+
 
             for (const lead of selectedLeads) {
                 const talkingPoints = await this.getTalkingPointsForLead(organizationId,lead.id)
                 lead.talkingPoints = talkingPoints ? talkingPoints.talkingPoints : []
             }
 
-        return selectedLeads
+        return {
+            totalRecords: count,
+            totalPages: Math.ceil(count / recordsOnPage),
+            currentPage: page,
+            recordsOnPage: recordsOnPage > count ? count : recordsOnPage,
+            content:selectedLeads,
+        }
     }
     
     async getTalkingPointsForLead(organizationId:number,leadId:number){

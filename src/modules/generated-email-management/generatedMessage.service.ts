@@ -36,7 +36,7 @@ export class GeneratedMessageService {
         page = page || 1; // Change this to start from 1 instead of 0
 
         const campaignIds = campaigns.map(camp => camp.id);
-        const pending = await this.generatedMessageRepository
+        const query = this.generatedMessageRepository
             .createQueryBuilder("generateMessage")
             .leftJoin("generateMessage.campaign","campaign")
             .leftJoin("generateMessage.lead","lead")
@@ -63,9 +63,13 @@ export class GeneratedMessageService {
             ])
             .addSelect("generateMessage.id","generatedMessageId")
             .addSelect("lead.id","leadId")
+             // Modify this line
+        
+        const pending = await query
             .limit(recordsOnPage)
-            .offset((page - 1) * recordsOnPage) // Modify this line
+            .offset((page - 1) * recordsOnPage)
             .getRawMany();
+        const count = await query.getCount();
             
         for(const p of pending) {
             const followups = await this.followupRepository.find({
@@ -81,7 +85,13 @@ export class GeneratedMessageService {
             p.followups = followups;
     }
 
-        return pending;
+        return {
+            totalRecords: count,
+            totalPages: Math.ceil(count / recordsOnPage),
+            currentPage: page,
+            recordsOnPage: recordsOnPage > count ? count : recordsOnPage,
+            content: pending
+        };
     }
 
     async getGeneratedMessageById(id:number){
