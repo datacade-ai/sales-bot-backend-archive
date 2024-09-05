@@ -30,7 +30,7 @@ export class EnrichmentService {
 
     async enrichThread(thread:EmailThreads){
         await this.selectServiceType(thread.threadId)
-        this.logger.debug('Mail Service set to: ', this.mailService)
+        this.logger.debug('Mail Service set to: ', this.mailService.name)
         await this.mailService.setCredentials(thread.mailboxAccount.id.toString())
         const threadEnriched = await this.mailService.getThreads(thread.threadId)
         return threadEnriched
