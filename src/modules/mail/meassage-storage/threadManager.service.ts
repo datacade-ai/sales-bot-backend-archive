@@ -30,6 +30,9 @@ export class ThreadManagerService {
 
         @InjectRepository(EmailThreads)
         private threadRepository: Repository<EmailThreads>,
+
+        @InjectRepository(EmailThreadCommunication)
+        private emailThreadCommunicationRepository: Repository<EmailThreadCommunication>,
     ) {}
 
     async getThreadForUser(user:PayloadDto) {
@@ -59,13 +62,15 @@ export class ThreadManagerService {
     }
 
     async getEmailsForThread(threadId: string) {
-        const thread = await this.threadRepository.findOne({
-            where:{
-                threadId
-            },
-            relations:['mailboxAccount']
-        });
-        return await this.emailEnrichmentService.enrichThread(thread);
+        const emails = await this.emailThreadCommunicationRepository.find(
+            {
+                where:{
+                    threadId
+                },
+                select:['isIncoming','body','createdAt','messageId']
+            }
+        );
+        return emails;
     }
 
     async getEmailsForThreads(threadIds: string[]) {
