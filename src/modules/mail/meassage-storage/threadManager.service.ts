@@ -4,7 +4,7 @@ import { EmailSentRecDto } from "./dto/emailSentRec.dto";
 import { UsersService } from "../../home/redacted";
 import { MailService } from "../mail.service";
 import { EmailThreads } from "./entities/emailThread.entity";
-import { LessThanOrEqual, MoreThanOrEqual, Repository } from "typeorm";
+import { IsNull, LessThanOrEqual, MoreThanOrEqual, Not, Repository } from "typeorm";
 import { In } from "typeorm";
 import { InjectRepository } from "@nestjs/typeorm";
 import { EmailThreadCommunication } from "./entities/emailSentRec.entity";
@@ -62,15 +62,30 @@ export class ThreadManagerService {
     }
 
     async getEmailsForThread(threadId: string) {
+        const initialEmails = await this.threadRepository.findOne({
+            where:{threadId},
+            relations:['generatedMessage'],
+            select:['generatedMessage']
+        })
+
         const emails = await this.emailThreadCommunicationRepository.find(
             {
                 where:{
-                    threadId
+                    threadId,
+                    body: Not(IsNull())
                 },
                 select:['isIncoming','body','createdAt','messageId']
             }
         );
-        return emails;
+
+        const response = [{
+            isIncoming: false,
+            body: Buffer.from(initialEmails.generatedMessage.body).toString('base64'),
+            createdAt: initialEmails.createdAt,
+            messageId: initialEmails.generatedMessage.id
+        },...emails]
+        
+        return response;
     }
 
     async getEmailsForThreads(threadIds: string[]) {
