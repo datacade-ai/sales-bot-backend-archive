@@ -127,6 +127,8 @@ export class LeadTransaction {
         const rawGeneratedMessage = response.emails.filter(email => email.order === 0)[0];
         const rawFollowupMessage = response.emails.filter(email => email.order > 0);
 
+        const fb = this.convertPlainTextToHtml(rawGeneratedMessage.email_body);
+
         const generateMessageDto:GenerateMessageDto = {
             lead: lead,
             body: rawGeneratedMessage.email_body,
@@ -138,9 +140,11 @@ export class LeadTransaction {
         this.logger.debug(`Generated message created with id ${generatedMessage.id}`);
         for (const rawFollowup of rawFollowupMessage) {
             
+            const fb = this.convertPlainTextToHtml(rawFollowup.email_body);
+
             const followupDto:RequestCreateFollowupDto ={
                 generatedMessageId: generatedMessage.id,
-                body: rawFollowup.email_body,
+                body: fb,
                 order: rawFollowup.order,
                 queryRunner: queryRunner
             }
@@ -151,14 +155,9 @@ export class LeadTransaction {
         return generatedMessage;
     }
 
-    convertToHtml(text: string): string {
-        return htmlToText(text, {
-            wordwrap: false,
-            selectors: [
-                { selector: 'p', format: 'paragraph' },
-                { selector: 'br', format: 'lineBreak' },
-            ],
-            preserveNewlines: true,
-        });
+    convertPlainTextToHtml(text: string): string {
+        const paragraphs = text.split('\n\n');
+        const htmlParagraphs = paragraphs.map(p => `<p>${p.replace(/\n/g, '<br>')}</p>`);
+        return htmlParagraphs.join('');
     }
 }
