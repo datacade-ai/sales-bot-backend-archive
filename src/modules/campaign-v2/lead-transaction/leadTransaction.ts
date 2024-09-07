@@ -16,6 +16,7 @@ import { EventLeadHistoryDto } from 'src/modules/lead-management/dto/event-lead-
 import { LeadListenerService } from 'src/modules/lead-management/leadListner.service';
 import { FollowupService } from 'src/modules/generated-email-management/followup.service';
 import { RequestCreateFollowupDto } from 'src/modules/generated-email-management/dto/create-followup.dto';
+import { htmlToText } from 'html-to-text';
 
 @Injectable()
 export class LeadTransaction {
@@ -148,5 +149,16 @@ export class LeadTransaction {
         }
 
         return generatedMessage;
+    }
+
+    convertToHtml(text: string): string {
+        return htmlToText(text, {
+            wordwrap: false,
+            selectors: [
+                { selector: 'p', format: 'paragraph' },
+                { selector: 'br', format: 'lineBreak' },
+            ],
+            preserveNewlines: true,
+        });
     }
 }

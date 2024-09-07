@@ -100,7 +100,7 @@ export class FollowupService {
             dateOffset = chosenFollowup[0].daysAfter;
             
             followup.status = FollowupStatus.SCHEDULED;
-            followup.followupDate = new Date(followup.followupDate.setHours(followup.followupDate.getHours() + dateOffset));
+            followup.followupDate = new Date(thread.createdAt.getTime() + dateOffset * 24 * 60 * 60 * 1000);
             followup.mailboxId = thread.mailboxAccount.id;
             this.followupRepository.save(followup);
         }
@@ -125,9 +125,9 @@ export class FollowupService {
         )
     }
 
-    @Cron(CronExpression.EVERY_10_HOURS)
+    @Cron(CronExpression.EVERY_5_MINUTES)
     async sendFollowUp(followupId:number){
-        console.log('sending followup');
+        this.logger.debug('sending followup');
         const activeFollowups = await this.followupRepository.find(
             {
                 where:{
@@ -144,9 +144,9 @@ export class FollowupService {
                 ]
             }
         );
-        console.log(`active followups: ${activeFollowups.length}`);
+        this.logger.debug(`active followups: ${activeFollowups.length}`);
         const filteredFollowups = activeFollowups.filter(this.filterFollowups.bind(this));
-        console.log(`filtered followups: ${filteredFollowups.length}`);
+        this.logger.debug(`filtered followups: ${filteredFollowups.length}`);
         for (const followup of filteredFollowups) {
             const organization = followup.generatedMessage.campaign.userOrganization.organization.id;
             const mailbox = await this.mailService.getMailboxAndValidate(followup.mailboxId);
@@ -160,7 +160,8 @@ export class FollowupService {
                 to: "redacted@example.invalid",
                 subject: followup.subject,
                 message: followup.body,
-                threadId: followup.generatedMessage.thread.threadId
+                threadId: followup.generatedMessage.thread.threadId,
+                generatedMessage: followup.generatedMessage
             }
 
             this.emailService.sendEmail(mailbox.id,emailDto);

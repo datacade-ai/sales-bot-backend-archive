@@ -151,14 +151,19 @@ export class SchedulingService {
     }
 
     filterValidMessages(message: ScheduledMessages):boolean { 
-        return this.canSendMessage(
-            message.sendingFrom,
-            message.sendingTo,
-            message.timezone
-        )
+        try {
+            return this.canSendMessage(
+                message.sendingFrom,
+                message.sendingTo,
+                message.timezone
+            );
+        } catch (error) {
+            this.logger.error(`Error in filterValidMessages: ${error.message}`);
+            return false;
+        }
     }
 
-    @Cron(CronExpression.EVERY_30_SECONDS)
+    @Cron(CronExpression.EVERY_5_MINUTES)
     async runScheduledMessages(){
         
         const scheduledMessages = await this.getScheduledMessages();
@@ -179,7 +184,8 @@ export class SchedulingService {
             const emailDto:EmailDto = {
                 to: "redacted@example.invalid",
                 subject: message.generatedMessage.subject,
-                message: message.generatedMessage.body
+                message: message.generatedMessage.body,
+                generatedMessage: message.generatedMessage
             }
             
             const response = await this.emailService.sendEmail(mailbox.id,emailDto)

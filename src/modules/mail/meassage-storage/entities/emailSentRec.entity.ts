@@ -11,12 +11,15 @@ export class EmailThreadCommunication extends BaseEntity {
     @ManyToOne(() => EmailThreads, {eager: true})
     thread: EmailThreads;
 
+    @Column({name: 'thread_id'})
+    threadId: string;
+
     @Column({name: 'is_incoming',default: false})
     isIncoming: boolean;
 
     @Column({nullable: true,name: 's3_location'})
     s3Location: string;
 
-    @Column({name: 'created_by',nullable: true})
-    createdBy: number;
+    @Column({name: 'body',type: 'text',nullable: true})
+    body: string;
 }

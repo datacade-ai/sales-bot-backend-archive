@@ -46,22 +46,20 @@ export class GCloudProvider{
             keyFilename: this.configService.get('GCP_CREDENTIALS')
         });
         this.logger.log('Authenticated pubsub client created');
-        this.pullMessages();
-        setInterval(this.pullMessages.bind(this), 10_000);
-        this.logger.log('Messages listening to all client notifications');
+        this.startMessageProcessing();
+        this.logger.log('Message processing started');
     }
 
-    async pullMessages(){
+    private async startMessageProcessing() {
         const subscriptionName = this.configService.get("GCP_SUBSCRIPTION");
         const subscription = this.pubsub.subscription(subscriptionName);
-        const messages = subscription.addListener('message', this.messageHandler.bind(this));
-        
-        setTimeout(() => {
-            messages.removeAllListeners();
-        },5000)
 
-        return messages;
+        subscription.on('message', this.messageHandler.bind(this));
+        subscription.on('error', (error) => {
+            this.logger.error('Error in subscription:', error);
+        });
     }
+
 
     async messageHandler(message: Message) {
         try {
@@ -70,12 +68,14 @@ export class GCloudProvider{
     
           this.logger.debug(`Processing message for ${messageData.emailAddress}`);
           
-          const history = await this.history.createHistory(messageData);
+          const history = await this.history.getOrCreate(messageData);
+
           this.logger.debug(`History created: ${history.historyId}`);
           
           await this.gmailService.setCredentials(mailboxAccount.id.toString());
           const historyInfo = await this.gmailService.getHistoryByHistoryId(history.historyId.toString());
-    
+          this.history.commitHistory(messageData);
+
           if (historyInfo.length === 0) {
             return;
           } else {
@@ -91,7 +91,9 @@ export class GCloudProvider{
                 const emailSentRec:EmailSentRecDto = {
                   messageId: history.message.id,
                   threadId: history.message.threadId,
-                  s3Location: null
+                  s3Location: null,
+                  body: history.message.body,
+                  isIncoming: false
                 };
                 await this.emailStorage.createSentRec(emailSentRec);
                 this.logger.debug(`Email sent to ${history.message.to}`);
@@ -100,7 +102,9 @@ export class GCloudProvider{
                 const emailSentRec:EmailSentRecDto = {
                   messageId: history.message.id,
                   threadId: history.message.threadId,
-                  s3Location: null
+                  s3Location: null,
+                  body: history.message.body,
+                  isIncoming: true
                 };
                 this.logger.debug(`Email received from ${history.message.from}`);
                 const sentRec = await this.emailStorage.createSentRec(emailSentRec);

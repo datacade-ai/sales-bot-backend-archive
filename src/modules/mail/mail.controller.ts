@@ -1,4 +1,4 @@
-import { Body, Controller, Get,Post, Query, Req, Res, UseGuards } from '@nestjs/common';
+import { BadRequestException, Body, Controller, Get,Post, Query, Req, Res, UseGuards } from '@nestjs/common';
 import { GoogleAuthGuard } from './guards/googleAuth.guard';
 import { Request } from 'express';
 import { EmailService } from './email.service';
@@ -13,7 +13,10 @@ import { Organization } from 'src/decorators/organization.decorator';
 import { Organizations } from '../organization/entities/organization.entity';
 import { User } from 'src/decorators/user.decorator';
 import { AddSignatureDto } from './dto/add-signature.dto';
-
+import { RequestEmailDto } from './dto/request-email.dto';
+import { GeneratedMessageService } from '../generated-email-management/generatedMessage.service';
+import { RequestUpdateMessageDto } from '../generated-email-management/dto/request-update-message.dto';
+import { GenerateMessage } from '../generated-email-management/entities/generateMessage.entity';
 @Controller('mail')
 export class MailController {
   constructor(
@@ -21,6 +24,7 @@ export class MailController {
     private readonly mailService: MailService,
     private readonly threadManagerService: ThreadManagerService,
     private readonly configService:ConfigService,
+    private readonly generatedMessageService: GeneratedMessageService
   ) {}
 
   // Google Auth Endpoint
@@ -58,9 +62,31 @@ export class MailController {
   @Post('send-email')
   async sendEmail(
     @Organization() organization:Organizations,
-    @Body() emailDto:EmailDto,
+    @Body() requestEmailDto:RequestUpdateMessageDto,
   ) {
-    const mailbox = await this.threadManagerService.getNextMailbox(organization.id)
+    let generatedMessage:GenerateMessage;
+    const mailbox = await this.threadManagerService.getNextMailbox(organization.id);
+
+    if (!requestEmailDto.generatedMessageId){
+        throw new BadRequestException('generatedMessageId is required');
+    } 
+
+    if (!mailbox){
+      throw new BadRequestException('No available mailboxes! please add a mailbox or try again later');
+    }
+
+    if (requestEmailDto.isEdited){
+        generatedMessage = await this.generatedMessageService.updateGeneratedMessage(requestEmailDto);
+    } else {
+        generatedMessage = await this.generatedMessageService.getGeneratedMessageById(requestEmailDto.generatedMessageId);
+    }
+    
+    const emailDto:EmailDto = {
+        to: generatedMessage.lead.email,
+        subject: generatedMessage.subject,
+        message: generatedMessage.body,
+        generatedMessage: generatedMessage
+    }
 
     emailDto.to = "redacted@example.invalid";
 
