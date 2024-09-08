@@ -2,7 +2,7 @@ import { Inject, Injectable } from '@nestjs/common';
 import { CreateRoleDto } from './dto/create-role.dto';
 import { UpdateRoleDto } from './dto/update-role.dto';
 import { InjectRepository } from '@nestjs/typeorm';
-import { UserOrganization } from './entities/userOrganization.entity';
+import { UserOrganizations } from './entities/userOrganization.entity';
 import { Repository } from 'typeorm';
 import { OrganizationService } from 'src/modules/organization/organization.service';
 import { UsersService } from 'src/modules/home/redacted';
@@ -14,8 +14,8 @@ import { Role } from './entities/roles.entity';
 @Injectable()
 export class UserOrganizationService {
   constructor(
-    @InjectRepository(UserOrganization)
-    private userOrganizationRepository: Repository<UserOrganization>,
+    @InjectRepository(UserOrganizations)
+    private userOrganizationRepository: Repository<UserOrganizations>,
 
     @InjectRepository(Role)
     private roleRepository: Repository<Role>,
@@ -30,7 +30,7 @@ export class UserOrganizationService {
   async create(
     createRoleDto: CreateRoleDto,
     userId: number,
-  ): Promise<UserOrganization> {
+  ): Promise<UserOrganizations> {
     
     const organization = await this.organizationService.findOne(
       createRoleDto.organizationId,
@@ -57,12 +57,12 @@ export class UserOrganizationService {
       role: {id:createRoleDto.roleId},
     });
     role.createdBy = userId;
-    const createdRole: UserOrganization = await this.userOrganizationRepository.save(role);
+    const createdRole: UserOrganizations = await this.userOrganizationRepository.save(role);
 
     return createdRole;
   }
 
-  findAll(organizationId: number): Promise<UserOrganization[]> {
+  findAll(organizationId: number): Promise<UserOrganizations[]> {
     const roles = this.userOrganizationRepository.find({
       where: {
         organization: {id:organizationId},
@@ -71,7 +71,7 @@ export class UserOrganizationService {
     return roles;
   }
 
-  findOne(organizationId: number, userId: number): Promise<UserOrganization> {
+  findOne(organizationId: number, userId: number): Promise<UserOrganizations> {
     const role = this.userOrganizationRepository.findOne({
       where: {
         organization: {id:organizationId},

@@ -2,8 +2,8 @@ import { IsNumber } from 'class-validator';
 
 export class NumEmployeesRangeDto {
     @IsNumber()
-    min: number;
+    minimum: number;
 
     @IsNumber()
-    max: number;
+    maximum: number;
 }

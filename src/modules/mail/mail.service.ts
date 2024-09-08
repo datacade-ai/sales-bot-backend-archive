@@ -5,7 +5,9 @@ import { Repository } from 'typeorm';
 import { MailboxAccountDto } from './dto/mail.dto';
 import { User } from '../home/redacted/user.entity';
 import { Hosts } from './entities/mailHosts.enum';
-import { Organization } from '../organization/entities/organization.entity';
+import { ThreadManagerService } from './meassage-storage/threadManager.service';
+import { PayloadDto } from 'src/guards/dto/payload.dto';
+import { Organizations } from '../organization/entities/organization.entity';
 
 @Injectable()
 export class MailService {
@@ -15,7 +17,10 @@ export class MailService {
         private readonly mailboxAccountRepository: Repository<MailboxAccount>,
 
         @InjectRepository(User)
-        private readonly userRepository: Repository<User>
+        private readonly userRepository: Repository<User>,
+
+        @Inject(forwardRef(() => ThreadManagerService))
+        private readonly threadManagerService: ThreadManagerService,
     ) {}
 
     async createMailbox(mailboxAccountDto: MailboxAccountDto): Promise<MailboxAccount> {
@@ -48,14 +53,58 @@ export class MailService {
     }
 
     async getMailboxes(organizationId:number): Promise<MailboxAccount[]> {
-        return await this.mailboxAccountRepository.find({
-            where: { organization:{ id: organizationId } }
-        });
+        const mailboxes = await this.mailboxAccountRepository.createQueryBuilder("mailbox")
+        .leftJoinAndSelect("mailbox.organization","organization")
+        .where("organization.id = :organizationId", { organizationId })
+        .select([
+            "mailbox.id",
+            "mailbox.email",
+            "mailbox.host",
+            "mailbox.dailyCapacity",
+            "mailbox.health",
+            "mailbox.isActive"
+        ])
+        .getMany();
+    
+        return mailboxes
     }
 
     async getMailboxById(id: number): Promise<MailboxAccount> {
         return await this.mailboxAccountRepository.findOne({
+            where: { id },
+            relations: ["organization"]
+        });
+    }
+
+    async getMailboxAndValidate(id: number): Promise<MailboxAccount> {
+        const mailbox = await this.mailboxAccountRepository.findOne({
             where: { id }
         });
+        if (!mailbox) {
+            throw new Error('Mailbox not found');
+        }
+
+        const threadCount = await this.threadManagerService.countThreadsByMailbox(mailbox.id);
+
+        if (threadCount >= mailbox.dailyCapacity) {
+            return null;
+        }
+
+        return mailbox;
+    }
+
+    async setMailboxSignature(organization:Organizations,id: number, signature: string) {
+    const mailbox = await this.getMailboxById(id);
+
+    if (!mailbox) {
+        throw new Error('Mailbox not found');
+    }
+    
+    if (mailbox.organization.id !== organization.id) {
+        throw new Error('User does not have access to this mailbox');
+    }
+
+    mailbox.signature = signature;
+    return {message:"signature set"}
     }
 }

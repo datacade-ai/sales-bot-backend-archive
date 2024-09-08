@@ -5,7 +5,7 @@ import {
 } from 'typeorm';
 import { PayloadDto } from '../../../guards/dto/payload.dto';
 import { BaseEntity } from 'src/entity-base/base.entity';
-import { UserOrganization } from 'src/modules/roles/entities/userOrganization.entity';
+import { UserOrganizations } from 'src/modules/roles/entities/userOrganization.entity';
 
 @Entity()
 export class User extends BaseEntity {
@@ -30,8 +30,8 @@ export class User extends BaseEntity {
   @Column({})
   password: string;
 
-  @OneToMany(() => UserOrganization, (userOrganization) => userOrganization.user)
-  organizations: UserOrganization[];
+  @OneToMany(() => UserOrganizations, (userOrganization) => userOrganization.user)
+  organizations: UserOrganizations[];
 
   toJSON() {
     return {

@@ -1,4 +1,4 @@
 export enum Approch {
-    DIRECT = 'DIRECT',
-    PERSONALIZED = 'PERSONALIZED',
+    DIRECT = 'direct',
+    PERSONALIZED = 'personalized',
 }

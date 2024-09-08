@@ -1,4 +1,4 @@
-import { Module } from '@nestjs/common';
+import { forwardRef, Module } from '@nestjs/common';
 import { CampaignAIController } from './campaignAI.controller';
 import { CampaignController } from './campaigns.controller';
 import { TypeOrmModule } from '@nestjs/typeorm';
@@ -9,6 +9,7 @@ import { SearchParameters } from './entities/campaignsSearchParams.entity';
 import { LeadTransaction } from './lead-transaction/leadTransaction';
 import { LeadManagementModule } from '../lead-management/leadManagement.module';
 import { CampaignsService } from './campaigns.service';
+import { GeneratedEmailManagementModule } from '../generated-email-management/generatedMessageManagement.module';
 
 @Module({
     providers: [CampaignsService, LeadTransaction],
@@ -18,7 +19,8 @@ import { CampaignsService } from './campaigns.service';
     ],
     imports: [
         TypeOrmModule.forFeature([Campaign,CampaignDetails,CampaignSettings,SearchParameters]),
-        LeadManagementModule
+        LeadManagementModule,
+        forwardRef(()=>GeneratedEmailManagementModule)
     ],
     exports: [CampaignsService],
 })

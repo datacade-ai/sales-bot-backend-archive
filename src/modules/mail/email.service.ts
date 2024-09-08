@@ -1,4 +1,4 @@
-import { Injectable,Inject } from "@nestjs/common";
+import { Injectable,Inject, Logger } from "@nestjs/common";
 import { GmailService } from "./gmail/gmail.service"; 
 import { MailService } from "./mail.service";
 import { EmailDto } from "./dto/email.dto";
@@ -13,6 +13,9 @@ import { GeneratedMessageService } from "../generated-email-management/generated
 import { IEmailServerAPI } from "./interfaces/EmailServerAPI.interface";
 @Injectable()
 export class EmailService {
+
+    private readonly logger = new Logger(EmailService.name);
+
     constructor(
         @Inject(GmailService)
         private readonly gmailService: GmailService,
@@ -33,7 +36,10 @@ export class EmailService {
     async sendEmail(mailboxAccountId:number ,emailDto:EmailDto):Promise<EmailSentResponse> {
         const mailboxAccount = await this.mailService.findMailboxById(+mailboxAccountId);
         const mailbox = this.getProvider(mailboxAccount.host);
-        
+
+        this.logger.log("signature added to mail",mailboxAccount.signature);
+        emailDto.message = emailDto.message + "<br>" + mailboxAccount.signature
+
         var returnData:EmailSentResponse;
         await mailbox.setCredentials(mailboxAccountId.toString());
         
@@ -43,14 +49,19 @@ export class EmailService {
             mailboxAccount: response.mailboxAccount
         }
 
+        this.logger.log("email sent successfully with thread id", returnData.threadId);
+
         const emailThreadDto:EmailThreadDto = {
             threadId: returnData.threadId,
             mailboxAccount: mailboxAccount,
-            sentTo: emailDto.to
+            sentTo: emailDto.to,
+            generatedMessage: emailDto.generatedMessage
         }
 
-        this.generatedMessageService.approveMessage(emailDto.generatedMessageId);
+        this.logger.log("Creating a thread and scheduling the followups");
         this.eventEmitter.emit(Events.EMAIL_SENT, emailThreadDto);
+        
+        await this.generatedMessageService.approveMessage(emailDto.generatedMessage.id);
         return returnData;
     }
 

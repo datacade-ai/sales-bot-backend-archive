@@ -1,30 +1,49 @@
 import dataSource from "src/common/db/config/db.config";
 import { DeepPartial, EntityTarget, FindOptionsWhere, ObjectLiteral, QueryRunner } from "typeorm";
 import { InternalServerErrorException, Logger } from "@nestjs/common";
+import { IsolationLevel } from "typeorm/driver/types/IsolationLevel";
 
 export class CustomQueryRunner {
     private queryRunner:QueryRunner;
     private logger = new Logger('CustomQueryRunner');
-
-    async startTransaction(){
+    private isActive:boolean = false;
+    private isReleased:boolean = false;
+    async startTransaction(isolationLevel: IsolationLevel = "READ COMMITTED") {
         this.queryRunner = dataSource.createQueryRunner();
-        this.queryRunner.startTransaction();
-        this.logger.debug('Transaction started');
+        await this.queryRunner.startTransaction(isolationLevel);
+        this.isActive = true;
+        this.logger.debug(`Transaction started with isolation level: ${isolationLevel}`);
     }
 
     async commitTransaction() {
         await this.queryRunner.commitTransaction();
         this.logger.debug('Transaction committed');
+        this.isActive = false;
     }
 
     async rollbackTransaction() {
-        await this.queryRunner.rollbackTransaction();
-        this.logger.debug('Transaction rolled back');
+        if (this.isActiveTransaction()) {
+            await this.queryRunner.rollbackTransaction();
+            this.logger.debug('Transaction rolled back');
+            this.isActive = false;
+        }
     }
 
     async release() {
-        await this.queryRunner.release();
-        this.logger.debug('QueryRunner released');
+        if (!this.isReleasedTransaction()) {
+            await this.queryRunner.release();
+            this.logger.debug('QueryRunner released');
+            this.isActive = false;
+            this.isReleased = true;
+        }
+    }
+
+    isReleasedTransaction(): boolean {
+        return this.isReleased;
+    }
+
+    isActiveTransaction(): boolean {
+        return this.isActive;
     }
 
     async create<T extends ObjectLiteral>(entity:EntityTarget<T>, dto:DeepPartial<T>){

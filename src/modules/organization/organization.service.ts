@@ -1,7 +1,7 @@
 import { ForbiddenException, Injectable, forwardRef } from '@nestjs/common';
 import { CreateOrganizationDto } from './dto/create-organization.dto';
 import { UpdateOrganizationDto } from './dto/update-organization.dto';
-import { Organization } from './entities/organization.entity';
+import { Organizations } from './entities/organization.entity';
 import { In, Repository, UpdateResult } from 'typeorm';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Request } from 'express';
@@ -15,8 +15,8 @@ import { Roles } from 'src/seed/roles.enum';
 @Injectable()
 export class OrganizationService {
   constructor(
-    @InjectRepository(Organization)
-    private organizationRepository: Repository<Organization>,
+    @InjectRepository(Organizations)
+    private organizationRepository: Repository<Organizations>,
 
     @Inject(forwardRef(() => RoleService))
     private rolesService: RoleService,
@@ -33,6 +33,10 @@ export class OrganizationService {
     
     const role = await this.rolesService.getRoleByName(Roles.ORGANIZATION_OWNER);
 
+    if (!role) {
+      throw new ForbiddenException('Role not found');
+    }
+
     const existingOrg = await this.organizationRepository.findOne({ where: [
       { createdBy: userId },
       { currentOwner: userId}
@@ -42,7 +46,7 @@ export class OrganizationService {
       throw new ForbiddenException('User already has an organization');
     }
 
-    const organizationEntity: Organization = this.organizationRepository.create(
+    const organizationEntity: Organizations = this.organizationRepository.create(
       createOrganizationDto as CreateOrganizationDto,
     );
     const organizationPresisted = await this.organizationRepository.save({
@@ -63,13 +67,13 @@ export class OrganizationService {
   }
 
   async findAll(organizationIds:number[]) {
-    const organizations: Organization[] =
+    const organizations: Organizations[] =
       await this.organizationRepository.find({ where: { id:In(organizationIds),isDeleted: false } });
     return organizations;
   }
 
   async findOne(id: number) {
-    const organization: Organization =
+    const organization: Organizations =
       await this.organizationRepository.findOne({
         where: { id: id, isDeleted: false },
       });
@@ -91,7 +95,7 @@ export class OrganizationService {
   }
 
   async remove(id: number) {
-    const organization: Organization =
+    const organization: Organizations =
       await this.organizationRepository.findOne({
         where: { id: id, isDeleted: false },
       });

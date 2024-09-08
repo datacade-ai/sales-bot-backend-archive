@@ -1,7 +1,6 @@
 import { Entity,Column,PrimaryGeneratedColumn,CreateDateColumn,UpdateDateColumn, JoinColumn, ManyToOne, OneToOne } from "typeorm";
 import { Hosts } from "./mailHosts.enum";
-import { Organization } from "src/modules/organization/entities/organization.entity";
-import { Persona } from "src/modules/persona/entities/personas.entity";
+import { Organizations } from "src/modules/organization/entities/organization.entity";
 import { BaseEntity } from "src/entity-base/base.entity";
 import { History } from "../gmail/entities/history.entity";
 
@@ -25,14 +24,19 @@ export class MailboxAccount extends BaseEntity {
     @Column({name:"refresh_token"})
     refreshToken: string;
 
-    @ManyToOne(() => Organization)
+    @ManyToOne(() => Organizations)
     @JoinColumn({name: "organization_id", foreignKeyConstraintName: "organization-mailboxAccount"})
-    organization: Organization;
-
-    @ManyToOne(() => Persona)
-    @JoinColumn({name:"persona_id", foreignKeyConstraintName: "persona-mailboxAccount"})
-    persona: Persona;
+    organization: Organizations;
 
     @OneToOne(()=> History, history => history.mailboxAccount)
     history: History;
+
+    @Column({name:"health", default: "healthy"})
+    health: string;
+
+    @Column({name:"is_active", default: true})
+    isActive: boolean;
+
+    @Column({name:"signature", default: ""})
+    signature: string;
 }

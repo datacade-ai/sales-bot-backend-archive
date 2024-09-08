@@ -14,6 +14,9 @@ import { EventEmitter2 } from '@nestjs/event-emitter';
 import { Events } from 'src/events/events.enum';
 import { EventLeadHistoryDto } from 'src/modules/lead-management/dto/event-lead-employment-history.dto';
 import { LeadListenerService } from 'src/modules/lead-management/leadListner.service';
+import { FollowupService } from 'src/modules/generated-email-management/followup.service';
+import { RequestCreateFollowupDto } from 'src/modules/generated-email-management/dto/create-followup.dto';
+import { htmlToText } from 'html-to-text';
 
 @Injectable()
 export class LeadTransaction {
@@ -26,16 +29,19 @@ export class LeadTransaction {
     
         @Inject(LeadListenerService)
         private readonly leadListenerService: LeadListenerService,
+
+        @Inject(FollowupService)
+        private readonly followupService: FollowupService,
     ) {}
     
     async StartTransaction(response:MainResponseDto) {
         const queryRunner = new CustomQueryRunner();
-        await queryRunner.startTransaction();
+        await queryRunner.startTransaction("READ UNCOMMITTED");
         
         try{
             const generatedMessage = await this.createGenerateMessage(response,queryRunner);
             await queryRunner.commitTransaction();
-
+            await queryRunner.release();
             return {message:"Data saved successfully"}
         } catch (error) {
             await queryRunner.rollbackTransaction();
@@ -118,14 +124,40 @@ export class LeadTransaction {
             this.logger.error(`Campaign with id ${response.campaign_id} not found`);
             throw new BadRequestException(`Campaign with id ${response.campaign_id} not found`);
         }
+        const rawGeneratedMessage = response.emails.filter(email => email.order === 0)[0];
+        const rawFollowupMessage = response.emails.filter(email => email.order > 0);
+
+        const fb = this.convertPlainTextToHtml(rawGeneratedMessage.email_body);
 
         const generateMessageDto:GenerateMessageDto = {
             lead: lead,
-            body: response.emails[0].email_body,
-            subject: response.emails[0].subject_line,
+            body: rawGeneratedMessage.email_body,
+            subject: rawGeneratedMessage.subject_line,
             campaign:campaign
         }
 
-        return queryRunner.create<GenerateMessage>(GenerateMessage,generateMessageDto);
+        const generatedMessage = await queryRunner.create<GenerateMessage>(GenerateMessage,generateMessageDto);
+        this.logger.debug(`Generated message created with id ${generatedMessage.id}`);
+        for (const rawFollowup of rawFollowupMessage) {
+            
+            const fb = this.convertPlainTextToHtml(rawFollowup.email_body);
+
+            const followupDto:RequestCreateFollowupDto ={
+                generatedMessageId: generatedMessage.id,
+                body: fb,
+                order: rawFollowup.order,
+                queryRunner: queryRunner
+            }
+            const followup = await this.followupService.saveFollowUp(followupDto);
+            this.logger.debug(`Followup created with id ${followup.id}`);
+        }
+
+        return generatedMessage;
+    }
+
+    convertPlainTextToHtml(text: string): string {
+        const paragraphs = text.split('\n\n');
+        const htmlParagraphs = paragraphs.map(p => `<p>${p.replace(/\n/g, '<br>')}</p>`);
+        return htmlParagraphs.join('');
     }
 }

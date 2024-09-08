@@ -11,15 +11,13 @@ import {
 import { OrganizationService } from './organization.service';
 import { CreateOrganizationDto } from './dto/create-organization.dto';
 import { UpdateOrganizationDto } from './dto/update-organization.dto';
-import { AuthGuard } from 'src/guards/auth.guard';
 import { Request } from 'express';
 import { PayloadDto } from 'src/guards/dto/payload.dto';
 import { ApiTags } from '@nestjs/swagger';
-import { OrganizationPayloadDto } from 'src/modules/roles/dto/organization-payload.dto';
-import { Organization } from './entities/organization.entity';
 import { SkipOrganization, SkipPermission } from 'src/guards/skip.decorator';
-import { Context } from 'src/common/decorators/context';
-import { AppContext } from 'src/common/interfaces/context';
+import { Organization } from 'src/decorators/organization.decorator';
+import { Organizations } from './entities/organization.entity';
+import { User } from 'src/decorators/user.decorator';
 
 @ApiTags('organization')
 @Controller('organization')
@@ -31,16 +29,14 @@ export class OrganizationController {
   @Post()
   create(
     @Body() createOrganizationDto: CreateOrganizationDto,
-    @Req() req: Request,
+    @User() user:PayloadDto
   ) {
-    const user = req['user'] as PayloadDto; 
     return this.organizationService.create(createOrganizationDto, user.id);
   }
 
   @Get()
-  findAll(@Req() req: Request){
-    const users = req["user"] as PayloadDto;
-    const organizations = users.organizationIds.map((org) => org.id)
+  findAll(@User() user:PayloadDto){
+    const organizations = user.organizationIds.map((org) => org.id)
     return this.organizationService.findAll(organizations);
   }
 
@@ -53,9 +49,8 @@ export class OrganizationController {
   update(
     @Param('id') id: string,
     @Body() updateOrganizationDto: UpdateOrganizationDto,
-    @Req() req: Request,
+    @User() user:PayloadDto
   ) {
-    const user: PayloadDto = req['user'] as PayloadDto;
     return this.organizationService.update(+id, updateOrganizationDto, user);
   }
 

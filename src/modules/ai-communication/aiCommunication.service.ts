@@ -7,6 +7,7 @@ import snakecaseKeys from "snakecase-keys";
 import { instanceToPlain } from "class-transformer";
 import { ConfigService } from "@nestjs/config";
 import { URL } from "url";
+import { GenerateMessage } from "../generated-email-management/entities/generateMessage.entity";
 @Injectable()
 export class AiCommunicationService {
     logger = new Logger(AiCommunicationService.name);
@@ -75,4 +76,31 @@ export class AiCommunicationService {
         }
     }
 
+    async sendEmailForFollowup(generatedMessage:GenerateMessage) {
+        var data = {
+            campaign_id: generatedMessage.campaignId,
+            subject_line: generatedMessage.subject,
+            email_body: generatedMessage.body,
+            generated_message_id: generatedMessage.id,
+        }
+
+        if (generatedMessage.followups.length > 0) {
+            data["follow_up1_body"] = generatedMessage.followups[0].body;
+        }
+
+        const url = this.url.href + 'followup';
+
+        let response:AxiosResponse = await axios.post(url, data,{
+            validateStatus: (status) => {
+                return true;
+            }
+        })
+
+        if(response.status === 200){
+            this.logger.log('Email sent for followup successfully');
+        } else {
+            this.logger.error('Failed to send email for followup');
+            this.logger.error(response.data);
+        }
+    }
 }
