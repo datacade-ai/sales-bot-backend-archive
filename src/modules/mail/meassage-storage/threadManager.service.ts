@@ -49,6 +49,7 @@ export class ThreadManagerService {
                 [
                     "emailThreads.threadId",
                     "emailThreads.createdAt",
+                    "emailThreads.lastInteractedAt",
                     "generatedMessage.subject",
                     "lead.firstName",
                     "lead.lastName",
@@ -56,6 +57,7 @@ export class ThreadManagerService {
                     "lead.photoURL"
                 ]
             )
+            .orderBy('emailThreads.lastInteractedAt', 'DESC')
             .getMany();
 
         return threads;
