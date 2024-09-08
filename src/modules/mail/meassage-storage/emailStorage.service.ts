@@ -9,7 +9,7 @@ import { EmailThreadDto } from "./dto/emailThread.dto";
 import { Logger } from "@nestjs/common";
 import { OnEvent } from "@nestjs/event-emitter";
 import { Events } from "src/events/events.enum";
-
+import { EventEmitter2 } from "@nestjs/event-emitter";
 @Injectable()
 export class EmailStorage{
 
@@ -20,31 +20,45 @@ export class EmailStorage{
         private readonly emailSentRecRepository: Repository<EmailThreadCommunication>,
 
         @InjectRepository(EmailThreads)
-        private readonly emailThreadRepository: Repository<EmailThreads>
+        private readonly emailThreadRepository: Repository<EmailThreads>,
+
+        @Inject(EventEmitter2)
+        private readonly eventEmitter: EventEmitter2
     ){}
 
     @OnEvent(Events.EMAIL_SENT)
     async createThread(threadDto: EmailThreadDto): Promise<EmailThreads>{
         const thread = this.emailThreadRepository.create(threadDto);
-        return await this.emailThreadRepository.save(thread);
+        const savedThread = await this.emailThreadRepository.save(thread);
+
+        this.eventEmitter.emit(Events.SCHEDULE_FOLLOWUP, threadDto.generatedMessage.id);
+        return savedThread;
     }
 
     async createSentRec(sentRecDto: EmailSentRecDto): Promise<EmailThreadCommunication>{
         const sentRec = this.emailSentRecRepository.create(sentRecDto);
         const existingThread = this.getThread(sentRecDto.threadId);
+
         const existingMessage = await this.emailSentRecRepository.findOne({where: {messageId: sentRecDto.messageId}});
+        
         if(!existingThread || existingMessage){
             this.logger.debug('message not saved to db thread does not exist or message already exists');
             return null;
         } else {
-            return await this.emailSentRecRepository.save(sentRec);
+            const newMessage = await this.emailSentRecRepository.save(sentRec);
+            this.updateLastInteractedAt(sentRecDto.threadId, newMessage.createdAt);
+            return newMessage;
         }
     }
 
     async getThread(threadId: string): Promise<EmailThreads>{
         return await this.emailThreadRepository.findOne({
             where: {threadId},
-            relations:['mailboxAccount']
+            relations:['mailboxAccount','generatedMessage']
         });
+    }
+
+    async updateLastInteractedAt(threadId: string, lastInteractedAt: Date): Promise<void> {
+        await this.emailThreadRepository.update(threadId, { lastInteractedAt });
     }
 }

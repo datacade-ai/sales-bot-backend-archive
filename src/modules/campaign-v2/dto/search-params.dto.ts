@@ -26,5 +26,5 @@ export class SearchParamsDto {
     @IsObject()
     @ValidateNested()
     @Type(() => NumEmployeesRangeDto)  // Assuming EmployeeRange is properly defined
-    employeeNumberRange: NumEmployeesRangeDto;
+    numEmployeesRange: NumEmployeesRangeDto;
 }

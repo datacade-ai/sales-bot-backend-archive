@@ -10,6 +10,9 @@ import { InputHistoryDto } from './dto/inputHistory.dto';
 import { EmailStorage } from '../meassage-storage/emailStorage.service';
 import { EmailSentRecDto } from '../meassage-storage/dto/emailSentRec.dto';
 import { gmail_v1 } from 'googleapis';
+import { EventEmitter2 } from '@nestjs/event-emitter';
+import { GeneratedMessageService } from 'src/modules/generated-email-management/generatedMessage.service';
+import { Events } from 'src/events/events.enum';
 
 @Injectable()
 export class GCloudProvider{
@@ -30,29 +33,33 @@ export class GCloudProvider{
         private readonly history: GmailHistoryProvider,
 
         @Inject(forwardRef(() => EmailStorage))
-        private readonly emailStorage: EmailStorage
+        private readonly emailStorage: EmailStorage,
+
+        @Inject(EventEmitter2)
+        private readonly eventEmitter: EventEmitter2,
+
+        @Inject(GeneratedMessageService)
+        private readonly generatedMessageService: GeneratedMessageService
     ){
         this.logger.log('Connecting to google cloud');
         this.pubsub = new PubSub({
             keyFilename: this.configService.get('GCP_CREDENTIALS')
         });
         this.logger.log('Authenticated pubsub client created');
-        this.pullMessages();
-        setInterval(this.pullMessages.bind(this), 10_000);
-        this.logger.log('Messages listening to all client notifications');
+        this.startMessageProcessing();
+        this.logger.log('Message processing started');
     }
 
-    async pullMessages(){
+    private async startMessageProcessing() {
         const subscriptionName = this.configService.get("GCP_SUBSCRIPTION");
         const subscription = this.pubsub.subscription(subscriptionName);
-        const messages = subscription.addListener('message', this.messageHandler.bind(this));
-        
-        setTimeout(() => {
-            messages.removeAllListeners();
-        },5000)
 
-        return messages;
+        subscription.on('message', this.messageHandler.bind(this));
+        subscription.on('error', (error) => {
+            this.logger.error('Error in subscription:', error);
+        });
     }
+
 
     async messageHandler(message: Message) {
         try {
@@ -61,12 +68,14 @@ export class GCloudProvider{
     
           this.logger.debug(`Processing message for ${messageData.emailAddress}`);
           
-          const history = await this.history.createHistory(messageData);
+          const history = await this.history.getOrCreate(messageData);
+
           this.logger.debug(`History created: ${history.historyId}`);
           
           await this.gmailService.setCredentials(mailboxAccount.id.toString());
           const historyInfo = await this.gmailService.getHistoryByHistoryId(history.historyId.toString());
-    
+          this.history.commitHistory(messageData);
+
           if (historyInfo.length === 0) {
             return;
           } else {
@@ -82,7 +91,9 @@ export class GCloudProvider{
                 const emailSentRec:EmailSentRecDto = {
                   messageId: history.message.id,
                   threadId: history.message.threadId,
-                  s3Location: null
+                  s3Location: null,
+                  body: history.message.body,
+                  isIncoming: false
                 };
                 await this.emailStorage.createSentRec(emailSentRec);
                 this.logger.debug(`Email sent to ${history.message.to}`);
@@ -91,10 +102,14 @@ export class GCloudProvider{
                 const emailSentRec:EmailSentRecDto = {
                   messageId: history.message.id,
                   threadId: history.message.threadId,
-                  s3Location: null
+                  s3Location: null,
+                  body: history.message.body,
+                  isIncoming: true
                 };
                 this.logger.debug(`Email received from ${history.message.from}`);
-                await this.emailStorage.createSentRec(emailSentRec);
+                const sentRec = await this.emailStorage.createSentRec(emailSentRec);
+                const thread = await this.emailStorage.getThread(emailSentRec.threadId);
+                this.eventEmitter.emit(Events.CANCEL_FOLLOWUP, thread.generatedMessage.id);
                 return;
               }
             });

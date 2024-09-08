@@ -1,24 +1,19 @@
 import { Entity, PrimaryGeneratedColumn, Column, ManyToOne, JoinColumn } from 'typeorm';
-import { Organization } from 'src/modules/organization/entities/organization.entity'; 
+import { Organizations } from 'src/modules/organization/entities/organization.entity'; 
 import { RecipientCompany } from 'src/modules/recipient-company/entities/recipientCompany.entity';
-import { Persona } from '../../persona/entities/personas.entity'; 
 import { Lead } from './leads.entity'; 
 import { Channel } from './channel.entity'; 
 import { BaseEntity } from 'src/entity-base/base.entity';
 
 @Entity('lead_communication')
 export class LeadCommunication extends BaseEntity {
-  @ManyToOne(() => Organization)
+  @ManyToOne(() => Organizations)
   @JoinColumn({ name: 'organization_id' })
-  organization: Organization;
+  organization: Organizations;
 
   @ManyToOne(() => RecipientCompany)
   @JoinColumn({ name: 'recipient_company_id' })
   recipientCompany: RecipientCompany;
- 
-  @ManyToOne(() => Persona)
-  @JoinColumn({ name: 'persona_id' })
-  persona: Persona;
 
   @ManyToOne(() => Lead)
   @JoinColumn({ name: 'lead_id' })

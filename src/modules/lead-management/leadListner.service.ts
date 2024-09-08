@@ -1,4 +1,4 @@
-import { BadRequestException, Inject, Injectable } from "@nestjs/common";
+import { BadRequestException, Inject, Injectable, Logger } from "@nestjs/common";
 import { FindOptionsWhere, Repository } from "typeorm";
 import { LeadContactHistory } from "./entities/leadContactHistory.entity";
 import { LeadEmploymentHistory } from "./entities/leadEmploymentHistory.entity";
@@ -7,9 +7,13 @@ import { OrganizationService } from "../organization/organization.service";
 import { BaseHistoryDto } from "./dto/baseHistory.dto";
 import { EventLeadHistoryDto } from "./dto/event-lead-employment-history.dto";
 import { OrganizationLeadDto } from "./dto/organization-lead.dto";
+import { response } from "express";
 
 @Injectable()
 export class LeadListenerService {
+
+  logger = new Logger(LeadListenerService.name)
+
   constructor(
     @Inject(OrganizationService)
     private readonly organizationRepository: OrganizationService
@@ -24,7 +28,7 @@ export class LeadListenerService {
       return data.queryRunner.updateOrCreate<LeadEmploymentHistory>(LeadEmploymentHistory,{lead:{id:data.lead.id}},leadEmploymentHistory)
     } catch (error) {
       data.queryRunner.rollbackTransaction()
-      throw new BadRequestException(error.message)
+      throw new BadRequestException("Error creating lead employment history",error.message)
     } 
   }
 
@@ -59,7 +63,8 @@ export class LeadListenerService {
       const organizationLead:OrganizationLeadDto = {
           lead:data.lead,
           organization:organization,
-          recipientCompany:data.recipientCompany
+          recipientCompany:data.recipientCompany,
+          talkingPoints:data.response.research
       }
       
       const where:FindOptionsWhere<OrganizationLead> = {
@@ -71,6 +76,7 @@ export class LeadListenerService {
       data.queryRunner.getOrCreate<OrganizationLead>(OrganizationLead,where,organizationLead)
     } catch (error) {
       data.queryRunner.rollbackTransaction()
+      this.logger.error(error.message)
       throw new BadRequestException(error.message)
     }
   }

@@ -1,7 +1,10 @@
-import { Controller, Get, Inject, Req } from "@nestjs/common";
+import { Controller, Get, Inject, Query, Req } from "@nestjs/common";
 import { LeadManagementService } from "./leadManagement.service";
 import { Request } from "express";
 import { PayloadDto } from "src/guards/dto/payload.dto";
+import { User } from "src/decorators/user.decorator";
+import { Organization } from "src/decorators/organization.decorator";
+import { Organizations } from "../organization/entities/organization.entity";
 
 @Controller("leads")
 export class LeadManagementController {
@@ -11,9 +14,7 @@ export class LeadManagementController {
     ) {}
 
     @Get()
-    async getLeads(@Req() req:Request) {
-        const user = req.user as PayloadDto;
-        const organization = user.organizationIds[0].id;
-        return this.leadManagementService.allowedLeadsForOrganization(organization);
+    async getLeads(@Organization() organization:Organizations,@Query("page") page:number,@Query("recordsOnPage") recordsOnPage:number) {
+        return this.leadManagementService.allowedLeadsForOrganization(organization.id,page,recordsOnPage);
     }
 }

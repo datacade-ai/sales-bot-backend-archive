@@ -6,7 +6,7 @@ import { CreateCampaignDto } from "./dto/create-campaign.dto";
 import { MainCampaignDto } from "./dto/main.dto";
 import { mainModule } from "process";
 import { ApiOperation, ApiTags } from "@nestjs/swagger";
-
+import { User } from "src/decorators/user.decorator";
 @ApiTags('campaigns')
 @Controller('campaigns')
 export class CampaignController {
@@ -16,14 +16,12 @@ export class CampaignController {
 
   @Post()
   @ApiOperation({summary:'Create Campaign'})
-  async createCampaign(@Req() req:Request,@Body() mainCampaignDto: MainCampaignDto) {
-    const user = req.user as PayloadDto;
+  async createCampaign(@User() user:PayloadDto,@Body() mainCampaignDto: MainCampaignDto) {
     return this.campaignService.initiateTransaction(user,mainCampaignDto);
   }
 
   @Get()
-  async getCampaigns(@Req() req: Request) {
-    const user = req.user as PayloadDto;
+  async getCampaigns(@User() user:PayloadDto) {
     const organization = user.organizationIds[0]
     return this.campaignService.getCampaignsForOrganization(organization.id)
   }

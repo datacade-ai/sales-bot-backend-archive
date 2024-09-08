@@ -166,17 +166,19 @@ export class GmailService implements IEmailServerAPI {
     }
   }
 
-  async getMessageDetails(messageId: string) {
+  async getMessageDetails(messageId: string): Promise<gmail_v1.Schema$Message> {
     const gmail = google.gmail({ version: 'v1', auth: this.oauth2Client });
     try {
-        const response = await gmail.users.messages.get({
-            userId: 'REDACTED',
-            id: messageId,
-        });
-        return response.data;
+      const response = await gmail.users.messages.get({
+        userId: 'REDACTED',
+        id: messageId,
+      });
+
+      return response.data;
+      
     } catch (error) {
-        console.error('Error fetching message details:', error);
-        throw error;
+      this.logger.error('Error fetching message details:', error);
+      throw error;
     }
   }
 
@@ -197,7 +199,12 @@ export class GmailService implements IEmailServerAPI {
                 const subject = headers.find(header => header.name === 'Subject')?.value;
                 const from = headers.find(header => header.name === 'From')?.value;
                 const to = headers.find(header => header.name === 'To')?.value;
-                const body = messageDetails.payload.parts?.find(part => part.mimeType === 'text/plain')?.body.data;
+                let  body = messageDetails.payload.parts?.find(part => part.mimeType === 'text/html')?.body.data;
+
+                if (!body) {
+                  this.logger.warn(`No HTML body found for message with id ${messageAdded.message.id}, trying to get plain text body`);
+                  body = messageDetails.payload.parts?.find(part => part.mimeType === 'text/plain')?.body.data;
+                }
 
                 messageAdded.message["subject"] = subject;
                 messageAdded.message["from"] = from;

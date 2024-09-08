@@ -1,4 +1,4 @@
-import { Injectable } from "@nestjs/common";
+import { forwardRef, Injectable } from "@nestjs/common";
 import { GmailService } from "./gmail/gmail.service";
 import { GraphProvider } from "./outlook/graph.provider";
 import { Hosts } from "./entities/mailHosts.enum";
@@ -24,13 +24,13 @@ export class EnrichmentService {
         @Inject(EmailStorage)
         private emailStorage: EmailStorage,
 
-        @Inject(MailService)
+        @Inject(forwardRef(() => MailService))
         private mailAccountService: MailService
     ){}
 
     async enrichThread(thread:EmailThreads){
         await this.selectServiceType(thread.threadId)
-        this.logger.debug('Mail Service set to: ', this.mailService)
+        this.logger.debug('Mail Service set to: ', this.mailService.name)
         await this.mailService.setCredentials(thread.mailboxAccount.id.toString())
         const threadEnriched = await this.mailService.getThreads(thread.threadId)
         return threadEnriched

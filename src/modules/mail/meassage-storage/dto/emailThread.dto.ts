@@ -7,7 +7,7 @@ export class EmailThreadDto {
 
     @Type(() => GenerateMessage)
     @ValidateNested()
-    generatedMessage?:GenerateMessage;
+    generatedMessage:GenerateMessage;
 
     @IsNotEmpty()
     @IsString()

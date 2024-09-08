@@ -4,7 +4,7 @@ import { EmailSentRecDto } from "./dto/emailSentRec.dto";
 import { UsersService } from "../../home/redacted";
 import { MailService } from "../mail.service";
 import { EmailThreads } from "./entities/emailThread.entity";
-import { LessThanOrEqual, Repository } from "typeorm";
+import { IsNull, LessThanOrEqual, MoreThanOrEqual, Not, Repository } from "typeorm";
 import { In } from "typeorm";
 import { InjectRepository } from "@nestjs/typeorm";
 import { EmailThreadCommunication } from "./entities/emailSentRec.entity";
@@ -19,30 +19,73 @@ export class ThreadManagerService {
     logger = new Logger(ThreadManagerService.name);
 
     constructor(
+        @Inject(UsersService)
         private userService:UsersService,
+        
+        @Inject(forwardRef(() => MailService))
         private mailService: MailService,
+
+        @Inject(EnrichmentService)
         private emailEnrichmentService: EnrichmentService,
 
         @InjectRepository(EmailThreads)
         private threadRepository: Repository<EmailThreads>,
+
+        @InjectRepository(EmailThreadCommunication)
+        private emailThreadCommunicationRepository: Repository<EmailThreadCommunication>,
     ) {}
 
     async getThreadForUser(user:PayloadDto) {
         const organization = user.organizationIds[0];
         const mailboxes = await this.mailService.getMailboxes(organization.id)
         const mailboxIds = mailboxes.map(mailbox => mailbox.id);
-        const threads = await this.threadRepository.find({where:{mailboxAccount:{id:In(mailboxIds)}}});
+
+        const threads = this.threadRepository
+            .createQueryBuilder('emailThreads')
+            .leftJoin('emailThreads.generatedMessage', 'generatedMessage')
+            .leftJoin('generatedMessage.lead', 'lead')
+            .where('emailThreads.mailboxAccount.id IN (:...mailboxIds)', {mailboxIds})
+            .select(
+                [
+                    "emailThreads.threadId",
+                    "emailThreads.createdAt",
+                    "generatedMessage.subject",
+                    "lead.firstName",
+                    "lead.lastName",
+                    "lead.email",
+                    "lead.photoURL"
+                ]
+            )
+            .getMany();
+
         return threads;
     }
 
     async getEmailsForThread(threadId: string) {
-        const thread = await this.threadRepository.findOne({
-            where:{
-                threadId
-            },
-            relations:['mailboxAccount']
-        });
-        return await this.emailEnrichmentService.enrichThread(thread);
+        const initialEmails = await this.threadRepository.findOne({
+            where:{threadId},
+            relations:['generatedMessage'],
+            select:['generatedMessage']
+        })
+
+        const emails = await this.emailThreadCommunicationRepository.find(
+            {
+                where:{
+                    threadId,
+                    body: Not(IsNull())
+                },
+                select:['isIncoming','body','createdAt','messageId']
+            }
+        );
+
+        const response = [{
+            isIncoming: false,
+            body: Buffer.from(initialEmails.generatedMessage.body).toString('base64'),
+            createdAt: initialEmails.createdAt,
+            messageId: initialEmails.generatedMessage.id
+        },...emails]
+        
+        return response;
     }
 
     async getEmailsForThreads(threadIds: string[]) {
@@ -119,5 +162,34 @@ export class ThreadManagerService {
             const mailboxId = mailboxes[0].mailboxId;
             return await this.mailService.findMailboxById(mailboxId);
         }
+    }
+
+    async getThreadByGeneratedMessageId(generatedMessageId: number) {
+        return this.threadRepository.find(
+            {
+                where:{
+                    generatedMessage : {id: generatedMessageId}
+                },
+                relations:[
+                    'generatedMessage',
+                    'generatedMessage.campaign',
+                    'generatedMessage.campaign.campaignSettings',
+                    'generatedMessage.followups',
+                    'mailboxAccount'
+                ]
+            }
+        );
+    }
+
+    async countThreadsByMailbox(mailboxId: number): Promise<number> {
+        const today = new Date();
+        today.setHours(0, 0, 0, 0);
+
+        return this.threadRepository.count({
+            where: {
+                mailboxAccount: { id: mailboxId },
+                createdAt: MoreThanOrEqual(today)
+            }
+        });
     }
 }

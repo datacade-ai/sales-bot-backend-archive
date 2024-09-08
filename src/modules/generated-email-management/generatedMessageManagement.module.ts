@@ -8,19 +8,24 @@ import { GenerateMessage } from './entities/generateMessage.entity';
 import { SchedulingService } from './scheduling.service';
 import { MeassageStorageModule } from '../mail/meassage-storage/meassage-storage.module';
 import { MailModule } from '../mail/mail.module';
+import { ScheduledMessages } from './entities/scheduledMessages.entity';
+import { FollowupService } from './followup.service';
+import { Followups } from './entities/followup.entity';
 
 @Module({
     imports: [
         TypeOrmModule.forFeature([
-            GenerateMessage
+            GenerateMessage,
+            ScheduledMessages,
+            Followups
         ]),
         LeadManagementModule,
-        CampaignV2Module,
+        forwardRef(()=>CampaignV2Module),
         MeassageStorageModule,
         forwardRef(()=>MailModule)
     ],
     controllers: [GeneratedMessageController],
-    providers: [GeneratedMessageService,SchedulingService],
-    exports: [GeneratedMessageService]
+    providers: [GeneratedMessageService,SchedulingService,FollowupService],
+    exports: [GeneratedMessageService,FollowupService]
 })
 export class GeneratedEmailManagementModule {}

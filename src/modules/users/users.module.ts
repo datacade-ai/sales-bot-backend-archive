@@ -3,7 +3,7 @@ import { UsersService } from './users.service';
 import { UsersController } from './users.controller';
 import { User } from './entities/user.entity';
 import { TypeOrmModule } from '@nestjs/typeorm';
-import { Organization } from 'src/modules/organization/entities/organization.entity';
+import { Organizations } from 'src/modules/organization/entities/organization.entity';
 import { PasswordHashingService } from './password-hashing.service';
 import { AuthModule } from 'src/modules/auth/auth.module';
 import { AuthGuard } from 'src/guards/auth.guard';
@@ -11,7 +11,7 @@ import { RolesModule } from 'src/modules/roles/roles.module';
 import { AttributesModule } from 'src/modules/attributes/attributes.module';
 @Module({
   imports: [
-    TypeOrmModule.forFeature([User, Organization]),
+    TypeOrmModule.forFeature([User, Organizations]),
     forwardRef(() => AuthModule),
     forwardRef(() => RolesModule),
     AttributesModule,

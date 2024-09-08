@@ -1,9 +1,15 @@
-import { Body, Controller, Get, Inject, Post, Req } from "@nestjs/common";
+import { Body, Controller, Get, Inject, Post, Query, Req } from "@nestjs/common";
 import { GeneratedMessageService } from "./generatedMessage.service";
 import { Request } from "express";
 import { PayloadDto } from "src/guards/dto/payload.dto";
 import { ScheduleMessageDto } from "./dto/request-schedule-message.dto";
 import { SchedulingService } from "./scheduling.service";
+import { RequestUpdateMessageDto } from "./dto/request-update-message.dto";
+import { FollowupService } from "./followup.service";
+import { RequestCreateFollowupDto } from "./dto/create-followup.dto";
+import { User } from "src/decorators/user.decorator";
+import { Organization } from "src/decorators/organization.decorator";
+import { Organizations } from "../organization/entities/organization.entity";
 
 @Controller('messages')
 export class GeneratedMessageController {
@@ -12,18 +18,29 @@ export class GeneratedMessageController {
         private readonly generatedMessageService: GeneratedMessageService,
 
         @Inject(SchedulingService)
-        private readonly schedulingService: SchedulingService
+        private readonly schedulingService: SchedulingService,
+
+        @Inject(FollowupService)
+        private readonly followupService: FollowupService
     ) {}
 
     @Get('pending')
-    getPendingGeneratedMessages(@Req() req:Request){
-        const user = req.user as PayloadDto;
-        return this.generatedMessageService.getPendingGeneratedMessages(user);
+    getPendingGeneratedMessages(@User() user:PayloadDto,@Query('page') page:number,@Query('recordsOnPage') recordsOnPage:number){
+        return this.generatedMessageService.getPendingGeneratedMessages(user,page,recordsOnPage);
     }
 
     @Post('schedule')
-    createSchedule(@Body() body:ScheduleMessageDto){
+    createSchedule(@Body() body:RequestUpdateMessageDto){
         return this.schedulingService.createSchedule(body);
     }
 
+    @Get('scheduled')
+    getScheduledMessages(@User() user:PayloadDto,@Organization() organization:Organizations){
+        return this.schedulingService.getScheduledMessages(organization.id);
+    }
+
+    @Post('update')
+    updateMessage(@Body() body:RequestUpdateMessageDto){
+        return this.generatedMessageService.updateGeneratedMessage(body);
+    }
 }

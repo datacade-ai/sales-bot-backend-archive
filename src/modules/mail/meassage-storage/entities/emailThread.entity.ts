@@ -19,4 +19,7 @@ export class EmailThreads extends BaseEntity{
 
     @Column({name: 'sent_to', nullable: true})
     sentTo: string;
+
+    @Column({ name: "last_interacted_at", nullable: true})
+    lastInteractedAt: Date;
 }

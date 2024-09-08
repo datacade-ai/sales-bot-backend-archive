@@ -1,5 +1,5 @@
 import { Entity, Column, ManyToOne, JoinColumn } from 'typeorm';
-import { Organization } from '../../organization/entities/organization.entity'; 
+import { Organizations } from '../../organization/entities/organization.entity'; 
 import { Lead } from './leads.entity'; 
 import { BaseEntity } from 'src/entity-base/base.entity';
 import { RecipientCompany } from 'src/modules/recipient-company/entities/recipientCompany.entity';
@@ -7,9 +7,9 @@ import { RecipientCompany } from 'src/modules/recipient-company/entities/recipie
 @Entity('organization_leads')
 export class OrganizationLead extends BaseEntity {
 
-  @ManyToOne(() => Organization)
+  @ManyToOne(() => Organizations)
   @JoinColumn({ name: 'organization_id', foreignKeyConstraintName: 'organization-OrganizationLead' })
-  organization: Organization;
+  organization: Organizations;
 
   @ManyToOne(() => Lead)
   @JoinColumn({ name: 'lead_id', foreignKeyConstraintName: 'lead-OrganizationLead' })
@@ -18,4 +18,7 @@ export class OrganizationLead extends BaseEntity {
   @ManyToOne(()=>RecipientCompany)
   @JoinColumn({name:'recipient_company_id',foreignKeyConstraintName:'recipientCompany-OrganizationLead'})
   recipientCompany:RecipientCompany;
+
+  @Column({ name: 'talking_points', type: 'jsonb', nullable: true })
+  talkingPoints: Record<string, any>;
 }
