@@ -131,7 +131,7 @@ export class LeadTransaction {
 
         const generateMessageDto:GenerateMessageDto = {
             lead: lead,
-            body: rawGeneratedMessage.email_body,
+            body: fb,
             subject: rawGeneratedMessage.subject_line,
             campaign:campaign
         }
