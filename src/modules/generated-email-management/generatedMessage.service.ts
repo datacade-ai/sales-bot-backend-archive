@@ -63,7 +63,7 @@ export class GeneratedMessageService {
             ])
             .addSelect("generateMessage.id","generatedMessageId")
             .addSelect("lead.id","leadId")
-             // Modify this line
+            .orderBy("generateMessage.createdAt","DESC")
         
         const pending = await query
             .limit(recordsOnPage)
