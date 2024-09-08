@@ -59,6 +59,10 @@ export class EmailStorage{
     }
 
     async updateLastInteractedAt(threadId: string, lastInteractedAt: Date): Promise<void> {
-        await this.emailThreadRepository.update(threadId, { lastInteractedAt });
+        await this.emailThreadRepository.update({
+            threadId: threadId
+        }, {
+            lastInteractedAt: lastInteractedAt
+        });
     }
 }
