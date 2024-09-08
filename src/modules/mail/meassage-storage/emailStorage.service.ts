@@ -45,9 +45,10 @@ export class EmailStorage{
             this.logger.debug('message not saved to db thread does not exist or message already exists');
             return null;
         } else {
-            return await this.emailSentRecRepository.save(sentRec);
+            const newMessage = await this.emailSentRecRepository.save(sentRec);
+            this.updateLastInteractedAt(sentRecDto.threadId, newMessage.createdAt);
+            return newMessage;
         }
-    
     }
 
     async getThread(threadId: string): Promise<EmailThreads>{
@@ -55,5 +56,9 @@ export class EmailStorage{
             where: {threadId},
             relations:['mailboxAccount','generatedMessage']
         });
+    }
+
+    async updateLastInteractedAt(threadId: string, lastInteractedAt: Date): Promise<void> {
+        await this.emailThreadRepository.update(threadId, { lastInteractedAt });
     }
 }

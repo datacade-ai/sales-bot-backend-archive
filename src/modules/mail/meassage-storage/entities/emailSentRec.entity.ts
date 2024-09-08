@@ -11,7 +11,7 @@ export class EmailThreadCommunication extends BaseEntity {
     @ManyToOne(() => EmailThreads, {eager: true})
     thread: EmailThreads;
 
-    @Column({name: 'thread_id'})
+    @Column({name: 'thread_id',nullable:true})
     threadId: string;
 
     @Column({name: 'is_incoming',default: false})
