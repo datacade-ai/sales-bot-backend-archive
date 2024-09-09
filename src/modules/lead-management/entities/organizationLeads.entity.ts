@@ -1,10 +1,12 @@
-import { Entity, Column, ManyToOne, JoinColumn } from 'typeorm';
+import { Entity, Column, ManyToOne, JoinColumn, Unique } from 'typeorm';
 import { Organizations } from '../../organization/entities/organization.entity'; 
 import { Lead } from './leads.entity'; 
 import { BaseEntity } from 'src/entity-base/base.entity';
 import { RecipientCompany } from 'src/modules/recipient-company/entities/recipientCompany.entity';
+import { Campaign } from 'src/modules/campaign-v2/entities/campaigns.entity';
 
 @Entity('organization_leads')
+@Unique(['organization', 'lead', 'recipientCompany'])
 export class OrganizationLead extends BaseEntity {
 
   @ManyToOne(() => Organizations)
@@ -12,16 +14,29 @@ export class OrganizationLead extends BaseEntity {
   organization: Organizations;
 
   @Column({name:'organization_id',nullable:true})
-  organizationId:string;
+  organizationId:number;
 
   @ManyToOne(() => Lead)
   @JoinColumn({ name: 'lead_id', foreignKeyConstraintName: 'lead-OrganizationLead' })
   lead: Lead;
 
+  @Column({ name: 'lead_id', nullable: true })
+  leadId: number;
+
   @ManyToOne(()=>RecipientCompany)
   @JoinColumn({name:'recipient_company_id',foreignKeyConstraintName:'recipientCompany-OrganizationLead'})
   recipientCompany:RecipientCompany;
 
+  @Column({ name: 'recipient_company_id', nullable: true })
+  recipientCompanyId: number;
+
   @Column({ name: 'talking_points', type: 'jsonb', nullable: true })
   talkingPoints: Record<string, any>;
+
+  @ManyToOne(()=>Campaign)
+  @JoinColumn({name:'campaign_id',foreignKeyConstraintName:'campaign-OrganizationLead'})
+  campaign:Campaign;
+
+  @Column({name:'campaign_id',nullable:true})
+  campaignId:number;
 }

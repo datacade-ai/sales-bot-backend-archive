@@ -115,7 +115,7 @@ export class ThreadManagerService {
     async getNextMailbox(organizationId: number):Promise<MailboxAccount> {
         console.log('Finding next mailbox for organization: '+organizationId);
         const currentTime = new Date();
-        const minutes = Math.floor(Math.random() * 8);
+        const minutes = 5
         const compareDate = format(new Date(currentTime.getTime() - minutes * 60000),'yyyy-MM-dd HH:mm:ss.SSSSSS')
         
         console.log('Comparing date: ',compareDate)

@@ -16,7 +16,6 @@ export class CampaignAIController {
   @SkipPermission()
   @Post()
   async EnrichedCampaigns(@Body() body: MainResponseDto) {
-    console.log(body);
     return this.AiService.StartTransaction(body);
   }
 }

@@ -113,6 +113,9 @@ export class GmailService implements IEmailServerAPI {
     const labels = res.data.labels || [];
     let label = labels.find((l) => l.name === labelName);
 
+    this.logger.debug('all Labels: ', labels);
+    this.logger.debug(`finding label that matches ${labelName}, found ${label}`);
+
     if (!label) {
       const labelResponse = await gmail.users.labels.create({
         userId: 'REDACTED',

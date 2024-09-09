@@ -94,7 +94,13 @@ export class MailController {
 
     emailDto.to = "redacted@example.invalid";
 
-    return await this.emailService.sendEmail(mailbox.id,emailDto);
+    try {
+      await this.emailService.sendEmail(mailbox.id,emailDto);
+      return {message: "Email sent successfully"}
+    } catch (error) {
+      this.logger.error(error);
+      throw new BadRequestException('Failed to send email');
+    }
   }
 
   @Get('get-mailboxes')

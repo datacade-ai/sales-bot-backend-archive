@@ -77,7 +77,7 @@ export class CustomQueryRunner {
             this.logger.debug(`Entity ${entity} already exists based on criteria ${where} retrerving it`);
             return existingEntity;
         } else {
-            this.logger.debug(`Entity ${entity} does not exist based on criteria ${where} creating it`);
+            this.logger.debug(`Entity ${entity} does not exist based on criteria ${JSON.stringify(where)} creating it`);
 
             return this.create(entity,dto);
         }
