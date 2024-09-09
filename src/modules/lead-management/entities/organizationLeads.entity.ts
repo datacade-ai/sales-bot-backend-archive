@@ -11,6 +11,9 @@ export class OrganizationLead extends BaseEntity {
   @JoinColumn({ name: 'organization_id', foreignKeyConstraintName: 'organization-OrganizationLead' })
   organization: Organizations;
 
+  @Column({name:'organization_id',nullable:true})
+  organizationId:string;
+
   @ManyToOne(() => Lead)
   @JoinColumn({ name: 'lead_id', foreignKeyConstraintName: 'lead-OrganizationLead' })
   lead: Lead;

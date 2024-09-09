@@ -96,21 +96,22 @@ export class FollowupService {
         for (const followup of followups) {
             let dateOffset:number;
             const chosenFollowup = followup.generatedMessage.campaign.campaignSettings.followups.filter(f => f.order === followup.followupNumber)
-            console.log(followup)
             dateOffset = chosenFollowup[0].daysAfter;
             
             followup.status = FollowupStatus.SCHEDULED;
             followup.followupDate = new Date(thread.createdAt.getTime() + dateOffset * 24 * 60 * 60 * 1000);
             followup.mailboxId = thread.mailboxAccount.id;
-            this.followupRepository.save(followup);
+            const updatedFollowup = await this.followupRepository.save(followup);
+            this.logger.debug(`Followup ${updatedFollowup.status} ${updatedFollowup.id}`);
         }
     }
 
     @OnEvent(Events.CANCEL_FOLLOWUP)
     async cancelFollowups(generatedMessageId:number){
+        this.logger.debug(`Cancelling followups for generated message id: ${generatedMessageId}`);
         await this.followupRepository.update({generatedMessageId},{status:FollowupStatus.CANCELLED});
     }
-                 
+
     filterFollowups(followup:Followups){
         const timezone = this.schedulingService.getTimezone(
             followup.generatedMessage.lead.country,
