@@ -95,7 +95,8 @@ export class GCloudProvider{
                   body: history.message.body,
                   isIncoming: false
                 };
-                await this.emailStorage.createSentRec(emailSentRec);
+                const sentRec = await this.emailStorage.createSentRec(emailSentRec);
+                this.logger.debug(sentRec);
                 this.logger.debug(`Email sent to ${history.message.to}`);
                 return;
               } else if (history.message.labelIds.includes('INBOX')) {
@@ -108,6 +109,7 @@ export class GCloudProvider{
                 };
                 this.logger.debug(`Email received from ${history.message.from}`);
                 const sentRec = await this.emailStorage.createSentRec(emailSentRec);
+                this.logger.debug(sentRec);
                 const thread = await this.emailStorage.getThread(emailSentRec.threadId);
                 this.eventEmitter.emit(Events.CANCEL_FOLLOWUP, thread.generatedMessage.id);
                 return;
