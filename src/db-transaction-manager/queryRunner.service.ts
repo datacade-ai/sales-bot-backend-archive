@@ -74,10 +74,11 @@ export class CustomQueryRunner {
         });
 
         if(existingEntity){
-            this.logger.debug(`Entity ${entity} already exists retrerving it`);
+            this.logger.debug(`Entity ${entity} already exists based on criteria ${where} retrerving it`);
             return existingEntity;
         } else {
-            this.logger.debug(`Entity ${entity} does not exist creating it`);
+            this.logger.debug(`Entity ${entity} does not exist based on criteria ${JSON.stringify(where)} creating it`);
+
             return this.create(entity,dto);
         }
     }

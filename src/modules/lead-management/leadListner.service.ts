@@ -64,13 +64,14 @@ export class LeadListenerService {
           lead:data.lead,
           organization:organization,
           recipientCompany:data.recipientCompany,
-          talkingPoints:data.response.research
+          talkingPoints:data.response.research,
+          campaignId:data.response.campaign_id
       }
       
       const where:FindOptionsWhere<OrganizationLead> = {
-          lead:data.lead,
-          organization,
-          recipientCompany:data.recipientCompany
+          leadId:data.lead.id,
+          organizationId:organization.id,
+          recipientCompanyId:data.recipientCompany.id
       }
 
       data.queryRunner.getOrCreate<OrganizationLead>(OrganizationLead,where,organizationLead)
