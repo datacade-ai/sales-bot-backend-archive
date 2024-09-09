@@ -59,7 +59,7 @@ export class AiCommunicationService {
         let data = {
             campaign_id: campaignId,
             org_id: organizationId,
-            num_emails: 1
+            num_emails: 10
           } 
 
         const url = this.url.href + 'emails';

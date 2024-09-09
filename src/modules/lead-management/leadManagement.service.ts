@@ -15,57 +15,44 @@ export class LeadManagementService {
     ) {}
 
     async allowedLeadsForOrganization(organizationId: number,page:number = 0,recordsOnPage:number=10) {
-
-        const leads = await this.organizationLeadRepository.find(
-            {
-                where:{
-                organization: {id:organizationId}
-            },
-            relations:["lead"],
-            select:["lead"]
-        })
-
-        const leadsList = Array.from(new Set(leads.map(l => l.lead.id)))
-
         page = page || 1;
         recordsOnPage = recordsOnPage || 10;
 
-        const query = await this.leadsRepository
-            .createQueryBuilder("leads")
+        const query = this.organizationLeadRepository
+            .createQueryBuilder('organizationLead')
+            .innerJoin('organizationLead.organization', 'organization')
+            .innerJoin('organizationLead.lead', 'leads')
             .leftJoin("leads.recipientCompany", "recipientCompany")
             .leftJoin("leads.leadEducationHistory", "leadEducationHistory")
             .leftJoin("leads.leadEmploymentHistory", "leadEmploymentHistory")
-            .leftJoin("leads.generateMessages", "generateMessage")
-            .where("generateMessage.isCurrent = :current",{current:true})
-            .andWhere("leads.id IN (:...leadsList)", { leadsList })
-            .select([
-                "leads.id",
-                "leads.firstName",
-                "leads.lastName",
-                "leads.linkedinURL",
-                "leads.title",
-                "leads.photoURL",
-                "leads.twitterURL",
-                "leads.githubURL",
-                "leads.facebookURL",
-                "leads.headline",
-                "leads.email",
-                "leads.state",
-                "leads.city",
-                "leads.country",
-                "leads.phoneNumbers",
-                "recipientCompany.companyName",
-                "recipientCompany.website",
-                "recipientCompany.linkedinURL",
-                "recipientCompany.facebookURL",
-                "recipientCompany.twitterURL",
-                "recipientCompany.phoneNumbers",
-                "recipientCompany.logoURL",
-                "recipientCompany.primaryDomain",
-                "leadEmploymentHistory.history",
-                "leadEducationHistory.history",
-                "generateMessage.campaign"
-            ])
+            .where('organization.id = :organizationId', { organizationId })
+            .select("leads.id", "id")
+            .addSelect("leads.firstName", "firstName")
+            .addSelect("leads.lastName", "lastName")
+            .addSelect("leads.linkedinURL", "linkedinURL")
+            .addSelect("leads.title", "title")
+            .addSelect("leads.photoURL", "photoURL")
+            .addSelect("leads.twitterURL", "twitterURL")
+            .addSelect("leads.githubURL", "githubURL")
+            .addSelect("leads.facebookURL", "facebookURL")
+            .addSelect("leads.headline", "headline")
+            .addSelect("leads.email", "email")
+            .addSelect("leads.state", "state")
+            .addSelect("leads.city", "city")
+            .addSelect("leads.country", "country")
+            .addSelect("leads.phoneNumbers", "phoneNumbers")
+            .addSelect("recipientCompany.companyName", "companyName")
+            .addSelect("recipientCompany.website", "website")
+            .addSelect("recipientCompany.linkedinURL", "recipientCompanyLinkedinURL")
+            .addSelect("recipientCompany.facebookURL", "recipientCompanyFacebookURL")
+            .addSelect("recipientCompany.twitterURL", "recipientCompanyTwitterURL")
+            .addSelect("recipientCompany.phoneNumbers", "recipientCompanyPhoneNumbers")
+            .addSelect("recipientCompany.logoURL", "logoURL")
+            .addSelect("recipientCompany.primaryDomain", "primaryDomain")
+            .addSelect("leadEmploymentHistory.history", "employmentHistory")
+            .addSelect("leadEducationHistory.history", "educationHistory")
+            .addSelect("organizationLead.talkingPoints", "talkingPoints")
+            .addSelect("organizationLead.campaignId", "campaignId")
 
             const selectedLeads = await query
             .limit(recordsOnPage)
@@ -73,7 +60,6 @@ export class LeadManagementService {
             .getRawMany()
 
             const count = await query.getCount()
-
 
             for (const lead of selectedLeads) {
                 const talkingPoints = await this.getTalkingPointsForLead(organizationId,lead.id)

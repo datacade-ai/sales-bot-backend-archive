@@ -1,4 +1,4 @@
-import { BadRequestException, Body, Controller, Get,Post, Query, Req, Res, UseGuards } from '@nestjs/common';
+import { BadRequestException, Body, Controller, Get,Logger,Post, Query, Req, Res, UseGuards } from '@nestjs/common';
 import { GoogleAuthGuard } from './guards/googleAuth.guard';
 import { Request } from 'express';
 import { EmailService } from './email.service';
@@ -19,6 +19,9 @@ import { RequestUpdateMessageDto } from '../generated-email-management/dto/reque
 import { GenerateMessage } from '../generated-email-management/entities/generateMessage.entity';
 @Controller('mail')
 export class MailController {
+
+  logger = new Logger(MailController.name);
+
   constructor(
     private readonly emailService: EmailService,
     private readonly mailService: MailService,
@@ -77,6 +80,7 @@ export class MailController {
 
     if (requestEmailDto.isEdited){
         generatedMessage = await this.generatedMessageService.updateGeneratedMessage(requestEmailDto);
+        this.logger.debug(`GeneratedMessage updated new id: ${generatedMessage.id}, old id: ${requestEmailDto.generatedMessageId}`);
     } else {
         generatedMessage = await this.generatedMessageService.getGeneratedMessageById(requestEmailDto.generatedMessageId);
     }
@@ -90,7 +94,13 @@ export class MailController {
 
     emailDto.to = "redacted@example.invalid";
 
-    return await this.emailService.sendEmail(mailbox.id,emailDto);
+    try {
+      await this.emailService.sendEmail(mailbox.id,emailDto);
+      return {message: "Email sent successfully"}
+    } catch (error) {
+      this.logger.error(error);
+      throw new BadRequestException('Failed to send email');
+    }
   }
 
   @Get('get-mailboxes')

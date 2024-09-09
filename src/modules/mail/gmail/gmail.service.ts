@@ -113,6 +113,9 @@ export class GmailService implements IEmailServerAPI {
     const labels = res.data.labels || [];
     let label = labels.find((l) => l.name === labelName);
 
+    this.logger.debug('all Labels: ', labels);
+    this.logger.debug(`finding label that matches ${labelName}, found ${label}`);
+
     if (!label) {
       const labelResponse = await gmail.users.labels.create({
         userId: 'REDACTED',
@@ -129,9 +132,8 @@ export class GmailService implements IEmailServerAPI {
   async watchLabel() {
     const gmail = google.gmail({ version: 'v1', auth: this.oauth2Client });
     const label = await this.getOrCreateLabel();
-    gmail.users.stop({
-      userId: 'REDACTED'
-    })
+    this.logger.debug('Watching label: ', label.name);
+    this.logger.debug(`for user: ${this.mailboxAccount.email}`);
     gmail.users.watch(
       {
         userId: 'REDACTED',
@@ -143,7 +145,7 @@ export class GmailService implements IEmailServerAPI {
       },
       (err, res) => {
         if (err) {
-          console.error(err);
+          this.logger.error(err);
           return;
         }
         this.logger.debug('Watch response for user');

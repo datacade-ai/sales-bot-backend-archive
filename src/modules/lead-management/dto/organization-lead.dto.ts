@@ -8,4 +8,5 @@ export class OrganizationLeadDto {
     lead: Lead;
     recipientCompany: RecipientCompany;
     talkingPoints: Record<string, any>;
+    campaignId:number;
 }

@@ -66,8 +66,7 @@ export class ThreadManagerService {
     async getEmailsForThread(threadId: string) {
         const initialEmails = await this.threadRepository.findOne({
             where:{threadId},
-            relations:['generatedMessage'],
-            select:['generatedMessage']
+            relations:['generatedMessage','mailboxAccount','generatedMessage.lead']
         })
 
         const emails = await this.emailThreadCommunicationRepository.find(
@@ -84,7 +83,9 @@ export class ThreadManagerService {
             isIncoming: false,
             body: Buffer.from(initialEmails.generatedMessage.body).toString('base64'),
             createdAt: initialEmails.createdAt,
-            messageId: initialEmails.generatedMessage.id
+            messageId: initialEmails.generatedMessage.id,
+            sendFrom: initialEmails.mailboxAccount.email,
+            sentTo: initialEmails.generatedMessage.lead.email
         },...emails]
         
         return response;
@@ -115,7 +116,7 @@ export class ThreadManagerService {
     async getNextMailbox(organizationId: number):Promise<MailboxAccount> {
         console.log('Finding next mailbox for organization: '+organizationId);
         const currentTime = new Date();
-        const minutes = Math.floor(Math.random() * 8);
+        const minutes = 5
         const compareDate = format(new Date(currentTime.getTime() - minutes * 60000),'yyyy-MM-dd HH:mm:ss.SSSSSS')
         
         console.log('Comparing date: ',compareDate)
