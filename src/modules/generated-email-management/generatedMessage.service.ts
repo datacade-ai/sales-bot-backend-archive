@@ -1,4 +1,4 @@
-import { Injectable,Inject, forwardRef } from "@nestjs/common";
+import { Injectable,Inject, forwardRef, NotFoundException, Logger } from "@nestjs/common";
 import { GenerateMessage } from "./entities/generateMessage.entity";
 import { In, Repository } from "typeorm";
 import { InjectRepository } from "@nestjs/typeorm";
@@ -11,9 +11,13 @@ import { GetScheduledMessagesDto } from "./dto/get-scheduled-messages.dto";
 import { RequestUpdateMessageDto } from "./dto/request-update-message.dto";
 import { FollowupService } from "./followup.service";
 import { Followups } from "./entities/followup.entity";
+import { UserOrganizations } from "../roles/entities/userOrganization.entity";
 
 @Injectable()
 export class GeneratedMessageService {
+    
+    logger = new Logger(GeneratedMessageService.name)
+    
     constructor(
         @InjectRepository(GenerateMessage)
         private readonly generatedMessageRepository: Repository<GenerateMessage>,
@@ -29,13 +33,20 @@ export class GeneratedMessageService {
     ) {}
 
     async getPendingGeneratedMessages(user:PayloadDto,page:number,recordsOnPage:number){
-        const organization:Organizations = user.organizationIds[0]
-        const campaigns = await this.campaignsService.getCampaignsForOrganization(organization.id);
-        
+        const userOrganization:UserOrganizations = user.userOrganizationId[0]
+        const campaigns = await this.campaignsService.getCampaignsForOrganization(userOrganization.id);
+
+        if (!campaigns || campaigns.length === 0) {
+            throw new NotFoundException("No campaigns found for the organization");
+        } else if (!userOrganization) {
+            throw new NotFoundException("No campaigns found for the organization");
+        }
+
         recordsOnPage = recordsOnPage || 10;
         page = page || 1; // Change this to start from 1 instead of 0
 
-        const campaignIds = campaigns.map(camp => camp.id);
+        let campaignIds = campaigns.map(camp => camp.id);
+        this.logger.debug('searching campaigns',campaignIds)
         const query = this.generatedMessageRepository
             .createQueryBuilder("generateMessage")
             .leftJoin("generateMessage.campaign","campaign")
@@ -79,7 +90,8 @@ export class GeneratedMessageService {
                 },
                 select:["id","body","subject","followupNumber"]
             });
-            const organizationLead = await this.leadManagementService.getTalkingPointsForLead(organization.id,p.leadId);
+            
+            const organizationLead = await this.leadManagementService.getTalkingPointsForLead(user.organizationIds[0].id,p.leadId);
 
             p.talkingPoints = organizationLead.talkingPoints
             p.followups = followups;
