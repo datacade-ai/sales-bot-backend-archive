@@ -11,6 +11,7 @@ import { GetScheduledMessagesDto } from "./dto/get-scheduled-messages.dto";
 import { RequestUpdateMessageDto } from "./dto/request-update-message.dto";
 import { FollowupService } from "./followup.service";
 import { Followups } from "./entities/followup.entity";
+import { UserOrganizations } from "../roles/entities/userOrganization.entity";
 
 @Injectable()
 export class GeneratedMessageService {
@@ -32,12 +33,12 @@ export class GeneratedMessageService {
     ) {}
 
     async getPendingGeneratedMessages(user:PayloadDto,page:number,recordsOnPage:number){
-        const organization:Organizations = user.organizationIds[0]
-        const campaigns = await this.campaignsService.getCampaignsForOrganization(organization.id);
-        
+        const userOrganization:UserOrganizations = user.userOrganizationId[0]
+        const campaigns = await this.campaignsService.getCampaignsForOrganization(userOrganization.id);
+
         if (!campaigns || campaigns.length === 0) {
             throw new NotFoundException("No campaigns found for the organization");
-        } else if (!organization) {
+        } else if (!userOrganization) {
             throw new NotFoundException("No campaigns found for the organization");
         }
 
@@ -80,7 +81,7 @@ export class GeneratedMessageService {
             .offset((page - 1) * recordsOnPage)
             .getRawMany();
         const count = await query.getCount();
-        this.logger.debug(query.getSql())
+            
         for(const p of pending) {
             const followups = await this.followupRepository.find({
                 where:{
@@ -89,7 +90,8 @@ export class GeneratedMessageService {
                 },
                 select:["id","body","subject","followupNumber"]
             });
-            const organizationLead = await this.leadManagementService.getTalkingPointsForLead(organization.id,p.leadId);
+            
+            const organizationLead = await this.leadManagementService.getTalkingPointsForLead(user.organizationIds[0].id,p.leadId);
 
             p.talkingPoints = organizationLead.talkingPoints
             p.followups = followups;
