@@ -1,4 +1,4 @@
-import { Injectable,Inject, forwardRef, NotFoundException } from "@nestjs/common";
+import { Injectable,Inject, forwardRef, NotFoundException, Logger } from "@nestjs/common";
 import { GenerateMessage } from "./entities/generateMessage.entity";
 import { In, Repository } from "typeorm";
 import { InjectRepository } from "@nestjs/typeorm";
@@ -14,6 +14,9 @@ import { Followups } from "./entities/followup.entity";
 
 @Injectable()
 export class GeneratedMessageService {
+    
+    logger = new Logger(GeneratedMessageService.name)
+    
     constructor(
         @InjectRepository(GenerateMessage)
         private readonly generatedMessageRepository: Repository<GenerateMessage>,
@@ -32,14 +35,17 @@ export class GeneratedMessageService {
         const organization:Organizations = user.organizationIds[0]
         const campaigns = await this.campaignsService.getCampaignsForOrganization(organization.id);
         
-        if (!campaigns) {
+        if (!campaigns || campaigns.length === 0) {
+            throw new NotFoundException("No campaigns found for the organization");
+        } else if (!organization) {
             throw new NotFoundException("No campaigns found for the organization");
         }
 
         recordsOnPage = recordsOnPage || 10;
         page = page || 1; // Change this to start from 1 instead of 0
 
-        const campaignIds = campaigns.map(camp => camp.id);
+        let campaignIds = campaigns.map(camp => camp.id);
+        this.logger.debug('searching campaigns',campaignIds)
         const query = this.generatedMessageRepository
             .createQueryBuilder("generateMessage")
             .leftJoin("generateMessage.campaign","campaign")
@@ -74,7 +80,7 @@ export class GeneratedMessageService {
             .offset((page - 1) * recordsOnPage)
             .getRawMany();
         const count = await query.getCount();
-            
+        this.logger.debug(query.getSql())
         for(const p of pending) {
             const followups = await this.followupRepository.find({
                 where:{
