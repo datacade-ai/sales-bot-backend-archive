@@ -1,4 +1,4 @@
-import { Injectable,Inject, forwardRef } from "@nestjs/common";
+import { Injectable,Inject, forwardRef, NotFoundException } from "@nestjs/common";
 import { GenerateMessage } from "./entities/generateMessage.entity";
 import { In, Repository } from "typeorm";
 import { InjectRepository } from "@nestjs/typeorm";
@@ -32,6 +32,10 @@ export class GeneratedMessageService {
         const organization:Organizations = user.organizationIds[0]
         const campaigns = await this.campaignsService.getCampaignsForOrganization(organization.id);
         
+        if (!campaigns) {
+            throw new NotFoundException("No campaigns found for the organization");
+        }
+
         recordsOnPage = recordsOnPage || 10;
         page = page || 1; // Change this to start from 1 instead of 0
 
