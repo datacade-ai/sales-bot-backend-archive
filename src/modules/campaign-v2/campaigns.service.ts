@@ -32,9 +32,6 @@ export class CampaignsService {
       dto.campaignDetails.createdBy = user.id;
       dto.campaignSettings.createdBy = user.id;
       
-      dto.campaignSettings._allowSendingFrom = "13:00:00"
-      dto.campaignSettings._allowSendingTo = "17:00:00"
-
       campaign = await queryRunner.create<Campaign>(Campaign,dto.campaign)
 
       dto.campaignDetails.campaign = campaign
@@ -59,10 +56,6 @@ export class CampaignsService {
         p.jobTitles = p.function
         return p
       })
-      dto.searchParameters.numEmployeesRange = {
-        minimum: dto.searchParameters.numEmployeesRange.minimum,
-        maximum: dto.searchParameters.numEmployeesRange.minimum + 100
-      }
 
       const persona = dto.campaignDetails.personas
       delete dto.campaignDetails.personas
@@ -144,9 +137,12 @@ export class CampaignsService {
       return createdCampaign;
   }
 
-  async getCampaignsForOrganization(organizationId:number){
+  async getCampaignsForOrganization(userOrganizationId:number){
     const campaigns = await this.campaignRepository.find({
-      where: {userOrganization:{organization:{id:organizationId}}},
+      where: {
+        userOrganization:{id:userOrganizationId},
+        isDeleted: false
+      },
       relations: ['campaignDetails','campaignSettings','searchParameters']
     });
     return campaigns;
