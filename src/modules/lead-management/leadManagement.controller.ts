@@ -1,10 +1,11 @@
-import { Controller, Get, Inject, Query, Req } from "@nestjs/common";
+import { Body, Controller, Get, Inject, Post, Query, Req } from "@nestjs/common";
 import { LeadManagementService } from "./leadManagement.service";
 import { Request } from "express";
 import { PayloadDto } from "src/guards/dto/payload.dto";
 import { User } from "src/decorators/user.decorator";
 import { Organization } from "src/decorators/organization.decorator";
 import { Organizations } from "../organization/entities/organization.entity";
+import { RequestLeadDiscardDto, RequestLeadUnDiscardDto } from "./dto/leadDiscard.dto";
 
 @Controller("leads")
 export class LeadManagementController {
@@ -17,4 +18,15 @@ export class LeadManagementController {
     async getLeads(@Organization() organization:Organizations,@Query("page") page:number,@Query("recordsOnPage") recordsOnPage:number) {
         return this.leadManagementService.allowedLeadsForOrganization(organization.id,page,recordsOnPage);
     }
+
+    @Post("discard")
+    async discardLead(@Organization() organization:Organizations,@Body() leadDiscardDto:RequestLeadDiscardDto){
+        return this.leadManagementService.discardLead(organization,leadDiscardDto);
+    }
+
+    @Post("un-discard")
+    async unDiscardLead(@Organization() organization:Organizations,@Body() leadUnDiscardDto:RequestLeadUnDiscardDto){
+        return this.leadManagementService.unDiscardLead(organization,leadUnDiscardDto);
+    }
+
 }

@@ -47,5 +47,7 @@ export enum ApiPaths {
   GET_SCHEDULED_MESSAGES = '/messages/scheduled',
   CREATE_FOLLOWUP = '/messages/followup',
   SET_SIGNATURE = '/mail/set-signature',
-  GET_ME = '/home/redacted'
+  GET_ME = '/home/redacted',
+  LEAD_DISCARD = '/leads/discard',
+  LEAD_UN_DISCARD = '/leads/un-discard'
 }

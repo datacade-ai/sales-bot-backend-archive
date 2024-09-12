@@ -1,8 +1,10 @@
-import {Injectable, Inject} from "@nestjs/common";
+import {Injectable, Inject, NotFoundException} from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
 import { OrganizationLead } from "./entities/organizationLeads.entity";
 import { Repository } from "typeorm";
 import { Lead } from "./entities/leads.entity";
+import { RequestLeadDiscardDto, RequestLeadUnDiscardDto } from "./dto/leadDiscard.dto";
+import { Organizations } from "../organization/entities/organization.entity";
 
 @Injectable()
 export class LeadManagementService {
@@ -84,5 +86,50 @@ export class LeadManagementService {
             // select: ["talkingPoints"]
         })
         return data
+    }
+
+    async discardLead(organization:Organizations,LeadDiscardDto:RequestLeadDiscardDto){
+    
+        const organizationLead = await this.organizationLeadRepository.findOne({
+            where:{
+                lead:{id:LeadDiscardDto.leadId},
+                organization:{id:organization.id}
+            }
+        })
+
+        if(!organizationLead){
+            throw new NotFoundException("Lead not found")
+        }
+
+        await this.organizationLeadRepository.update(organizationLead.id,{
+            isDiscarded:true,
+            reasonForDiscard:LeadDiscardDto.reasonForDiscard
+        })
+
+        return {
+            message:"Lead discarded successfully"
+        }
+    }
+
+    async unDiscardLead(organization:Organizations,leadUnDiscardDto:RequestLeadUnDiscardDto){
+        const organizationLead = await this.organizationLeadRepository.findOne({
+            where:{
+                lead:{id:leadUnDiscardDto.leadId},
+                organization:{id:organization.id}
+            }
+        })
+        
+        if(!organizationLead){
+            throw new NotFoundException("Lead not found")
+        }
+
+        await this.organizationLeadRepository.update(organizationLead.id,{
+            isDiscarded:false,
+            reasonForDiscard:null
+        })
+
+        return {
+            message:"Lead un-discarded successfully"
+        }
     }
 }
