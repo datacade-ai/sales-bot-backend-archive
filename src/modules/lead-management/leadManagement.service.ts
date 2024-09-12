@@ -42,6 +42,7 @@ export class LeadManagementService {
             .addSelect("organization_lead.isDiscarded", "isDiscarded")
             .addSelect("campaign.name", "campaignName")
             .addSelect("organization_lead.id", "org_lead_id")
+            .addSelect("leads.id", "leadId")
 
         const selectedLeads = await query
             .limit(recordsOnPage)
@@ -81,9 +82,7 @@ export class LeadManagementService {
         return lastCommunication.length > 0 ? lastCommunication[0].createdAt : null;
     }
 
-    async getLeadDetails(organizationId: number,page:number = 0,recordsOnPage:number=10) {
-        page = page || 1;
-        recordsOnPage = recordsOnPage || 10;
+    async getLeadDetails(organizationId: number,leadId:number) {
 
         const query = this.organizationLeadRepository
             .createQueryBuilder('organizationLead')
@@ -93,6 +92,7 @@ export class LeadManagementService {
             .leftJoin("leads.leadEducationHistory", "leadEducationHistory")
             .leftJoin("leads.leadEmploymentHistory", "leadEmploymentHistory")
             .where('organization.id = :organizationId', { organizationId })
+            .andWhere('leads.id = :leadId', { leadId })
             .select("leads.id", "id")
             .addSelect("leads.firstName", "firstName")
             .addSelect("leads.lastName", "lastName")
@@ -121,24 +121,16 @@ export class LeadManagementService {
             .addSelect("organizationLead.talkingPoints", "talkingPoints")
             .addSelect("organizationLead.campaignId", "campaignId")
 
-            const selectedLeads = await query
-            .limit(recordsOnPage)
-            .offset((page - 1) * recordsOnPage)
-            .getRawMany()
+        const selectedLead = await query
+            .getRawOne()
 
-            const count = await query.getCount()
+        const count = await query.getCount()
 
-            for (const lead of selectedLeads) {
-                const talkingPoints = await this.getTalkingPointsForLead(organizationId,lead.id)
-                lead.talkingPoints = talkingPoints ? talkingPoints.talkingPoints : []
-            }
+        const talkingPoints = await this.getTalkingPointsForLead(organizationId,selectedLead.id)
+        selectedLead.talkingPoints = talkingPoints ? talkingPoints.talkingPoints : []
 
         return {
-            totalRecords: count,
-            totalPages: Math.ceil(count / recordsOnPage),
-            currentPage: page,
-            recordsOnPage: recordsOnPage > count ? count : recordsOnPage,
-            content:selectedLeads,
+            content:selectedLead,
         }
     }
     
@@ -148,7 +140,6 @@ export class LeadManagementService {
                 organization: {id:organizationId},
                 lead: {id:leadId}
             },
-            // select: ["talkingPoints"]
         })
         return data
     }

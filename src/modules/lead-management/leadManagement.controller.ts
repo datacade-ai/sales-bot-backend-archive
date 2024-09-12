@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Inject, Post, Query, Req } from "@nestjs/common";
+import { Body, Controller, Get, Inject, Param, Post, Query, Req } from "@nestjs/common";
 import { LeadManagementService } from "./leadManagement.service";
 import { Request } from "express";
 import { PayloadDto } from "src/guards/dto/payload.dto";
@@ -15,7 +15,15 @@ export class LeadManagementController {
     ) {}
 
     @Get()
-    async getLeads(@Organization() organization:Organizations,@Query("page") page:number,@Query("recordsOnPage") recordsOnPage:number) {
+    async getLeads(
+        @Organization() organization:Organizations,
+        @Query("page") page:number,
+        @Query("recordsOnPage") recordsOnPage:number,
+        @Query("leadId") leadId:number
+    ) {
+        if (leadId) {
+            return this.leadManagementService.getLeadDetails(organization.id,leadId);
+        }
         return this.leadManagementService.allowedLeadsForOrganization(organization,page,recordsOnPage);
     }
 
