@@ -158,7 +158,7 @@ export class FollowupService {
             }
 
             const emailDto:EmailDto = {
-                to: "redacted@example.invalid",
+                to: followup.generatedMessage.lead.email,
                 subject: followup.subject,
                 message: followup.body,
                 threadId: followup.generatedMessage.thread.threadId,

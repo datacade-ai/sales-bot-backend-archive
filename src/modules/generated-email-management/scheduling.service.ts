@@ -182,7 +182,7 @@ export class SchedulingService {
             }
             
             const emailDto:EmailDto = {
-                to: "redacted@example.invalid",
+                to: message.to,
                 subject: message.generatedMessage.subject,
                 message: message.generatedMessage.body,
                 generatedMessage: message.generatedMessage
