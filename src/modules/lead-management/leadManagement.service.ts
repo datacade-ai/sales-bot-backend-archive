@@ -6,6 +6,7 @@ import { Lead } from "./entities/leads.entity";
 import { RequestLeadDiscardDto, RequestLeadUnDiscardDto } from "./dto/leadDiscard.dto";
 import { Organizations } from "../organization/entities/organization.entity";
 import { CreateLeadCommunicationDto } from "./dto/lead-communication.dto";
+import { LeadCommunication } from "./entities/leadCommunication.entity";
 
 @Injectable()
 export class LeadManagementService {
@@ -14,7 +15,10 @@ export class LeadManagementService {
         private readonly organizationLeadRepository: Repository<OrganizationLead>,
 
         @InjectRepository(Lead)
-        private readonly leadsRepository: Repository<Lead>
+        private readonly leadsRepository: Repository<Lead>,
+
+        @InjectRepository(LeadCommunication)
+        private readonly leadCommunicationRepository: Repository<LeadCommunication>
     ) {}
 
     async allowedLeadsForOrganization(organization:Organizations,page:number = 0,recordsOnPage:number=10){
@@ -35,9 +39,9 @@ export class LeadManagementService {
             .addSelect("leads.lastName", "lastName")
             .addSelect("leads.email", "email")
             .addSelect("recipientCompany.companyName", "companyName")
-            .addSelect("organization_lead.lastContactDate", "lastContact")
             .addSelect("organization_lead.isDiscarded", "isDiscarded")
-            .addSelect("campaign.campaignName", "campaignName")
+            .addSelect("campaign.name", "campaignName")
+            .addSelect("organization_lead.id", "org_lead_id")
 
         const selectedLeads = await query
             .limit(recordsOnPage)
@@ -46,6 +50,14 @@ export class LeadManagementService {
         
         const count = await query.getCount()
 
+        for (const lead of selectedLeads) {
+            const orgLeadId = lead.org_lead_id
+            delete lead.org_lead_id
+
+            const lastCommunication = await this.getLastContactedDate(orgLeadId);
+            lead.lastCommunication = lastCommunication;
+        }
+
         return {
             totalRecords: count,
             totalPages: Math.ceil(count / recordsOnPage),
@@ -53,6 +65,20 @@ export class LeadManagementService {
             recordsOnPage: recordsOnPage > count ? count : recordsOnPage,
             content:selectedLeads,
         }
+    }
+
+    async getLastContactedDate(organizationLeadId:number){
+        const lastCommunication = await this.leadCommunicationRepository.find({
+            where: {
+                organizationLeadId: organizationLeadId
+            },
+            order: {
+                createdAt: "DESC"
+            },
+            take: 1
+        })
+
+        return lastCommunication.length > 0 ? lastCommunication[0].createdAt : null;
     }
 
     async getLeadDetails(organizationId: number,page:number = 0,recordsOnPage:number=10) {
