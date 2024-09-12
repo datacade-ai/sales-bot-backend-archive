@@ -46,7 +46,7 @@ export class GeneratedMessageService {
         page = page || 1; // Change this to start from 1 instead of 0
 
         let campaignIds = campaigns.map(camp => camp.id);
-        this.logger.debug('searching campaigns',campaignIds)
+
         const query = this.generatedMessageRepository
             .createQueryBuilder("generateMessage")
             .leftJoin("generateMessage.campaign","campaign")
@@ -81,7 +81,7 @@ export class GeneratedMessageService {
             .offset((page - 1) * recordsOnPage)
             .getRawMany();
         const count = await query.getCount();
-            
+        this.logger.debug(query.getSql())
         for(const p of pending) {
             const followups = await this.followupRepository.find({
                 where:{
