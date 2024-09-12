@@ -8,6 +8,11 @@ import { BaseHistoryDto } from "./dto/baseHistory.dto";
 import { EventLeadHistoryDto } from "./dto/event-lead-employment-history.dto";
 import { OrganizationLeadDto } from "./dto/organization-lead.dto";
 import { response } from "express";
+import { CreateLeadCommunicationDto } from "./dto/lead-communication.dto";
+import { InjectRepository } from "@nestjs/typeorm";
+import { LeadCommunication } from "./entities/leadCommunication.entity";
+import { OnEvent } from "@nestjs/event-emitter";
+import { Events } from "src/events/events.enum";
 
 @Injectable()
 export class LeadListenerService {
@@ -16,7 +21,10 @@ export class LeadListenerService {
 
   constructor(
     @Inject(OrganizationService)
-    private readonly organizationRepository: OrganizationService
+    private readonly organizationRepository: OrganizationService,
+
+    @InjectRepository(LeadCommunication)
+    private readonly leadCommunicationRepository: Repository<LeadCommunication>
   ) {}
 
   async createLeadEmploymentHistory(data:EventLeadHistoryDto) {
@@ -82,4 +90,10 @@ export class LeadListenerService {
     }
   }
 
+  @OnEvent(Events.LEAD_COMMUNICATED)
+  async createLeadCommunication(data:CreateLeadCommunicationDto) {
+    const leadCommunication = this.leadCommunicationRepository.create(data);
+    await this.leadCommunicationRepository.save(leadCommunication);
+    this.logger.log(`Lead communication created with id ${leadCommunication.id}`);
+  }
 }

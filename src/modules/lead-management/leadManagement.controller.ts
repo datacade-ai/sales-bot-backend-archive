@@ -16,7 +16,7 @@ export class LeadManagementController {
 
     @Get()
     async getLeads(@Organization() organization:Organizations,@Query("page") page:number,@Query("recordsOnPage") recordsOnPage:number) {
-        return this.leadManagementService.allowedLeadsForOrganization(organization.id,page,recordsOnPage);
+        return this.leadManagementService.allowedLeadsForOrganization(organization,page,recordsOnPage);
     }
 
     @Post("discard")

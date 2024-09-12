@@ -1,10 +1,11 @@
 import {Injectable, Inject, NotFoundException} from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
 import { OrganizationLead } from "./entities/organizationLeads.entity";
-import { Repository } from "typeorm";
+import { Repository, SelectQueryBuilder } from "typeorm";
 import { Lead } from "./entities/leads.entity";
 import { RequestLeadDiscardDto, RequestLeadUnDiscardDto } from "./dto/leadDiscard.dto";
 import { Organizations } from "../organization/entities/organization.entity";
+import { CreateLeadCommunicationDto } from "./dto/lead-communication.dto";
 
 @Injectable()
 export class LeadManagementService {
@@ -16,7 +17,45 @@ export class LeadManagementService {
         private readonly leadsRepository: Repository<Lead>
     ) {}
 
-    async allowedLeadsForOrganization(organizationId: number,page:number = 0,recordsOnPage:number=10) {
+    async allowedLeadsForOrganization(organization:Organizations,page:number = 0,recordsOnPage:number=10){
+        page = page || 1;
+        recordsOnPage = recordsOnPage || 10;
+
+        const query = this.organizationLeadRepository
+            .createQueryBuilder('organization_lead')
+            
+            .innerJoin('organization_lead.organization', 'organization')
+            .innerJoin('organization_lead.lead', 'leads')
+            .leftJoin("leads.recipientCompany", "recipientCompany")
+            .leftJoin("organization_lead.campaign", "campaign")
+            
+            .where('organization.id = :organizationId', {organizationId:organization.id })
+
+            .select("leads.firstName", "firstName")
+            .addSelect("leads.lastName", "lastName")
+            .addSelect("leads.email", "email")
+            .addSelect("recipientCompany.companyName", "companyName")
+            .addSelect("organization_lead.lastContactDate", "lastContact")
+            .addSelect("organization_lead.isDiscarded", "isDiscarded")
+            .addSelect("campaign.campaignName", "campaignName")
+
+        const selectedLeads = await query
+            .limit(recordsOnPage)
+            .offset((page - 1) * recordsOnPage)
+            .getRawMany();
+        
+        const count = await query.getCount()
+
+        return {
+            totalRecords: count,
+            totalPages: Math.ceil(count / recordsOnPage),
+            currentPage: page,
+            recordsOnPage: recordsOnPage > count ? count : recordsOnPage,
+            content:selectedLeads,
+        }
+    }
+
+    async getLeadDetails(organizationId: number,page:number = 0,recordsOnPage:number=10) {
         page = page || 1;
         recordsOnPage = recordsOnPage || 10;
 
@@ -131,5 +170,15 @@ export class LeadManagementService {
         return {
             message:"Lead un-discarded successfully"
         }
+    }
+
+    async getLeadOrganization(organizationId:number,leadId:number){
+        const organizationLead = await this.organizationLeadRepository.findOne({
+            where:{
+                lead:{id:leadId},
+                organization:{id:organizationId}
+            }
+        })
+        return organizationLead
     }
 }
