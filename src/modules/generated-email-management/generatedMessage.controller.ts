@@ -39,6 +39,11 @@ export class GeneratedMessageController {
         return this.schedulingService.getScheduledMessages(organization.id);
     }
 
+    @Get('followup')
+    getFollowupMessages(@User() user:PayloadDto,@Organization() organization:Organizations){
+        return this.followupService.getFollowupMessages(organization.id);
+    }
+
     @Post('update')
     updateMessage(@Body() body:RequestUpdateMessageDto){
         return this.generatedMessageService.updateGeneratedMessage(body);
