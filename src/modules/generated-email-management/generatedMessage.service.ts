@@ -22,7 +22,7 @@ export class GeneratedMessageService {
         @InjectRepository(GenerateMessage)
         private readonly generatedMessageRepository: Repository<GenerateMessage>,
 
-        @Inject(LeadManagementService)
+        @Inject(forwardRef(()=>LeadManagementService))
         private readonly leadManagementService: LeadManagementService,
 
         @Inject(CampaignsService)
@@ -43,8 +43,7 @@ export class GeneratedMessageService {
         }
 
         recordsOnPage = recordsOnPage || 10;
-        page = page || 1; // Change this to start from 1 instead of 0
-
+        page = page || 1;
         let campaignIds = campaigns.map(camp => camp.id);
 
         const query = this.generatedMessageRepository
@@ -56,6 +55,8 @@ export class GeneratedMessageService {
             .andWhere("generateMessage.status = :status",{status:EmailStatus.PENDING})
             .andWhere("generateMessage.isCurrent = :current",{current:true})
             .andWhere("generateMessage.isDeleted = :deleted",{deleted:false})
+            .andWhere("lead.isDeleted = :deleted",{deleted:false})
+            .andWhere("generateMessage.isDiscarded = :discarded",{discarded:false})
             .select([
                 "generateMessage.subject",
                 "generateMessage.body",
@@ -81,7 +82,7 @@ export class GeneratedMessageService {
             .offset((page - 1) * recordsOnPage)
             .getRawMany();
         const count = await query.getCount();
-        this.logger.debug(query.getSql())
+
         for(const p of pending) {
             const followups = await this.followupRepository.find({
                 where:{
@@ -175,5 +176,39 @@ export class GeneratedMessageService {
         const message = await this.getGeneratedMessageById(id);
         message.status = EmailStatus.SENT;
         return this.generatedMessageRepository.save(message);
+    }
+
+    async discardMessageForLead(leadId:number){
+        const messages = await this.generatedMessageRepository.find({
+            where:{
+                leadId: leadId,
+                isDeleted: false,
+                isCurrent: true,
+                isDiscarded: false
+            }
+        });
+        
+        for (const message of messages) {
+            message.isDiscarded = true;
+        }
+        
+        return this.generatedMessageRepository.save(messages);
+    }
+
+    async undiscardMessageForLead(leadId:number){
+        const messages = await this.generatedMessageRepository.find({
+            where:{
+                leadId: leadId,
+                isDeleted: false,
+                isCurrent: true,
+                isDiscarded: true
+            }
+        });
+
+        for (const message of messages) {
+            message.isDiscarded = false;
+        }
+
+        return this.generatedMessageRepository.save(messages);
     }
 }

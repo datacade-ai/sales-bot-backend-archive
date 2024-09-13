@@ -7,6 +7,8 @@ import { RequestLeadDiscardDto, RequestLeadUnDiscardDto } from "./dto/leadDiscar
 import { Organizations } from "../organization/entities/organization.entity";
 import { CreateLeadCommunicationDto } from "./dto/lead-communication.dto";
 import { LeadCommunication } from "./entities/leadCommunication.entity";
+import { GenerateMessage } from "../generated-email-management/entities/generateMessage.entity";
+import { GeneratedMessageService } from "../generated-email-management/generatedMessage.service";
 
 @Injectable()
 export class LeadManagementService {
@@ -18,7 +20,10 @@ export class LeadManagementService {
         private readonly leadsRepository: Repository<Lead>,
 
         @InjectRepository(LeadCommunication)
-        private readonly leadCommunicationRepository: Repository<LeadCommunication>
+        private readonly leadCommunicationRepository: Repository<LeadCommunication>,
+
+        @Inject(GeneratedMessageService)
+        private readonly generateMessageService: GeneratedMessageService
     ) {}
 
     async allowedLeadsForOrganization(organization:Organizations,page:number = 0,recordsOnPage:number=10){
@@ -150,7 +155,8 @@ export class LeadManagementService {
             where:{
                 lead:{id:LeadDiscardDto.leadId},
                 organization:{id:organization.id}
-            }
+            },
+            relations:["lead"]
         })
 
         if(!organizationLead){
@@ -162,6 +168,8 @@ export class LeadManagementService {
             reasonForDiscard:LeadDiscardDto.reasonForDiscard
         })
 
+        this.generateMessageService.discardMessageForLead(organizationLead.lead.id)
+
         return {
             message:"Lead discarded successfully"
         }
@@ -172,7 +180,8 @@ export class LeadManagementService {
             where:{
                 lead:{id:leadUnDiscardDto.leadId},
                 organization:{id:organization.id}
-            }
+            },
+            relations:["lead"]
         })
         
         if(!organizationLead){
@@ -183,6 +192,8 @@ export class LeadManagementService {
             isDiscarded:false,
             reasonForDiscard:null
         })
+
+        this.generateMessageService.undiscardMessageForLead(organizationLead.lead.id)
 
         return {
             message:"Lead un-discarded successfully"

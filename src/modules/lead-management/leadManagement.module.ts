@@ -1,4 +1,4 @@
-import { Module } from '@nestjs/common';
+import { forwardRef, Module } from '@nestjs/common';
 import { LeadListenerService } from './leadListner.service';
 import { OrganizationModule } from '../organization/organization.module';
 import { TypeOrmModule } from '@nestjs/typeorm';
@@ -10,6 +10,7 @@ import { OrganizationLead } from './entities/organizationLeads.entity';
 import { LeadManagementService } from './leadManagement.service';
 import { LeadManagementController } from './leadManagement.controller';
 import { LeadCommunication } from './entities/leadCommunication.entity';
+import { GeneratedEmailManagementModule } from '../generated-email-management/generatedMessageManagement.module';
 
 @Module({
     imports: [
@@ -22,6 +23,7 @@ import { LeadCommunication } from './entities/leadCommunication.entity';
             OrganizationLead,
             LeadCommunication
         ]),
+        forwardRef(()=>GeneratedEmailManagementModule)
     ],
     controllers: [LeadManagementController],
     providers: [LeadListenerService,LeadManagementService],
