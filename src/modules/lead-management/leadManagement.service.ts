@@ -125,6 +125,7 @@ export class LeadManagementService {
             .addSelect("leadEducationHistory.history", "educationHistory")
             .addSelect("organizationLead.talkingPoints", "talkingPoints")
             .addSelect("organizationLead.campaignId", "campaignId")
+            .addSelect("organizationLead.isDiscarded", "isDiscarded")
 
         const selectedLead = await query
             .getRawOne()
