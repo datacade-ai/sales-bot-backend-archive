@@ -35,4 +35,17 @@ export class Followups extends BaseEntity {
 
     @Column({name:"mailbox_id",nullable:true})
     mailboxId:number;
+
+    @Column({name:"is_current",default:true})
+    isCurrent:boolean;
+
+    @Column({name:"version",default:0})
+    version:number;
+
+    @ManyToOne(()=>Followups)
+    @JoinColumn({name:"parent_id",foreignKeyConstraintName:"followup-parent"})
+    parent:Followups;
+
+    @Column({name:"parent_id",nullable:true})
+    parentId:number;
 }

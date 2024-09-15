@@ -1,5 +1,5 @@
 import dataSource from "src/common/db/config/db.config";
-import { DeepPartial, EntityTarget, FindOptionsWhere, ObjectLiteral, QueryRunner } from "typeorm";
+import { DeepPartial, EntityTarget, FindManyOptions, FindOneOptions, FindOptions, FindOptionsRelations, FindOptionsWhere, ObjectLiteral, QueryRunner } from "typeorm";
 import { InternalServerErrorException, Logger } from "@nestjs/common";
 import { IsolationLevel } from "typeorm/driver/types/IsolationLevel";
 
@@ -59,11 +59,15 @@ export class CustomQueryRunner {
         }
     }
 
-    async read<T extends ObjectLiteral>(entity:EntityTarget<T>, where:FindOptionsWhere<T>){
+    async readMany<T extends ObjectLiteral>(entity:EntityTarget<T>, findOptions:FindManyOptions<T>){
         const entityRepo = this.queryRunner.manager.getRepository(entity);
-        const result = entityRepo.findOne({
-            where:where
-        })
+        const result = entityRepo.find(findOptions);
+        return result;
+    }
+    
+    async read<T extends ObjectLiteral>(entity:EntityTarget<T>, findOptions:FindOneOptions<T>){
+        const entityRepo = this.queryRunner.manager.getRepository(entity);
+        const result = entityRepo.findOne(findOptions);
         return result;
     }
 

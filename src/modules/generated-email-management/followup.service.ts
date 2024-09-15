@@ -74,7 +74,7 @@ export class FollowupService {
 
     async saveFollowUp(requestCreateFollowupDto:RequestCreateFollowupDto){ 
         
-        const generatedMessage = await requestCreateFollowupDto.queryRunner.read<GenerateMessage>(GenerateMessage,{id:requestCreateFollowupDto.generatedMessageId});
+        const generatedMessage = await requestCreateFollowupDto.queryRunner.read<GenerateMessage>(GenerateMessage,{where:{id:requestCreateFollowupDto.generatedMessageId}});
         
         if(!generatedMessage){
             throw new Error('Generated message not found');

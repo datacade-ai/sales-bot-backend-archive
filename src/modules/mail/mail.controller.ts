@@ -79,7 +79,7 @@ export class MailController {
     }
 
     if (requestEmailDto.isEdited){
-        generatedMessage = await this.generatedMessageService.updateGeneratedMessage(requestEmailDto);
+        generatedMessage = await this.generatedMessageService.updateMessages(requestEmailDto);
         this.logger.debug(`GeneratedMessage updated new id: ${generatedMessage.id}, old id: ${requestEmailDto.generatedMessageId}`);
     } else {
         generatedMessage = await this.generatedMessageService.getGeneratedMessageById(requestEmailDto.generatedMessageId);
