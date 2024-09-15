@@ -17,6 +17,7 @@ import { RequestEmailDto } from './dto/request-email.dto';
 import { GeneratedMessageService } from '../generated-email-management/generatedMessage.service';
 import { RequestUpdateMessageDto } from '../generated-email-management/dto/request-update-message.dto';
 import { GenerateMessage } from '../generated-email-management/entities/generateMessage.entity';
+import { SetMailboxActiveDto } from './dto/mailbox-active.dto';
 @Controller('mail')
 export class MailController {
 
@@ -125,5 +126,13 @@ export class MailController {
     @Query("threadId") threadId:string
   ) {
     return this.threadManagerService.getEmailsForThread(threadId);
+  }
+
+  @Post('set-mailbox-active')
+  async setMailboxActive(
+    @Organization() organization:Organizations,
+    @Body() setMailboxActiveDto:SetMailboxActiveDto
+  ) {
+    return this.mailService.setMailboxActive(organization,setMailboxActiveDto);
   }
 }

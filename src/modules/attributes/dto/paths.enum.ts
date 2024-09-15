@@ -50,5 +50,6 @@ export enum ApiPaths {
   GET_ME = '/home/redacted',
   LEAD_DISCARD = '/leads/discard',
   LEAD_UN_DISCARD = '/leads/un-discard',
-  GET_FOLLOWUP_MESSAGES = '/messages/followup'
+  GET_FOLLOWUP_MESSAGES = '/messages/followup',
+  SET_MAILBOX_ACTIVE = '/mail/set-mailbox-active'
 }
