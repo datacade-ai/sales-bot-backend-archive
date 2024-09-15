@@ -71,6 +71,7 @@ export class GeneratedMessageService {
                 "lead.state",
                 "lead.city",
                 "lead.country",
+                "lead.id",
                 "recipientCompany.companyName",
                 "recipientCompany.logoURL"
             ])
