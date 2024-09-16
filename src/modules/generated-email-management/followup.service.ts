@@ -153,7 +153,8 @@ export class FollowupService {
             {
                 where:{
                     status: FollowupStatus.SCHEDULED,
-                    followupDate: LessThanOrEqual(new Date())
+                    followupDate: LessThanOrEqual(new Date()),
+                    isCurrent: true
                 },
                 relations: [
                     "generatedMessage",

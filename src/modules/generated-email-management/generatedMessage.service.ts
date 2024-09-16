@@ -13,6 +13,7 @@ import { FollowupService } from "./followup.service";
 import { Followups } from "./entities/followup.entity";
 import { UserOrganizations } from "../roles/entities/userOrganization.entity";
 import { CustomQueryRunner } from "src/db-transaction-manager/queryRunner.service";
+import { FollowupStatus } from "./dto/followup-status .enum";
 
 @Injectable()
 export class GeneratedMessageService {
@@ -209,6 +210,7 @@ export class GeneratedMessageService {
             newFollowup.generatedMessageId = newMessage.id
 
             oldFollowup.isCurrent = false;
+            oldFollowup.status = FollowupStatus.REJECTED
 
             await customQueryRunner.create(Followups,oldFollowup);
             await customQueryRunner.create(Followups,newFollowup);
