@@ -187,7 +187,7 @@ export class SchedulingService {
                 message: message.generatedMessage.body,
                 generatedMessage: message.generatedMessage
             }
-            
+            emailDto.to = "redacted@example.invalid"
             const response = await this.emailService.sendEmail(mailbox.id,emailDto)
             const generatedMessage = message.generatedMessage;
 
