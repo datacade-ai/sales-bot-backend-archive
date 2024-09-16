@@ -1,4 +1,4 @@
-import { BadRequestException, Body, Controller, Get,Logger,Post, Query, Req, Res, UseGuards } from '@nestjs/common';
+import { BadRequestException, Body, Controller, Get,Logger,Post, Query, Req, Res, UseGuards, UsePipes, ValidationPipe } from '@nestjs/common';
 import { GoogleAuthGuard } from './guards/googleAuth.guard';
 import { Request } from 'express';
 import { EmailService } from './email.service';
@@ -129,6 +129,7 @@ export class MailController {
   }
 
   @Post('set-mailbox-active')
+  @UsePipes(new ValidationPipe({transform: true}))
   async setMailboxActive(
     @Organization() organization:Organizations,
     @Body() setMailboxActiveDto:SetMailboxActiveDto

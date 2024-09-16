@@ -7,10 +7,12 @@ import {
 } from '@nestjs/common';
 import { QueryFailedError } from 'typeorm';
 import { Response } from 'express';
-import { error } from 'console';
+import { WithSentry } from '@sentry/nestjs';
 
 @Catch()
 export class AllExceptionsFilter implements ExceptionFilter {
+
+  @WithSentry()
   catch(exception: unknown, host: ArgumentsHost) {
     const ctx = host.switchToHttp();
     const response = ctx.getResponse<Response>();
@@ -26,9 +28,8 @@ export class AllExceptionsFilter implements ExceptionFilter {
       status = HttpStatus.BAD_REQUEST;
       message = exception.message;
     } else if (exception instanceof Error) {
-      status = HttpStatus.BAD_REQUEST;
+      status = HttpStatus.INTERNAL_SERVER_ERROR;
       message = exception.message;
-      errorLocation = exception.stack;
     }
 
     response.status(status).json({
