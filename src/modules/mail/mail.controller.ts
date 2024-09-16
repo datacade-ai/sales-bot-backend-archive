@@ -1,4 +1,4 @@
-import { BadRequestException, Body, Controller, Get,Logger,Post, Query, Req, Res, UseGuards } from '@nestjs/common';
+import { BadRequestException, Body, Controller, Get,Logger,Post, Query, Req, Res, UseGuards, UsePipes, ValidationPipe } from '@nestjs/common';
 import { GoogleAuthGuard } from './guards/googleAuth.guard';
 import { Request } from 'express';
 import { EmailService } from './email.service';
@@ -17,6 +17,7 @@ import { RequestEmailDto } from './dto/request-email.dto';
 import { GeneratedMessageService } from '../generated-email-management/generatedMessage.service';
 import { RequestUpdateMessageDto } from '../generated-email-management/dto/request-update-message.dto';
 import { GenerateMessage } from '../generated-email-management/entities/generateMessage.entity';
+import { SetMailboxActiveDto } from './dto/mailbox-active.dto';
 @Controller('mail')
 export class MailController {
 
@@ -79,7 +80,7 @@ export class MailController {
     }
 
     if (requestEmailDto.isEdited){
-        generatedMessage = await this.generatedMessageService.updateGeneratedMessage(requestEmailDto);
+        generatedMessage = await this.generatedMessageService.updateMessages(requestEmailDto);
         this.logger.debug(`GeneratedMessage updated new id: ${generatedMessage.id}, old id: ${requestEmailDto.generatedMessageId}`);
     } else {
         generatedMessage = await this.generatedMessageService.getGeneratedMessageById(requestEmailDto.generatedMessageId);
@@ -124,5 +125,14 @@ export class MailController {
     @Query("threadId") threadId:string
   ) {
     return this.threadManagerService.getEmailsForThread(threadId);
+  }
+
+  @Post('set-mailbox-active')
+  @UsePipes(new ValidationPipe({transform: true}))
+  async setMailboxActive(
+    @Organization() organization:Organizations,
+    @Body() setMailboxActiveDto:SetMailboxActiveDto
+  ) {
+    return this.mailService.setMailboxActive(organization,setMailboxActiveDto);
   }
 }

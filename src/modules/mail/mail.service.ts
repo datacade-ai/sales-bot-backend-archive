@@ -8,6 +8,7 @@ import { Hosts } from './entities/mailHosts.enum';
 import { ThreadManagerService } from './meassage-storage/threadManager.service';
 import { PayloadDto } from 'src/guards/dto/payload.dto';
 import { Organizations } from '../organization/entities/organization.entity';
+import { SetMailboxActiveDto } from './dto/mailbox-active.dto';
 
 @Injectable()
 export class MailService {
@@ -107,4 +108,20 @@ export class MailService {
     mailbox.signature = signature;
     return {message:"signature set"}
     }
+
+    async setMailboxActive(organization:Organizations,setMailboxActiveDto:SetMailboxActiveDto) {
+        const mailbox = await this.mailboxAccountRepository.findOne({
+            where: {
+                id: setMailboxActiveDto.id,
+                organizationId: organization.id
+            }
+        });
+
+        if (!mailbox) {
+            throw new Error('Mailbox not found');
+        }
+        
+        mailbox.isActive = setMailboxActiveDto.isActive;
+        return await this.mailboxAccountRepository.save(mailbox);
+    }  
 }

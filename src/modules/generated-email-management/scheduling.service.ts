@@ -65,7 +65,7 @@ export class SchedulingService {
         }
 
         if (schedule.isEdited){
-            generatedMessage = await this.generatedMessageService.updateGeneratedMessage(schedule);
+            generatedMessage = await this.generatedMessageService.updateMessages(schedule);
         } else {
             generatedMessage = await this.generatedMessageService.getGeneratedMessageById(schedule.generatedMessageId);
         }

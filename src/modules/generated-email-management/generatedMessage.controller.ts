@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Inject, Post, Query, Req } from "@nestjs/common";
+import { Body, Controller, Get, Inject, Post, Query, Req, UsePipes } from "@nestjs/common";
 import { GeneratedMessageService } from "./generatedMessage.service";
 import { Request } from "express";
 import { PayloadDto } from "src/guards/dto/payload.dto";
@@ -10,6 +10,7 @@ import { RequestCreateFollowupDto } from "./dto/create-followup.dto";
 import { User } from "src/decorators/user.decorator";
 import { Organization } from "src/decorators/organization.decorator";
 import { Organizations } from "../organization/entities/organization.entity";
+import { ValidationPipe } from "@nestjs/common";
 
 @Controller('messages')
 export class GeneratedMessageController {
@@ -39,8 +40,14 @@ export class GeneratedMessageController {
         return this.schedulingService.getScheduledMessages(organization.id);
     }
 
+    @Get('followup')
+    getFollowupMessages(@User() user:PayloadDto,@Organization() organization:Organizations){
+        return this.followupService.getFollowupMessages(organization.id);
+    }
+
     @Post('update')
+    @UsePipes(new ValidationPipe({transform:true}))
     updateMessage(@Body() body:RequestUpdateMessageDto){
-        return this.generatedMessageService.updateGeneratedMessage(body);
+        return this.generatedMessageService.updateMessages(body);
     }
 }

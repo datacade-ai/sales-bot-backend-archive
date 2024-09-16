@@ -151,6 +151,7 @@ export class ThreadManagerService {
 
         const main = mailboxWithCapacity
             .andWhere(`mailboxAccount.id NOT IN (${mailboxRecentlyUsed.getQuery()})`)
+            .andWhere('mailboxAccount.isActive = :isActive',{isActive:true})
             .setParameters(mailboxRecentlyUsed.getParameters());
 
         console.log(main.getSql(),main.getParameters())

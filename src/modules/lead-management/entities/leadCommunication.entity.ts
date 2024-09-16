@@ -4,27 +4,33 @@ import { RecipientCompany } from 'src/modules/recipient-company/entities/recipie
 import { Lead } from './leads.entity'; 
 import { Channel } from './channel.entity'; 
 import { BaseEntity } from 'src/entity-base/base.entity';
+import { OrganizationLead } from './organizationLeads.entity';
+
+export enum ChannelsEnum{
+  EMAIL="email",
+  WHATSAPP="whatsapp",
+  LINKEDIN="linkedin",
+}
 
 @Entity('lead_communication')
 export class LeadCommunication extends BaseEntity {
-  @ManyToOne(() => Organizations)
-  @JoinColumn({ name: 'organization_id' })
-  organization: Organizations;
+
+  @ManyToOne(() => OrganizationLead)
+  @JoinColumn({ name: 'organization_lead_id',foreignKeyConstraintName:"organizationLead-leadCommunication" })
+  organizationLead: OrganizationLead;
+
+  @Column({name:"organization_lead_id"})
+  organizationLeadId:number;
 
   @ManyToOne(() => RecipientCompany)
-  @JoinColumn({ name: 'recipient_company_id' })
+  @JoinColumn({ name: 'recipient_company_id',foreignKeyConstraintName:"recipientCompany-leadCommunication" })
   recipientCompany: RecipientCompany;
 
-  @ManyToOne(() => Lead)
-  @JoinColumn({ name: 'lead_id' })
-  lead: Lead;
+  @Column({name:"recipient_company_id"})
+  recipientCompanyId:number;
 
-  @ManyToOne(() => Channel)
-  @JoinColumn({ name: 'channel_id' })
-  channel: Channel;
-
-  @Column({ name: 'last_contacted', type: 'timestamp', nullable: true })
-  lastContacted: Date;
+  @Column({name:"channel",type:"varchar",default:ChannelsEnum.EMAIL})
+  channel:ChannelsEnum;
 
   @Column({ name: 'is_incoming', type: 'boolean', default: false })
   isIncoming: boolean;

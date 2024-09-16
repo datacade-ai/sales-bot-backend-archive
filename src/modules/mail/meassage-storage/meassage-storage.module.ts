@@ -7,12 +7,15 @@ import { EmailThreads } from './entities/emailThread.entity';
 import { UsersModule } from 'src/modules/home/redacted';
 import { MailService } from '../mail.service';
 import { MailModule } from '../mail.module';
+import { LeadManagementService } from 'src/modules/lead-management/leadManagement.service';
+import { LeadManagementModule } from 'src/modules/lead-management/leadManagement.module';
 
 @Module({
     imports: [
         TypeOrmModule.forFeature([EmailThreadCommunication,EmailThreads]),
         UsersModule,
-        forwardRef(() => MailModule)
+        forwardRef(() => MailModule),
+        forwardRef(() => LeadManagementModule)
     ],
     controllers: [],
     providers: [EmailStorage,ThreadManagerService],

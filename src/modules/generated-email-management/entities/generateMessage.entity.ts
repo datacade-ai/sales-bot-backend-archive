@@ -50,4 +50,7 @@ export class GenerateMessage  extends BaseEntity{
 
     @OneToOne(type => EmailThreads, thread => thread.generatedMessage)
     thread: EmailThreads;
+
+    @Column({name:"is_discarded",type:"bool",default: false})
+    isDiscarded: boolean;
 }

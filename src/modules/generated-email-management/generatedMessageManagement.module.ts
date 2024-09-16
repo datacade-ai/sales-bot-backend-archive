@@ -19,7 +19,7 @@ import { Followups } from './entities/followup.entity';
             ScheduledMessages,
             Followups
         ]),
-        LeadManagementModule,
+        forwardRef(()=>LeadManagementModule),
         forwardRef(()=>CampaignV2Module),
         MeassageStorageModule,
         forwardRef(()=>MailModule)

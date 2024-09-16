@@ -10,6 +10,11 @@ import { Logger } from "@nestjs/common";
 import { OnEvent } from "@nestjs/event-emitter";
 import { Events } from "src/events/events.enum";
 import { EventEmitter2 } from "@nestjs/event-emitter";
+import { Lead } from "src/modules/lead-management/entities/leads.entity";
+import { ChannelsEnum, LeadCommunication } from "src/modules/lead-management/entities/leadCommunication.entity";
+import { CreateLeadCommunicationDto } from "src/modules/lead-management/dto/lead-communication.dto";
+import { OrganizationLead } from "src/modules/lead-management/entities/organizationLeads.entity";
+import { LeadManagementService } from "src/modules/lead-management/leadManagement.service";
 @Injectable()
 export class EmailStorage{
 
@@ -23,7 +28,10 @@ export class EmailStorage{
         private readonly emailThreadRepository: Repository<EmailThreads>,
 
         @Inject(EventEmitter2)
-        private readonly eventEmitter: EventEmitter2
+        private readonly eventEmitter: EventEmitter2,
+
+        @Inject(LeadManagementService)
+        private readonly leadManagementService: LeadManagementService
     ){}
 
     @OnEvent(Events.EMAIL_SENT)
@@ -53,6 +61,16 @@ export class EmailStorage{
 
         const newMessage = await this.emailSentRecRepository.save(sentRec);
         this.updateLastInteractedAt(sentRecDto.threadId, newMessage.createdAt);
+
+        const organizationLead = await this.getOrganizationLead(sentRecDto.threadId);
+        const leadCommunicationDto:CreateLeadCommunicationDto = {
+            ...organizationLead,
+            channel:ChannelsEnum.EMAIL,
+            isIncoming:sentRecDto.isIncoming,
+        }
+        
+        this.eventEmitter.emit(Events.LEAD_COMMUNICATED, leadCommunicationDto);
+        
         return newMessage;
     }
 
@@ -69,5 +87,25 @@ export class EmailStorage{
         }, {
             lastInteractedAt: lastInteractedAt
         });
+    }
+
+    async getOrganizationLead(threadId: string){
+        const thread = await this.emailThreadRepository.findOne({
+            where: {threadId},
+            relations:[
+                'mailboxAccount',
+                'generatedMessage',
+                'generatedMessage.lead',
+                'mailboxAccount.organization',
+                'generatedMessage.lead.recipientCompany'
+            ]
+        });
+
+        const organization = thread.mailboxAccount.organization;
+        const organizationLead = await this.leadManagementService.getLeadOrganization(organization.id,thread.generatedMessage.lead.id);
+        return {
+            organizationLeadId: organizationLead.id,
+            recipientCompanyId: thread.generatedMessage.lead.recipientCompany.id
+        };
     }
 }

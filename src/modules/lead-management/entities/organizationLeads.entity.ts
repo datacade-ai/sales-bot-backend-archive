@@ -33,6 +33,12 @@ export class OrganizationLead extends BaseEntity {
   @Column({ name: 'talking_points', type: 'jsonb', nullable: true })
   talkingPoints: Record<string, any>;
 
+  @Column({name:'is_discarded',type:'boolean',default:false})
+  isDiscarded:boolean;
+
+  @Column({name: 'reason_for_discard',type:'text',nullable:true})
+  reasonForDiscard:string;
+
   @ManyToOne(()=>Campaign)
   @JoinColumn({name:'campaign_id',foreignKeyConstraintName:'campaign-OrganizationLead'})
   campaign:Campaign;

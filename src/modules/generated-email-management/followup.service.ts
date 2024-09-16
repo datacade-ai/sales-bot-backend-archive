@@ -39,6 +39,26 @@ export class FollowupService {
         private emailService: EmailService
     ) {}
 
+    async getFollowupMessages(organizationId:number){
+        const followups = await this.followupRepository.createQueryBuilder("followup")
+            .leftJoin("followup.generatedMessage","generatedMessage")
+            .leftJoin("generatedMessage.lead","lead")
+            .leftJoin("generatedMessage.campaign","campaign")
+            .leftJoin("campaign.userOrganization","userOrganization")
+            .where("userOrganization.organizationId = :organizationId",{organizationId})
+            .andWhere("followup.status = :status",{status:FollowupStatus.SCHEDULED})
+            .select([
+                "followup.id",
+                "followup.followupDate",
+                "followup.status",
+                "generatedMessage.id",
+                "generatedMessage.subject",
+                "generatedMessage.body",
+                "lead.id",
+                "lead.email"
+            ])
+    }
+
     async getFollowupsForGeneratedMessage(generatedMessageId:number){
         return this.followupRepository.find({where:{
             generatedMessageId,
@@ -54,7 +74,7 @@ export class FollowupService {
 
     async saveFollowUp(requestCreateFollowupDto:RequestCreateFollowupDto){ 
         
-        const generatedMessage = await requestCreateFollowupDto.queryRunner.read<GenerateMessage>(GenerateMessage,{id:requestCreateFollowupDto.generatedMessageId});
+        const generatedMessage = await requestCreateFollowupDto.queryRunner.read<GenerateMessage>(GenerateMessage,{where:{id:requestCreateFollowupDto.generatedMessageId}});
         
         if(!generatedMessage){
             throw new Error('Generated message not found');
@@ -133,7 +153,8 @@ export class FollowupService {
             {
                 where:{
                     status: FollowupStatus.SCHEDULED,
-                    followupDate: LessThanOrEqual(new Date())
+                    followupDate: LessThanOrEqual(new Date()),
+                    isCurrent: true
                 },
                 relations: [
                     "generatedMessage",

@@ -118,12 +118,14 @@ export class LeadTransaction {
 
     async createGenerateMessage(response:MainResponseDto, queryRunner:CustomQueryRunner) {
         const lead = await this.createLead(response,queryRunner);
-        const campaign = await queryRunner.read<Campaign>(Campaign,{id:response.campaign_id});
+        const campaign = await queryRunner.read<Campaign>(Campaign,{where:{id:response.campaign_id}});
         console.log(`adding lead for campaign ${campaign.id}`);
+        
         if (!campaign) {
             this.logger.error(`Campaign with id ${response.campaign_id} not found`);
             throw new BadRequestException(`Campaign with id ${response.campaign_id} not found`);
         }
+        
         const rawGeneratedMessage = response.emails.filter(email => email.order === 0)[0];
         const rawFollowupMessage = response.emails.filter(email => email.order > 0);
 

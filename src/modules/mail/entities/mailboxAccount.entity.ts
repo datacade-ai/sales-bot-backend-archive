@@ -28,6 +28,9 @@ export class MailboxAccount extends BaseEntity {
     @JoinColumn({name: "organization_id", foreignKeyConstraintName: "organization-mailboxAccount"})
     organization: Organizations;
 
+    @Column({name:"organization_id",nullable:true})
+    organizationId: number;
+
     @OneToOne(()=> History, history => history.mailboxAccount)
     history: History;
 
