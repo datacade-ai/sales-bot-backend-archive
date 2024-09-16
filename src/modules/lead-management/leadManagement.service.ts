@@ -48,6 +48,7 @@ export class LeadManagementService {
             .addSelect("campaign.name", "campaignName")
             .addSelect("organization_lead.id", "org_lead_id")
             .addSelect("leads.id", "leadId")
+            .addSelect("leads.photoURL", "photoURL")
 
         const selectedLeads = await query
             .limit(recordsOnPage)
