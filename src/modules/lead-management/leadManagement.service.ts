@@ -9,6 +9,9 @@ import { CreateLeadCommunicationDto } from "./dto/lead-communication.dto";
 import { LeadCommunication } from "./entities/leadCommunication.entity";
 import { GenerateMessage } from "../generated-email-management/entities/generateMessage.entity";
 import { GeneratedMessageService } from "../generated-email-management/generatedMessage.service";
+import { FilterOperator, FilterSuffix, Paginate, PaginateQuery, paginate, Paginated } from 'nestjs-paginate'
+import { ReturnLeadGridDto } from "./dto/return-lead-grid.dto";
+
 
 @Injectable()
 export class LeadManagementService {
@@ -26,52 +29,46 @@ export class LeadManagementService {
         private readonly generateMessageService: GeneratedMessageService
     ) {}
 
-    async allowedLeadsForOrganization(organization:Organizations,page:number = 0,recordsOnPage:number=10){
-        page = page || 1;
-        recordsOnPage = recordsOnPage || 10;
-
-        const query = this.organizationLeadRepository
-            .createQueryBuilder('organization_lead')
-            
-            .innerJoin('organization_lead.organization', 'organization')
-            .innerJoin('organization_lead.lead', 'leads')
-            .leftJoin("leads.recipientCompany", "recipientCompany")
-            .leftJoin("organization_lead.campaign", "campaign")
-            
-            .where('organization.id = :organizationId', {organizationId:organization.id })
-
-            .select("leads.firstName", "firstName")
-            .addSelect("leads.lastName", "lastName")
-            .addSelect("leads.email", "email")
-            .addSelect("recipientCompany.companyName", "companyName")
-            .addSelect("organization_lead.isDiscarded", "isDiscarded")
-            .addSelect("campaign.name", "campaignName")
-            .addSelect("organization_lead.id", "org_lead_id")
-            .addSelect("leads.id", "leadId")
-            .addSelect("leads.photoURL", "photoURL")
-
-        const selectedLeads = await query
-            .limit(recordsOnPage)
-            .offset((page - 1) * recordsOnPage)
-            .getRawMany();
+    async allowedLeadsForOrganization(query:PaginateQuery,organizationId:number) {
+        const paginated = await paginate(query, this.organizationLeadRepository, {
+            where: {
+                organization: {id: organizationId},
+                isDiscarded:false
+            },
+            sortableColumns: [
+                'lead.firstName',
+                'lead.lastName',
+                'lead.recipientCompany.companyName',
+                'lead.email',
+                'lastContactedAt'
+            ],
+            defaultSortBy: [['lastContactedAt', 'DESC']],
+            searchableColumns: [
+                'lead.firstName',
+                'lead.lastName',
+                'lead.recipientCompany.companyName',
+                'lead.email',
+            ],
+            relations: ['lead','lead.recipientCompany','campaign']
+        });
         
-        const count = await query.getCount()
+        const transformedData:ReturnLeadGridDto[] = paginated.data.map(item => {
+            return {
+                isDiscarded: item.isDiscarded,
+                leadId: item.lead.id,
+                firstName: item.lead.firstName,
+                lastName: item.lead.lastName,
+                photoURL: item.lead.photoURL,
+                email: item.lead.email,
+                companyName: item.lead.recipientCompany?.companyName,
+                campaignName: item.campaign.name,
+                lastCommunication: item.lastContactedAt
+            }
+        })
 
-        for (const lead of selectedLeads) {
-            const orgLeadId = lead.org_lead_id
-            delete lead.org_lead_id
+        paginated.data = transformedData as unknown as OrganizationLead[]
 
-            const lastCommunication = await this.getLastContactedDate(orgLeadId);
-            lead.lastCommunication = lastCommunication;
-        }
-
-        return {
-            totalRecords: count,
-            totalPages: Math.ceil(count / recordsOnPage),
-            currentPage: page,
-            recordsOnPage: recordsOnPage > count ? count : recordsOnPage,
-            content:selectedLeads,
-        }
+        return paginated
     }
 
     async getLastContactedDate(organizationLeadId:number){

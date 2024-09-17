@@ -24,7 +24,10 @@ export class LeadListenerService {
     private readonly organizationRepository: OrganizationService,
 
     @InjectRepository(LeadCommunication)
-    private readonly leadCommunicationRepository: Repository<LeadCommunication>
+    private readonly leadCommunicationRepository: Repository<LeadCommunication>,
+
+    @InjectRepository(OrganizationLead)
+    private readonly organizationLeadRepository: Repository<OrganizationLead>
   ) {}
 
   async createLeadEmploymentHistory(data:EventLeadHistoryDto) {
@@ -95,5 +98,14 @@ export class LeadListenerService {
     const leadCommunication = this.leadCommunicationRepository.create(data);
     await this.leadCommunicationRepository.save(leadCommunication);
     this.logger.log(`Lead communication created with id ${leadCommunication.id}`);
+
+    const organizationLead = await this.organizationLeadRepository.findOne({
+      where: {
+        id: data.organizationLeadId
+      }
+    });
+
+    organizationLead.lastContactedAt = new Date();
+    await this.organizationLeadRepository.save(organizationLead);
   }
 }

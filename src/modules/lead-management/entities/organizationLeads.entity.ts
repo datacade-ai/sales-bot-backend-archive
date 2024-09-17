@@ -45,4 +45,7 @@ export class OrganizationLead extends BaseEntity {
 
   @Column({name:'campaign_id',nullable:true})
   campaignId:number;
+
+  @Column({name:'last_contacted_at',type:'timestamp',nullable:true})
+  lastContactedAt:Date;
 }
