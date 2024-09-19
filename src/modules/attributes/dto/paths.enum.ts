@@ -51,5 +51,7 @@ export enum ApiPaths {
   LEAD_DISCARD = '/leads/discard',
   LEAD_UN_DISCARD = '/leads/un-discard',
   GET_FOLLOWUP_MESSAGES = '/messages/followup',
-  SET_MAILBOX_ACTIVE = '/mail/set-mailbox-active'
+  SET_MAILBOX_ACTIVE = '/mail/set-mailbox-active',
+  NOTIFICATION = '/events/sse',
+  NOTIFICATION_SEND = '/events/send-notification'
 }
