@@ -15,9 +15,6 @@ export class EventsController {
     ) {}
 
     @Sse('sse')
-    @SkipPermission()
-    @SkipAuth()
-    @SkipOrganization()
     sse(@User() user: UserEntity): Observable<MessageEvent> {
         return this.eventService.getEventStream(user.id);
     }
