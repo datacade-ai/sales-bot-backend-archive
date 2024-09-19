@@ -4,7 +4,6 @@ import { Logger,forwardRef } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { GmailService } from './gmail.service';
 import { MailService } from '../mail.service';
-import { writeFile } from 'fs';
 import { GmailHistoryProvider } from './history.service';
 import { InputHistoryDto } from './dto/inputHistory.dto';
 import { EmailStorage } from '../meassage-storage/emailStorage.service';
@@ -13,6 +12,7 @@ import { gmail_v1 } from 'googleapis';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { GeneratedMessageService } from 'src/modules/generated-email-management/generatedMessage.service';
 import { Events } from 'src/events/events.enum';
+import { EmailThreads } from '../meassage-storage/entities/emailThread.entity';
 
 @Injectable()
 export class GCloudProvider{
@@ -80,9 +80,14 @@ export class GCloudProvider{
             return;
           } else {
             historyInfo.forEach(async (history:gmail_v1.Schema$HistoryMessageAdded) => {
-              const thread = await this.emailStorage.getThread(history.message.threadId);
+              let thread:EmailThreads;
+              thread = await this.emailStorage.getThread(history.message.threadId);
               
               if (!thread){
+                thread = await this.emailStorage.getThreadByEmails(messageData.emailAddress,history.message.from);
+              }
+
+              if(!thread){
                 this.logger.debug(`email received from ${history.message.from} but it was ignores since the thread id did not exist in the database`);
                 return;
               }

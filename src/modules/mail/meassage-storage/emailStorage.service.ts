@@ -81,6 +81,22 @@ export class EmailStorage{
         });
     }
 
+    async getThreadByEmails(recipientEmail: string, senderEmail: string): Promise<EmailThreads>{
+        const thread = await this.emailThreadRepository.findOne({
+            where: {
+                mailboxAccount: {
+                    email: recipientEmail
+                },
+                sentTo: senderEmail
+            },
+            relations: ['mailboxAccount', 'generatedMessage'],
+            order: {
+                createdAt: 'DESC'
+            }
+        });
+        return thread;
+    }
+
     async updateLastInteractedAt(threadId: string, lastInteractedAt: Date): Promise<void> {
         await this.emailThreadRepository.update({
             threadId: threadId

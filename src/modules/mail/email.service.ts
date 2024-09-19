@@ -43,7 +43,7 @@ export class EmailService {
         var returnData:EmailSentResponse;
         await mailbox.setCredentials(mailboxAccountId.toString());
         
-        const response = await mailbox.sendEmail(emailDto.to, emailDto.subject, emailDto.message);
+        const response = await mailbox.sendEmail(emailDto.to, emailDto.subject, emailDto.message,emailDto.threadId);
         returnData = {
             threadId: response.threadId,
             mailboxAccount: response.mailboxAccount

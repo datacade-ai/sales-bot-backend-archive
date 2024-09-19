@@ -1,22 +1,28 @@
-import { Controller,Sse,MessageEvent, Param, Post, Body, Query, Logger, UsePipes, ValidationPipe } from '@nestjs/common';
+import { Controller,Sse,MessageEvent, Param, Post, Body, Query, Logger, UsePipes, ValidationPipe, Header, UseInterceptors } from '@nestjs/common';
 import { Observable } from 'rxjs';
 import { Event, EventsService } from './events.service';
-import { User } from '../../decorators/user.decorator';
-import { User as UserEntity } from '../home/redacted/user.entity';
 import { SkipAuth, SkipOrganization, SkipPermission } from 'src/guards/skip.decorator';
 import { DataDto, NotificationDto } from './dto/notification.dto';
+import { CustomJwtService } from '../auth/jwt/jwt.service';
 
 @Controller('events')
 export class EventsController {
 
     private logger = new Logger(EventsController.name);
     constructor(
-        private readonly eventService: EventsService
+        private readonly eventService: EventsService,
+        private readonly jwtService: CustomJwtService
     ) {}
 
     @Sse('sse')
-    sse(@User() user: UserEntity): Observable<MessageEvent> {
-        return this.eventService.getEventStream(user.id);
+    @SkipPermission()
+    @SkipAuth()
+    @SkipOrganization()
+    async sse(@Query('token') token: string): Promise<Observable<MessageEvent>> {
+        const decodedToken = await this.jwtService.verifyToken(token);
+        const id = decodedToken.id;
+        console.log(id);
+        return this.eventService.getEventStream(id);
     }
 
     @Post('send-notification')
@@ -30,7 +36,7 @@ export class EventsController {
             data
         }
         this.eventService.sendNotification(notificationDto);
-
+        this.logger.log(`Notification sent to user ${userId}`);
         return notificationDto;
     }
 }
