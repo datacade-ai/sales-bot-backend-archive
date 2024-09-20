@@ -59,7 +59,9 @@ export class EmailService {
         }
 
         this.logger.log("Creating a thread and scheduling the followups");
-        this.eventEmitter.emit(Events.EMAIL_SENT, emailThreadDto);
+        if (!emailDto.threadId){
+            this.eventEmitter.emit(Events.EMAIL_SENT, emailThreadDto);
+        }
         
         await this.generatedMessageService.approveMessage(emailDto.generatedMessage.id);
         return returnData;
