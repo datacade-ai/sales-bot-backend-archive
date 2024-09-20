@@ -29,16 +29,24 @@ export class LeadManagementService {
         private readonly generateMessageService: GeneratedMessageService
     ) {}
 
-    getCommunicationHistory(organizationLeadId:number){
+    async getCommunicationHistoryBulk(organizationLeadIds: number[]): Promise<Record<number, any[]>> {
         const query = this.leadCommunicationRepository.createQueryBuilder('leadCommunication')
-        .select('leadCommunication.createdAt', 'createdAt')
-        .addSelect('leadCommunication.channel', 'channel')
-        .addSelect('leadCommunication.createdAt', 'createdAt')
-        .where('leadCommunication.organizationLeadId = :organizationLeadId', { organizationLeadId })
-        .orderBy('leadCommunication.createdAt', 'DESC')
-
-        return query.getRawMany()
-    }
+          .select('leadCommunication.organizationLeadId', 'organizationLeadId')
+          .addSelect('leadCommunication.createdAt', 'createdAt')
+          .addSelect('leadCommunication.channel', 'channel')
+          .where('leadCommunication.organizationLeadId IN (:...organizationLeadIds)', { organizationLeadIds })
+          .orderBy('leadCommunication.organizationLeadId', 'ASC')
+          .addOrderBy('leadCommunication.createdAt', 'DESC');
+    
+        const results = await query.getRawMany();
+        
+        const result = organizationLeadIds.reduce((acc,curr)=>{
+            acc[curr] = results.filter(item=>item.organizationLeadId === curr)
+            return acc
+        },{} as Record<number,any[]>)
+        
+        return result;
+      }
 
     async allowedLeadsForOrganization(query:PaginateQuery,organizationId:number) {
         const paginated = await paginate(query, this.organizationLeadRepository, {
@@ -63,9 +71,10 @@ export class LeadManagementService {
             relations: ['lead','lead.recipientCompany','campaign']
         });
         
+        const organizationLeadIds = paginated.data.map(item => item.id)
+        const communications = await this.getCommunicationHistoryBulk(organizationLeadIds)
+        console.log(communications)
         const transformedData:Promise<ReturnLeadGridDto>[] = paginated.data.map(async (item) => {
-            try {
-                const communications = await this.getCommunicationHistory(item.id)
                 return {
                     isDiscarded: item.isDiscarded,
                     leadId: item.lead.id,
@@ -76,14 +85,9 @@ export class LeadManagementService {
                     companyName: item.lead.recipientCompany?.companyName,
                     campaignName: item.campaign.name,
                     lastCommunication: item.lastContactedAt,
-                    communicationHistory: communications
+                    communicationHistory: communications[item.id]
                 }
-            } catch (error) {
-                console.log(error)
-            }
-            
-            
-        })
+            })
 
         paginated.data = await Promise.all(transformedData) as unknown as OrganizationLead[]
 
@@ -151,7 +155,7 @@ export class LeadManagementService {
 
         const count = await query.getCount()
 
-        const communicationHistory = await this.getCommunicationHistory(selectedLead.oid)
+        const communicationHistory = await this.getCommunicationHistoryBulk([selectedLead.oid])
         const talkingPoints = await this.getTalkingPointsForLead(organizationId,selectedLead.id)
         selectedLead.talkingPoints = talkingPoints ? talkingPoints.talkingPoints : []
         selectedLead.communicationHistory = communicationHistory
