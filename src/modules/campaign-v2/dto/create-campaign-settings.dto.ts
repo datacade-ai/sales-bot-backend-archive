@@ -2,6 +2,7 @@ import { IsArray, IsNumber, IsString } from 'class-validator';
 import { Type } from 'class-transformer';
 import { Campaign } from '../entities/campaigns.entity';
 import { ApiProperty } from '@nestjs/swagger';
+import { ValidateNested } from 'class-validator';
 
 type DayOfWeek = 0 | 1 | 2 | 3 | 4 | 5 | 6;
 
@@ -19,23 +20,23 @@ export class CampaignSettingsDto {
     
     @ApiProperty()
     @IsString()
-    _allowSendingFrom: string;
+    allowSendingFrom: string;
 
     @ApiProperty()
     @IsString()
-    _allowSendingTo: string;
+    allowSendingTo: string;
 
     @ApiProperty({type: FollowupObjectDto, isArray: true})
     @IsArray()
+    @ValidateNested({each: true})
+    @Type(() => FollowupObjectDto)
     followups: FollowupObjectDto[];
 
     @ApiProperty({type: Number, isArray: true, enum: [0,1,2,3,4,5,6]})
     @IsArray()
     dayOfWeek: DayOfWeek[];
 
-    @Type(()=>Campaign)
     campaign?: Campaign;
 
-    @IsNumber()
     createdBy:number;
 }

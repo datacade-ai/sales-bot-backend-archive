@@ -1,4 +1,4 @@
-import { Controller, Post, Body, Req, Get } from "@nestjs/common";
+import { Controller, Post, Body, Req, Get, UsePipes, ValidationPipe } from "@nestjs/common";
 import { CampaignsService } from "./campaigns.service";
 import { MainCampaignDto } from "./dto/main.dto";
 import { ApiOperation, ApiTags } from "@nestjs/swagger";
@@ -16,6 +16,7 @@ export class CampaignController {
 
   @Post()
   @ApiOperation({summary:'Create Campaign'})
+  @UsePipes(new ValidationPipe({ transform: true }))
   async createCampaign(
     @UserOrganization() userOrganization:UserOrganizations,
     @Body() mainCampaignDto: MainCampaignDto

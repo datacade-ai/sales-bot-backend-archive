@@ -5,26 +5,23 @@ import { Campaign } from '../entities/campaigns.entity';
 
 export class SearchParamsDto {
 
-    @Type(()=>Campaign)
     campaign?: Campaign;
 
     @IsArray()
     @IsString({ each: true })
-    @IsOptional()
-    keyword?: string[];
+    @IsNotEmpty()
+    keywords: string[];
 
     @IsArray()
     @IsString({ each: true })
-    @IsOptional()
-    locations?: string[];
-
+    locations: string[];
+    
     @IsNumber()
-    @IsOptional()
-    leadPerCompany?: number;
+    leadPerCompany: number;
 
     @IsNotEmpty()
     @IsObject()
     @ValidateNested()
-    @Type(() => NumEmployeesRangeDto)  // Assuming EmployeeRange is properly defined
+    @Type(() => NumEmployeesRangeDto)
     numEmployeesRange: NumEmployeesRangeDto;
 }

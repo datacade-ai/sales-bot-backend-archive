@@ -1,5 +1,5 @@
 import { Type } from 'class-transformer';
-import { IsString, IsNotEmpty, IsOptional, IsNumber, IsBoolean, IsArray, IsEnum } from 'class-validator';
+import { IsString, IsNotEmpty, IsOptional, IsNumber, IsBoolean, IsArray, IsEnum, ValidateNested } from 'class-validator';
 import { Campaign } from '../entities/campaigns.entity';
 import { Persona } from '../entities/personas.entity';
 import { ApiProperty } from '@nestjs/swagger';
@@ -8,26 +8,25 @@ import { Approch } from './approch.enum';
 import { ProductService } from '../entities/campaignsDetails.entity';
 
 export class CampaignDetailsDto {
-
-    @ApiProperty()
-    @Type(() => Campaign)
     campaign?: Campaign;
 
     @ApiProperty({ type: CreatePersonaDto, isArray: true })
+    @ValidateNested()
     @Type(() => CreatePersonaDto)
     personas?: CreatePersonaDto[];
 
-    @IsNumber()
     createdBy?: number;
 
     @ApiProperty()
     @IsNotEmpty()
     @IsString()
+    @IsEnum(Approch)
     approach: Approch;
 
     @ApiProperty()
     @IsNotEmpty()
     @IsString()
+    @IsEnum(ProductService)
     targetCompanyProductService: ProductService;
 
     @ApiProperty()
@@ -36,7 +35,6 @@ export class CampaignDetailsDto {
     productServiceDescription: string;
 
     @ApiProperty()
-    @IsNotEmpty()
     @IsString()
     purpose: string;
 
@@ -56,25 +54,21 @@ export class CampaignDetailsDto {
     pricePerYearUSD: number;
 
     @ApiProperty()
-    @IsOptional()
     @IsArray()
     @IsString({ each: true })
     jobTitles: string[];
 
     @ApiProperty()
-    @IsOptional()
     @IsArray()
     @IsString({ each: true })
     painPoints: string[];
 
     @ApiProperty()
-    @IsOptional()
     @IsArray()
     @IsString({ each: true })
     keyFeatures: string[];
 
     @ApiProperty()
-    @IsOptional()
     @IsArray()
     @IsString({ each: true })
     proofPoints: string[];
