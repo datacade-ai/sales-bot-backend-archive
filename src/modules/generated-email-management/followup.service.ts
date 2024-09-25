@@ -115,7 +115,7 @@ export class FollowupService {
 
         for (const followup of followups) {
             let dateOffset:number;
-            const chosenFollowup = followup.generatedMessage.campaign.campaignSettings.followups.filter(f => f.order === followup.followupNumber)
+            const chosenFollowup = followup.generatedMessage.campaign.followups.filter(f => f.order === followup.followupNumber)
             dateOffset = chosenFollowup[0].daysAfter;
             
             followup.status = FollowupStatus.SCHEDULED;
@@ -137,8 +137,8 @@ export class FollowupService {
             followup.generatedMessage.lead.country,
             followup.generatedMessage.lead.city
         ); 
-        const from = this.schedulingService.timeStringFromDate(followup.generatedMessage.campaign.campaignSettings.allowSendingFrom);
-        const to = this.schedulingService.timeStringFromDate(followup.generatedMessage.campaign.campaignSettings.allowSendingTo);
+        const from = followup.generatedMessage.campaign.allowSendingFrom
+        const to = followup.generatedMessage.campaign.allowSendingTo
         return this.schedulingService.canSendMessage(
             from,
             to,

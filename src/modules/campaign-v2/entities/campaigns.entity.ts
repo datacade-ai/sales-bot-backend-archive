@@ -6,18 +6,14 @@ import { BaseEntity } from "src/entity-base/base.entity";
 import { SearchParameters } from "./campaignsSearchParams.entity";
 import { UserOrganizations } from "src/modules/roles/entities/userOrganization.entity";
 import { Approch } from "../dto/approch.enum";
+import { Persona } from "./personas.entity";
+import { ProductService,FollowupObject,DayOfWeek,EmployeeRange } from "./campaign.enum";
 
 @Entity()
 @Index(["name"])
 export class Campaign extends BaseEntity {
     @Column({unique:false})
     name: string; 
-
-    @Column({name:'duplicate_campaign_id',nullable:true })
-    duplicateCampaignId: number;
-    
-    @Column({name:'organization_campaign_id',nullable:true })
-    originalCampaignId: number;
 
     @ManyToOne(()=>UserOrganizations)
     @JoinColumn({name:'user_organization_id',foreignKeyConstraintName:'userOrganization-campaign'})
@@ -38,8 +34,68 @@ export class Campaign extends BaseEntity {
     @Column({ default: true,name:'is_active' })
     isActive: boolean;
 
-    @Column({ default: true,name:'is_published' })
-    isPublished: boolean;
+    @Column({name:"approch",nullable:true,default:Approch.PERSONALIZED})
+    approach: Approch;   
+
+    @Column({name: 'product_service_description', nullable: true})
+    productServiceDescription: string;
+
+    @Column({nullable: true})
+    purpose: string;
+
+    @Column({name: 'product_service_name', nullable: true})
+    productServiceName: string;
+
+    @Column({name: 'product_service',type: 'varchar', default: ProductService.PRODUCT, nullable: true})
+    productService: ProductService;
+
+    @Column({name:"target_company_product_service", nullable:true, type: 'varchar', default: ProductService.PRODUCT})
+    targetCompanyProductService: string;
+
+    @Column({type:"float",name: 'price_per_year_usd', nullable: true})
+    pricePerYearUSD: number;
+
+    @Column({type:"text",name: 'job_titles', array: true, nullable: true})
+    jobTitles: string[];
+
+    @Column({name: 'target_previous_leads',default:false, nullable: true})
+    targetPreviousLeads: boolean;
+
+    @Column({type:"text",name: 'pain_points', array: true, nullable: true})
+    painPoints: string[];
+
+    @Column({type:"text",name: 'key_features', array: true, nullable: true})
+    keyFeatures: string[];
+
+    @Column({type:"text",name: 'proof_points', array: true, nullable: true})
+    proofPoints: string[];
+
+    @OneToMany(() => Persona, persona => persona.campaign, { nullable: true })
+    personas: Persona[];
+
+    @Column({ type: 'time',name: 'allow_sending_from', nullable: true })
+    allowSendingFrom: string;
+
+    @Column({ type: 'time',name: 'allow_sending_to', nullable: true })
+    allowSendingTo: string;
+
+    @Column({type: 'jsonb', name: 'followups',default: () => "'[]'", nullable: true})
+    followups: FollowupObject[];
+
+    @Column({type:"int",array:true ,name: 'day_of_week',default: () => "'{0,1,2,3,4,5,6}'", nullable: true})
+    dayOfWeek:DayOfWeek[];
+
+    @Column({name: 'keywords',type: 'text', array: true, nullable: true})
+    keywords: string[];
+
+    @Column({name: 'locations',type: 'text', array: true,nullable:true})
+    locations: string[];
+
+    @Column({name: 'lead_per_company',type: 'int',default: 2})
+    leadPerCompany: number;
+
+    @Column({name: 'employee_number_range',type: 'jsonb',nullable:true})
+    numEmployeesRange: EmployeeRange;
 
     @OneToOne(() => CampaignDetails, campaignDetails => campaignDetails.campaign)
     campaignDetails: CampaignDetails;

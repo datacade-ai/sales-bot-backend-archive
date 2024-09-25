@@ -74,8 +74,8 @@ export class SchedulingService {
             throw new BadRequestException('message already approved');
         }
 
-        const from = this.timeStringFromDate(generatedMessage.campaign.campaignSettings.allowSendingFrom);
-        const to = this.timeStringFromDate(generatedMessage.campaign.campaignSettings.allowSendingTo);
+        const from = generatedMessage.campaign.allowSendingFrom
+        const to = generatedMessage.campaign.allowSendingTo
         const timezone = this.getTimezone(generatedMessage.lead.country,generatedMessage.lead.city);
 
         const scheduleDto:CreateScheduleDto = {

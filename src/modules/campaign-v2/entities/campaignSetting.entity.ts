@@ -16,10 +16,10 @@ export class CampaignSettings extends BaseEntity{
     campaign: Campaign;
 
     @Column({ type: 'time',name: 'allow_sending_from' })
-    private _allowSendingFrom: string;
+    _allowSendingFrom: string;
 
     @Column({ type: 'time',name: 'allow_sending_to' })
-    private _allowSendingTo: string;
+    _allowSendingTo: string;
 
     @Column({type: 'jsonb', name: 'followups',default: () => "'[]'"})
     followups: FollowupObject[];

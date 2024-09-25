@@ -1,4 +1,4 @@
-import dataSource from "src/common/db/config/db.config";
+import { dataSource } from "src/common/db/config/db.config";
 import { DeepPartial, EntityTarget, FindManyOptions, FindOneOptions, FindOptions, FindOptionsRelations, FindOptionsWhere, ObjectLiteral, QueryRunner } from "typeorm";
 import { InternalServerErrorException, Logger } from "@nestjs/common";
 import { IsolationLevel } from "typeorm/driver/types/IsolationLevel";

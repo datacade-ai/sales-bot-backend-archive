@@ -3,13 +3,13 @@ import * as bcrypt from 'bcrypt';
 
 @Injectable()
 export class PasswordHashingService {
-  async hashPassword(password: string): Promise<string> {
+  static async hashPassword(password: string): Promise<string> {
     const saltRounds = 10;
     const hashedPassword = await bcrypt.hash(password, saltRounds);
     return hashedPassword;
   }
 
-  async comparePasswords(
+  static async comparePasswords(
     password: string,
     hashedPassword: string,
   ): Promise<boolean> {

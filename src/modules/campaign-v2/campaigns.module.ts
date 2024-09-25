@@ -10,15 +10,17 @@ import { LeadTransaction } from './lead-transaction/leadTransaction';
 import { LeadManagementModule } from '../lead-management/leadManagement.module';
 import { CampaignsService } from './campaigns.service';
 import { GeneratedEmailManagementModule } from '../generated-email-management/generatedMessageManagement.module';
+import { CampaignsV2Service } from './campaignsv2.service';
+import { Persona } from './entities/personas.entity';
 
 @Module({
-    providers: [CampaignsService, LeadTransaction],
+    providers: [CampaignsService, LeadTransaction,CampaignsV2Service],
     controllers: [
         CampaignAIController,
         CampaignController,
     ],
     imports: [
-        TypeOrmModule.forFeature([Campaign,CampaignDetails,CampaignSettings,SearchParameters]),
+        TypeOrmModule.forFeature([Campaign,CampaignDetails,CampaignSettings,SearchParameters,Persona]),
         LeadManagementModule,
         forwardRef(()=>GeneratedEmailManagementModule)
     ],

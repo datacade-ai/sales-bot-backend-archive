@@ -14,8 +14,8 @@ export class CampaignDetailsDto {
     campaign?: Campaign;
 
     @ApiProperty({ type: CreatePersonaDto, isArray: true })
-    @Type(() => Persona)
-    personas?: Persona[];
+    @Type(() => CreatePersonaDto)
+    personas?: CreatePersonaDto[];
 
     @IsNumber()
     createdBy?: number;

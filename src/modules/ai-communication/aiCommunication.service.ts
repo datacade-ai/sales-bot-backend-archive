@@ -24,20 +24,42 @@ export class AiCommunicationService {
         this.logger.log('Sending campaign to AI');
         const structureData = {
             campaignDetails: {
-                ...campaign.campaignDetails,
+                approach: campaign.approach,
+                productServiceDescription: campaign.productServiceDescription,
+                purpose: campaign.purpose,
+                productServiceName: campaign.productServiceName,
+                productService: campaign.productService,
+                targetCompanyProductService: campaign.targetCompanyProductService,
+                pricePerYearUSD: campaign.pricePerYearUSD,
+                jobTitles: campaign.jobTitles,
+                targetPreviousLeads: campaign.targetPreviousLeads,
+                painPoints: campaign.painPoints,
+                proofPoints: campaign.proofPoints,
+                keyFeatures: campaign.keyFeatures,
+                personas: campaign.personas,
+
                 orgId: campaign.orgId,
                 campaignId: campaign.id,
                 companyName: campaign.companyName
             },
-            campaignSettings: campaign.campaignSettings,
-            searchParameters: campaign.searchParameters,
+            campaignSettings: {
+                allowSendingFrom: campaign.allowSendingFrom,
+                allowSendingTo: campaign.allowSendingTo,
+                followups: campaign.followups,
+                dayOfWeek: campaign.dayOfWeek,
+            },
+            searchParameters: {
+                keywords: campaign.keywords,
+                locations: campaign.locations,
+                leadPerCompany: campaign.leadPerCompany,
+                numEmployeesRange: campaign.numEmployeesRange
+            },
             }
 
         const sendData = snakecaseKeys(instanceToPlain(structureData));
-        
 
         const url = this.url.href + 'campaigns';
-        
+
         this.logger.debug(`Sending campaign to AI at ${url}`);
         
         let response:AxiosResponse = await axios.post(url, sendData,{

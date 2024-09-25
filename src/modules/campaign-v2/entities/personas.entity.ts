@@ -1,6 +1,7 @@
 import { Entity, Column, ManyToOne, JoinColumn } from 'typeorm';
 import { BaseEntity } from 'src/entity-base/base.entity';
 import { CampaignDetails } from './campaignsDetails.entity';
+import { Campaign } from './campaigns.entity';
 
 @Entity('persona')
 export class Persona extends BaseEntity{
@@ -9,7 +10,15 @@ export class Persona extends BaseEntity{
   @JoinColumn({ name: 'campaign_details_id',foreignKeyConstraintName: 'campaignDetails-persona'})
   campaignDetails: CampaignDetails;
 
-  @Column({name:"campaign_details_id"})
+  @ManyToOne(() => Campaign, campaign => campaign.personas)
+  @JoinColumn({ name: 'campaign_id',foreignKeyConstraintName: 'campaign-persona'})
+  campaign: Campaign;
+
+  @Column({name:"campaign_id",nullable:true})
+  campaignId: number;
+
+  // REMOVE THIS
+  @Column({name:"campaign_details_id",nullable:true})
   campaignDetailsId: number;
 
   @Column({ name: 'name', type: 'varchar', length: 255 })
@@ -20,9 +29,6 @@ export class Persona extends BaseEntity{
 
   @Column({name:"seniority",type:"varchar",array:true})
   seniority: string[];
-
-  @Column({name:"function",type:"varchar",array:true})
-  function: string[];
 
   @Column({type:"int",name: 'pain_points', array: true})
   painPointsMapping: number[];

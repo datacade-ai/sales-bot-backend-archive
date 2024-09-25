@@ -63,10 +63,10 @@ export class CampaignsService {
       
       const campaignDetails = await queryRunner.create<CampaignDetails>(CampaignDetails,dto.campaignDetails)
       
-      persona.forEach(async (p:Persona) => {
-        p.campaignDetailsId = campaignDetails.id
-        await queryRunner.create<Persona>(Persona,p)
-      })
+      // persona.forEach(async (p) => {
+      //   p.campaignDetailsId = campaignDetails.id
+      //   await queryRunner.create<Persona>(Persona,p)
+      // })
 
       await queryRunner.create<SearchParameters>(SearchParameters,dto.searchParameters);
 

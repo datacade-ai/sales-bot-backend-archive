@@ -19,13 +19,12 @@ export class UsersService {
   constructor(
     @InjectRepository(User)
     private readonly userRepository: Repository<User>,
-    private readonly Hash: PasswordHashingService,
     private readonly userOrganizationService: UserOrganizationService,
     private readonly roleService: RoleService
   ) {}
 
   async createUser(userDto: UserDto): Promise<User | BadRequestException> {
-    const password: string = await this.Hash.hashPassword(userDto.password);
+    const password: string = await PasswordHashingService.hashPassword(userDto.password);
 
     const userEmail = await this.userRepository.findOne({
       where: { email: userDto.email, isDeleted: false},
@@ -53,7 +52,7 @@ export class UsersService {
   }
 
   async adminCreateUser(userDto: UserDto,userId: number,organizationId:number): Promise<User | BadRequestException> {
-    const password: string = await this.Hash.hashPassword(userDto.password);
+    const password: string = await PasswordHashingService.hashPassword(userDto.password);
 
     const userEmail = await this.userRepository.findOne({
       where: { email: userDto.email, isDeleted: false},
@@ -146,7 +145,7 @@ export class UsersService {
       where: { id: id, isDeleted: false },
     });
     if (updateUserDto.password) {
-      updateUserDto.password = await this.Hash.hashPassword(
+      updateUserDto.password = await PasswordHashingService.hashPassword(
         updateUserDto.password,
       );
     }
