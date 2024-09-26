@@ -114,17 +114,18 @@ export class ThreadManagerService {
     }
 
     async getNextMailbox(organizationId: number):Promise<MailboxAccount> {
-        console.log('Finding next mailbox for organization: '+organizationId);
         const currentTime = new Date();
         const minutes = 5
         const compareDate = format(new Date(currentTime.getTime() - minutes * 60000),'yyyy-MM-dd HH:mm:ss.SSSSSS')
         
-        console.log('Comparing date: ',compareDate)
         const availableMailboxIds = await this.checkNewAdded(organizationId);
 
         if (availableMailboxIds.length > 0) {
+            this.logger.log('Newly added mailbox found with id: '+availableMailboxIds[0])
             return availableMailboxIds[0];
         }
+
+        this.logger.log('No newly added mailbox found, checking for available mailboxes...')
         
         const mailboxRecentlyUsed = this.threadRepository
             .createQueryBuilder('emailThreads')
@@ -135,7 +136,8 @@ export class ThreadManagerService {
             .andWhere('emailThreads.createdAt > :date', {date: compareDate} )
             .groupBy('mailboxAccount.id')
 
-        console.log(`Mailboxes used in the last ${minutes} minutes`,await mailboxRecentlyUsed.getRawMany())   
+        const mailboxRecentlyUsedRaw = await mailboxRecentlyUsed.getRawMany();
+        this.logger.log('Mailboxes used in the last '+minutes+' minutes that will be excluded: '+mailboxRecentlyUsedRaw.length)
 
         const mailboxWithCapacity = this.threadRepository
             .createQueryBuilder('emailThreads')
@@ -147,23 +149,32 @@ export class ThreadManagerService {
             .groupBy('mailboxAccount.id')
             .having('max("mailboxAccount".daily_capacity) > COUNT(emailThreads.id)')
         
-        console.log("all mailboxes with capacity",await mailboxWithCapacity.getRawMany())
+        const mailboxWithCapacityRaw = await mailboxWithCapacity.getRawMany();
+        this.logger.log("There are "+mailboxWithCapacityRaw.length+" mailboxes with capacity")
+
+        if (mailboxWithCapacityRaw.length === 0) {
+            this.logger.error('No mailboxes with capacity found for organization add more mailboxes or increase the daily capacity for the mailboxes '+organizationId);
+            return null;
+        } else if (mailboxRecentlyUsedRaw.length === mailboxWithCapacityRaw.length) {
+            this.logger.error(mailboxWithCapacityRaw.length +' mailboxes with capacity are all used in the past '+minutes+' minutes, the next mail can be sent after the next ~'+minutes+' minutes');
+            return null;
+        }
 
         const main = mailboxWithCapacity
             .andWhere(`mailboxAccount.id NOT IN (${mailboxRecentlyUsed.getQuery()})`)
             .andWhere('mailboxAccount.isActive = :isActive',{isActive:true})
             .setParameters(mailboxRecentlyUsed.getParameters());
 
-        console.log(main.getSql(),main.getParameters())
-        console.log("selected mailbox: ",await main.getRawMany())
+        this.logger.log("selected mailbox: ",await main.getRawMany())
 
         const mailboxes = await main.getRawMany();
 
         if (mailboxes.length === 0) {
-            this.logger.error('No mailboxes found for organization: '+organizationId);
+            this.logger.error('No active mailboxes found for organization activate atleast 1 mailbox to send the mail: '+organizationId);
             return null;
         } else {
-            const mailboxId = mailboxes[0].mailboxId;
+            const randomIndex = Math.floor(Math.random() * mailboxes.length);
+            const mailboxId = mailboxes[randomIndex].mailboxId;
             return await this.mailService.findMailboxById(mailboxId);
         }
     }
