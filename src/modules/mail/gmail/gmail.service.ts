@@ -87,19 +87,35 @@ export class GmailService implements IEmailServerAPI {
     return response;
   }
 
-  private createEmail(to: string, subject: string, message: string, threadId: string) {
-    const email = createMimeMessage();
-    email.setSender(this.mailboxAccount.email);
-    email.setSubject(subject);
-    email.setHeader('In-Reply-To', threadId);
-    email.setRecipient(to,{type:'To'});
-    email.setRecipient(this.mailboxAccount.email,{type:'From'});
-    email.addMessage({
-      contentType: 'text/html',
-      data: message,
-    });
-   
-    return email.asRaw();
+  private createEmail(to: string, subject: string, message: string, threadId?: string) {
+    try {
+      const email = createMimeMessage();
+
+      // Set the sender
+      email.setSender(this.mailboxAccount.email);
+
+      // Set recipients
+      email.setRecipient(to, { type: 'To' });
+
+      // Set thread ID if provided
+      if (threadId) {
+          email.setHeader('In-Reply-To', threadId);
+      }
+
+      // Set subject
+      email.setSubject(subject);
+
+      // Add message content
+      email.addMessage({
+          contentType: 'text/html',
+          data: message,
+      });
+
+      return email.asRaw();
+    } catch (error) {
+      this.logger.error('Error creating email:', error);
+      throw new Error('Failed to create email');
+    }
   }
 
   async getOrCreateLabel(labelName: string = 'AGENT SMITH') {
