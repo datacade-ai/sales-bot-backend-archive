@@ -4,11 +4,11 @@ import { gmail_v1, google } from 'googleapis';
 import { MailService } from '../mail.service';
 import { EmailFormat, IEmailSentResponse, IEmailServerAPI } from '../interfaces/EmailServerAPI.interface';
 import { EmailStorage } from '../meassage-storage/emailStorage.service';
-import { EmailThreadDto } from '../meassage-storage/dto/emailThread.dto';
-import { EmailSentRecDto } from '../meassage-storage/dto/emailSentRec.dto';
 import { Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { MailboxAccount } from '../entities/mailboxAccount.entity';
+import { createMimeMessage } from 'mimetext';
+
 @Injectable()
 export class GmailService implements IEmailServerAPI {
   private oauth2Client: OAuth2Client;
@@ -60,7 +60,7 @@ export class GmailService implements IEmailServerAPI {
     const gmail = google.gmail({ version: 'v1', auth: this.oauth2Client });
     const label = await this.getOrCreateLabel();
 
-    const raw = this.createEmail(to, subject, message);
+    const raw = this.createEmail(to, subject, message, threadId);
     this.logger.debug('Raw email: ', raw);
     const res = await gmail.users.messages.send({
       userId: 'REDACTED',
@@ -87,20 +87,19 @@ export class GmailService implements IEmailServerAPI {
     return response;
   }
 
-  private createEmail(to: string, subject: string, message: string) {
-    const str = [
-      'Content-Type: text/html; charset="UTF-8"\n',
-      'MIME-Version: 1.0\n',
-      `To: ${to}\n`,
-      `Subject: ${subject}\n\n`,
-      message,
-    ].join('');
-
-    return Buffer.from(str)
-      .toString('base64')
-      .replace(/\+/g, '-')
-      .replace(/\//g, '_')
-      .replace(/=+$/, '');
+  private createEmail(to: string, subject: string, message: string, threadId: string) {
+    const email = createMimeMessage();
+    email.setSender(this.mailboxAccount.email);
+    email.setSubject(subject);
+    email.setHeader('In-Reply-To', threadId);
+    email.setRecipient(to,{type:'To'});
+    email.setRecipient(this.mailboxAccount.email,{type:'From'});
+    email.addMessage({
+      contentType: 'text/html',
+      data: message,
+    });
+   
+    return email.asRaw();
   }
 
   async getOrCreateLabel(labelName: string = 'AGENT SMITH') {
