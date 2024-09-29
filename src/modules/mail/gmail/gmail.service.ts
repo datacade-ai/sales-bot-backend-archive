@@ -111,7 +111,7 @@ export class GmailService implements IEmailServerAPI {
           data: message,
       });
 
-      return email.asRaw();
+      return email.asEncoded();
     } catch (error) {
       this.logger.error('Error creating email:', error);
       throw new Error('Failed to create email');
