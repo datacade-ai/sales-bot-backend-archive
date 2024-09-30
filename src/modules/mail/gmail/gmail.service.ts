@@ -60,7 +60,7 @@ export class GmailService implements IEmailServerAPI {
     const gmail = google.gmail({ version: 'v1', auth: this.oauth2Client });
     const label = await this.getOrCreateLabel();
 
-    const raw = this.createEmail(to, subject, message, threadId);
+    const raw = await this.createEmail(to, subject, message, threadId);
     this.logger.debug('Raw email: ', raw);
     const res = await gmail.users.messages.send({
       userId: 'REDACTED',
@@ -87,7 +87,7 @@ export class GmailService implements IEmailServerAPI {
     return response;
   }
 
-  private createEmail(to: string, subject: string, message: string, threadId?: string) {
+  private async createEmail(to: string, subject: string, message: string, threadId?: string) {
     try {
       const email = createMimeMessage();
 
@@ -99,7 +99,9 @@ export class GmailService implements IEmailServerAPI {
 
       // Set thread ID if provided
       if (threadId) {
-          email.setHeader('In-Reply-To', threadId);
+          const thread:gmail_v1.Schema$Thread = await this.getThreads(threadId,EmailFormat.MINIMAL) as gmail_v1.Schema$Thread;
+
+          email.setHeader('In-Reply-To', thread.messages[0].id);
       }
 
       // Set subject
