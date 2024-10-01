@@ -160,14 +160,17 @@ export class ThreadManagerService {
             return null;
         }
 
-        const main = mailboxWithCapacity
-            .andWhere(`mailboxAccount.id NOT IN (${mailboxRecentlyUsed.getQuery()})`)
-            .andWhere('mailboxAccount.isActive = :isActive',{isActive:true})
-            .setParameters(mailboxRecentlyUsed.getParameters());
+        let main = mailboxWithCapacity
+            .andWhere('mailboxAccount.isActive = :isActive',{isActive:true});
 
-        this.logger.log("selected mailbox: ",await main.getRawMany())
+        if(mailboxRecentlyUsedRaw.length > 0) {
+            main = main.andWhere(`mailboxAccount.id NOT IN (${mailboxRecentlyUsed.getQuery()})`)
+            main.setParameters(mailboxRecentlyUsed.getParameters())
+        }
 
         const mailboxes = await main.getRawMany();
+
+        this.logger.log("selected mailbox: ",mailboxes.length)
 
         if (mailboxes.length === 0) {
             this.logger.error('No active mailboxes found for organization activate atleast 1 mailbox to send the mail: '+organizationId);
