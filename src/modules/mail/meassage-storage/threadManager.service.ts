@@ -139,16 +139,20 @@ export class ThreadManagerService {
         const mailboxRecentlyUsedRaw = await mailboxRecentlyUsed.getRawMany();
         this.logger.log('Mailboxes used in the last '+minutes+' minutes that will be excluded: '+mailboxRecentlyUsedRaw.length)
 
-        const mailboxWithCapacity = this.threadRepository
+        const mailboxesWithCapacity = this.threadRepository
             .createQueryBuilder('emailThreads')
-            .select("mailboxAccountId", "mailboxId")
-            .addSelect('COUNT(emailThreads.id)', 'mailsSent')
+            .select('mailboxAccount.id', 'mailboxId')
+            .addSelect('MAX(mailboxAccount.dailyCapacity)', 'dailyCapacity')
+            .addSelect('COUNT(emailThreads.id)', 'threadsSent')
             .leftJoin('emailThreads.mailboxAccount', 'mailboxAccount')
-            .where('mailboxAccount.organizationId = :organizationId', {organizationId})
+            .where('mailboxAccount.organizationId = :organizationId', { organizationId })
+            .andWhere('DATE(emailThreads.createdAt) = CURRENT_DATE')
             .groupBy('mailboxAccount.id')
-            .having('max("mailboxAccount".daily_capacity) > COUNT(emailThreads.id)')
-        console.log(mailboxWithCapacity.getSql())
-        const mailboxWithCapacityRaw = await mailboxWithCapacity.getRawMany();
+            .having('COUNT(emailThreads.id) < MAX(mailboxAccount.dailyCapacity)')
+            .orderBy('threadsSent', 'ASC');
+
+        console.log(mailboxesWithCapacity.getSql())
+        const mailboxWithCapacityRaw = await mailboxesWithCapacity.getRawMany();
         this.logger.log("There are "+mailboxWithCapacityRaw.length+" mailboxes with capacity")
 
         if (mailboxWithCapacityRaw.length === 0) {
@@ -159,7 +163,7 @@ export class ThreadManagerService {
             return null;
         }
 
-        let main = mailboxWithCapacity
+        let main = mailboxesWithCapacity
             .andWhere('mailboxAccount.isActive = :isActive',{isActive:true});
 
         if(mailboxRecentlyUsedRaw.length > 0) {
