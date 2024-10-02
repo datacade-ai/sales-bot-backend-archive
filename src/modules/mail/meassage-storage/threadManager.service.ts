@@ -1,4 +1,4 @@
-import { forwardRef, Inject, Injectable, Logger } from "@nestjs/common";
+import { BadRequestException, forwardRef, Inject, Injectable, Logger } from "@nestjs/common";
 import { EmailThreadDto } from "./dto/emailThread.dto";
 import { EmailSentRecDto } from "./dto/emailSentRec.dto";
 import { UsersService } from "../../home/redacted";
@@ -113,21 +113,67 @@ export class ThreadManagerService {
         return availableMailboxIds;
     }
 
+    async getValidMailboxes(organizationId:number) {
+        const mailboxes = await this.mailService.getMailboxes(organizationId);
+        return mailboxes.filter(mailbox => mailbox.isActive).filter(mailbox => mailbox.dailyCapacity > 0);
+    }
+
+    check(array:any[],message:string) {
+        if(array.length === 0) {
+            throw new BadRequestException(message);
+        }
+    }
+
     async getNextMailbox(organizationId: number):Promise<MailboxAccount> {
+        let mailboxes = await this.getValidMailboxes(organizationId);
+        
+        this.check(mailboxes,"No available mailboxes! please add new mailboxes or activate existing ones!");
+
+        const recentlyUsedMailboxes = await this.recentlyUsedMailboxes(organizationId);
+        mailboxes = mailboxes.filter(mailbox => !recentlyUsedMailboxes.includes(mailbox.id));
+        
+        this.logger.log("recently used mailboxes: ",recentlyUsedMailboxes.length)
+        this.check(mailboxes,"All your mailboxes are recently used! please wait and try again later. You can also schedule your emails");
+
+        const capacity = await this.checkCapacity(mailboxes.map(mailbox => mailbox.id));
+        
+        const mailboxIdSelected = this.selectRendomFromArray(capacity);
+        this.logger.log("selected mailbox: ",mailboxIdSelected)
+        return this.mailService.getMailboxById(mailboxIdSelected);
+    }
+
+    selectRendomFromArray(array:any[]) {
+        return array[Math.floor(Math.random() * array.length)];
+    }
+
+    async checkCapacity(mailboxIds:number[]){
+        const mailboxesUsedQuery = this.threadRepository
+            .createQueryBuilder('emailThreads')
+            .select("emailThreads.mailboxAccountId", "mailboxId")
+            .leftJoin('emailThreads.mailboxAccount', 'mailboxAccount')
+            .where('emailThreads.mailboxAccountId IN (:...mailboxIds)', {mailboxIds})
+            .andWhere('DATE(emailThreads.createdAt) = current_date')
+            .groupBy('emailThreads.mailboxAccountId')
+        
+        const mailboxRecentlyUsed = await mailboxesUsedQuery.getCount()
+        this.logger.log(`mailboxes used today: ${mailboxRecentlyUsed}`)
+        if (mailboxRecentlyUsed === 0) {
+            return mailboxIds;
+        }
+
+        const capacityUsed = await mailboxesUsedQuery
+            .having('COUNT(emailThreads.id) < MAX(mailboxAccount.dailyCapacity)')
+            .getRawMany();
+
+        return capacityUsed.map(mailbox => mailbox.mailboxId);
+    }
+
+    async recentlyUsedMailboxes(organizationId:number) {
         const currentTime = new Date();
         const minutes = 5
         const compareDate = format(new Date(currentTime.getTime() - minutes * 60000),'yyyy-MM-dd HH:mm:ss.SSSSSS')
-        
-        const availableMailboxIds = await this.checkNewAdded(organizationId);
 
-        if (availableMailboxIds.length > 0) {
-            this.logger.log('Newly added mailbox found with id: '+availableMailboxIds[0])
-            return availableMailboxIds[0];
-        }
-
-        this.logger.log('No newly added mailbox found, checking for available mailboxes...')
-        
-        const mailboxRecentlyUsed = this.threadRepository
+        const recentlyUsedQuery = this.threadRepository
             .createQueryBuilder('emailThreads')
             .leftJoin('emailThreads.mailboxAccount', 'mailboxAccount')
             .leftJoin('mailboxAccount.organization', 'organization')
@@ -135,59 +181,9 @@ export class ThreadManagerService {
             .where('organization.id = :organizationId', {organizationId})
             .andWhere('emailThreads.createdAt > :date', {date: compareDate} )
             .groupBy('mailboxAccount.id')
-
-        const mailboxRecentlyUsedRaw = await mailboxRecentlyUsed.getRawMany();
-        this.logger.log('Mailboxes used in the last '+minutes+' minutes that will be excluded: '+mailboxRecentlyUsedRaw.length)
-
-        const mailboxesWithCapacity = this.threadRepository
-            .createQueryBuilder('emailThreads')
-            .select('mailboxAccount.id', 'mailboxId')
-            .addSelect('MAX(mailboxAccount.dailyCapacity)', 'dailyCapacity')
-            .addSelect('COUNT(emailThreads.id)', 'threads')
-            .leftJoin('emailThreads.mailboxAccount', 'mailboxAccount')
-            .where('mailboxAccount.organizationId = :organizationId', { organizationId })
-            .andWhere('DATE(emailThreads.createdAt) = CURRENT_DATE')
-            .groupBy('mailboxAccount.id')
-            .having('COUNT(emailThreads.id) < MAX(mailboxAccount.dailyCapacity)')
-            .orderBy('threads', 'ASC');
-
-        console.log("")
-        console.log(mailboxesWithCapacity.getSql())
-        console.log("")
-        console.log(mailboxesWithCapacity.getQuery())
-        console.log("")
         
-        const mailboxWithCapacityRaw = await mailboxesWithCapacity.getRawMany();
-        this.logger.log("There are "+mailboxWithCapacityRaw.length+" mailboxes with capacity")
-
-        if (mailboxWithCapacityRaw.length === 0) {
-            this.logger.error('No mailboxes with capacity found for organization add more mailboxes or increase the daily capacity for the mailboxes '+organizationId);
-            return null;
-        } else if (mailboxRecentlyUsedRaw.length === mailboxWithCapacityRaw.length) {
-            this.logger.error(mailboxWithCapacityRaw.length +' mailboxes with capacity are all used in the past '+minutes+' minutes, the next mail can be sent after the next ~'+minutes+' minutes');
-            return null;
-        }
-
-        let main = mailboxesWithCapacity
-            .andWhere('mailboxAccount.isActive = :isActive',{isActive:true});
-
-        if(mailboxRecentlyUsedRaw.length > 0) {
-            main = main.andWhere(`mailboxAccount.id NOT IN (${mailboxRecentlyUsed.getQuery()})`)
-            main.setParameters(mailboxRecentlyUsed.getParameters())
-        }
-
-        const mailboxes = await main.getRawMany();
-
-        this.logger.log("selected mailbox: ",mailboxes.length)
-
-        if (mailboxes.length === 0) {
-            this.logger.error('No active mailboxes found for organization activate atleast 1 mailbox to send the mail: '+organizationId);
-            return null;
-        } else {
-            const randomIndex = Math.floor(Math.random() * mailboxes.length);
-            const mailboxId = mailboxes[randomIndex].mailboxId;
-            return await this.mailService.findMailboxById(mailboxId);
-        }
+        const recentlyUsed = await recentlyUsedQuery.getRawMany();
+        return recentlyUsed.map(mailbox => mailbox.mailboxId);
     }
 
     async getThreadByGeneratedMessageId(generatedMessageId: number) {
