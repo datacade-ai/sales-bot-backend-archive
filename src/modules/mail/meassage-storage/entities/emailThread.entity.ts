@@ -17,6 +17,9 @@ export class EmailThreads extends BaseEntity{
     @ManyToOne(()=>MailboxAccount)
     mailboxAccount: MailboxAccount;
 
+    @Column({name: 'mailbox_account_id', nullable: true})
+    mailboxAccountId: number;
+
     @Column({name: 'sent_to', nullable: true})
     sentTo: string;
 
