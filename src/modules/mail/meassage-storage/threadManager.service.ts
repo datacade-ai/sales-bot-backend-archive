@@ -143,15 +143,20 @@ export class ThreadManagerService {
             .createQueryBuilder('emailThreads')
             .select('mailboxAccount.id', 'mailboxId')
             .addSelect('MAX(mailboxAccount.dailyCapacity)', 'dailyCapacity')
-            .addSelect('COUNT(emailThreads.id)', 'threadsSent')
+            .addSelect('COUNT(emailThreads.id)', 'threads')
             .leftJoin('emailThreads.mailboxAccount', 'mailboxAccount')
             .where('mailboxAccount.organizationId = :organizationId', { organizationId })
             .andWhere('DATE(emailThreads.createdAt) = CURRENT_DATE')
             .groupBy('mailboxAccount.id')
             .having('COUNT(emailThreads.id) < MAX(mailboxAccount.dailyCapacity)')
-            .orderBy('threadsSent', 'ASC');
+            .orderBy('threads', 'ASC');
 
+        console.log("")
         console.log(mailboxesWithCapacity.getSql())
+        console.log("")
+        console.log(mailboxesWithCapacity.getQuery())
+        console.log("")
+        
         const mailboxWithCapacityRaw = await mailboxesWithCapacity.getRawMany();
         this.logger.log("There are "+mailboxWithCapacityRaw.length+" mailboxes with capacity")
 
