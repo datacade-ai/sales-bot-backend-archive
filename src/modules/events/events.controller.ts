@@ -21,7 +21,6 @@ export class EventsController {
     async sse(@Query('token') token: string): Promise<Observable<MessageEvent>> {
         const decodedToken = await this.jwtService.verifyToken(token);
         const id = decodedToken.id;
-        console.log(id);
         return this.eventService.getEventStream(id);
     }
 

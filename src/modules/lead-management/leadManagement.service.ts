@@ -73,7 +73,6 @@ export class LeadManagementService {
         
         const organizationLeadIds = paginated.data.map(item => item.id)
         const communications = await this.getCommunicationHistoryBulk(organizationLeadIds)
-        console.log(communications)
         const transformedData:Promise<ReturnLeadGridDto>[] = paginated.data.map(async (item) => {
                 return {
                     isDiscarded: item.isDiscarded,

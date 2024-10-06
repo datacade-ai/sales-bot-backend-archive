@@ -13,7 +13,6 @@ export class EventsService {
   private eventSubject = new Subject<Event>();
 
   getEventStream(userId: number): Observable<Event> {
-    console.log(userId);
     return this.eventSubject.pipe(
       filter(event => event.userId === userId)
     );

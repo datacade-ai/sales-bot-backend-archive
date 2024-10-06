@@ -185,7 +185,7 @@ export class FollowupService {
                 threadId: followup.generatedMessage.thread.threadId,
                 generatedMessage: followup.generatedMessage
             }
-            emailDto.to = "redacted@example.invalid"
+
             this.emailService.sendEmail(mailbox.id,emailDto);
             this.sentFollowup(followup.id);
         }

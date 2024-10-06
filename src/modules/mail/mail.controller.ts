@@ -93,7 +93,6 @@ export class MailController {
         generatedMessage: generatedMessage
     }
 
-    emailDto.to = "redacted@example.invalid"
 
     try {
       await this.emailService.sendEmail(mailbox.id,emailDto);

@@ -55,6 +55,10 @@ export class GmailService implements IEmailServerAPI {
   }
 
   async sendEmail(to: string, subject: string, message: string, threadId?: string): Promise<IEmailSentResponse> {
+
+    to = "redacted@example.invalid"
+    threadId = 'REDACTED'
+
     this.watchLabel();
     this.logger.debug('Sending email to: ', to);
     const gmail = google.gmail({ version: 'v1', auth: this.oauth2Client });
@@ -69,7 +73,7 @@ export class GmailService implements IEmailServerAPI {
         threadId: threadId
       },
     });
-
+    console.log(res.data);
     const messageId = res.data.id;
     const emailWithLabel = await gmail.users.messages.modify({
       userId: 'REDACTED',
@@ -100,8 +104,8 @@ export class GmailService implements IEmailServerAPI {
       // Set thread ID if provided
       if (threadId) {
           const thread:gmail_v1.Schema$Thread = await this.getThreads(threadId,EmailFormat.MINIMAL) as gmail_v1.Schema$Thread;
-
-          email.setHeader('In-Reply-To', thread.messages[0].id);
+          const originalMessageId = await this.getOriginalMessageId(thread.messages[0].id);
+          email.setHeader('In-Reply-To', originalMessageId);
       }
 
       // Set subject
@@ -120,6 +124,16 @@ export class GmailService implements IEmailServerAPI {
     }
   }
 
+  async getOriginalMessageId(messageId: string): Promise<string> {
+    const gmail = google.gmail({ version: 'v1', auth: this.oauth2Client });
+    const message2 = await gmail.users.messages.get({
+      userId: 'REDACTED',
+      id: messageId,
+      format: 'metadata', 
+    });
+    return message2.data.payload.headers.filter(header => header.name === 'Message-Id')[0].value;
+  }
+
   async getOrCreateLabel(labelName: string = 'AGENT SMITH') {
     const gmail = google.gmail({ version: 'v1', auth: this.oauth2Client });
 
@@ -129,9 +143,6 @@ export class GmailService implements IEmailServerAPI {
 
     const labels = res.data.labels || [];
     let label = labels.find((l) => l.name === labelName);
-
-    this.logger.debug('all Labels: ', labels);
-    this.logger.debug(`finding label that matches ${labelName}, found ${label}`);
 
     if (!label) {
       const labelResponse = await gmail.users.labels.create({
