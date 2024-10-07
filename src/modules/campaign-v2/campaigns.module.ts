@@ -24,6 +24,6 @@ import { Persona } from './entities/personas.entity';
         LeadManagementModule,
         forwardRef(()=>GeneratedEmailManagementModule)
     ],
-    exports: [CampaignsService],
+    exports: [CampaignsService,CampaignsV2Service],
 })
 export class CampaignV2Module {}

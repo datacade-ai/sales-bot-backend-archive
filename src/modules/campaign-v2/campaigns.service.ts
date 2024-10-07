@@ -41,10 +41,10 @@ export class CampaignsService {
       // TODO: Remove this
       dto.campaignDetails.pricePerYearUSD = 1000
       dto.campaignDetails.personas
-      dto.campaignDetails.personas = dto.campaignDetails.personas.map((p) => {
-        p.jobTitles = p.function
-        return p
-      })
+      // dto.campaignDetails.personas = dto.campaignDetails.personas.map((p) => {
+      //   p.jobTitles = p.function
+      //   return p
+      // })
       dto.searchParameters.numEmployeesRange = {
         minimum: dto.searchParameters.numEmployeesRange.minimum,
         maximum: dto.searchParameters.numEmployeesRange.minimum + 100
@@ -52,10 +52,10 @@ export class CampaignsService {
 
       // TODO: Remove this
       dto.campaignDetails.pricePerYearUSD = 1000
-      dto.campaignDetails.personas = dto.campaignDetails.personas.map((p) => {
-        p.jobTitles = p.function
-        return p
-      })
+      // dto.campaignDetails.personas = dto.campaignDetails.personas.map((p) => {
+      //   p.jobTitles = p.function
+      //   return p
+      // })
 
       const persona = dto.campaignDetails.personas
       delete dto.campaignDetails.personas

@@ -4,7 +4,6 @@ import { Campaign } from '../entities/campaigns.entity';
 import { Persona } from '../entities/personas.entity';
 import { ApiProperty } from '@nestjs/swagger';
 import { CreatePersonaDto } from './create-persona.dto';
-import { Approch } from './approch.enum';
 import { ProductService } from '../entities/campaignsDetails.entity';
 
 export class CampaignDetailsDto {
@@ -18,10 +17,9 @@ export class CampaignDetailsDto {
     createdBy?: number;
 
     @ApiProperty()
-    @IsNotEmpty()
-    @IsString()
-    @IsEnum(Approch)
-    approach: Approch;
+    @IsOptional()
+    @IsNumber()
+    approachId: number;
 
     @ApiProperty()
     @IsNotEmpty()
@@ -57,19 +55,4 @@ export class CampaignDetailsDto {
     @IsArray()
     @IsString({ each: true })
     jobTitles: string[];
-
-    @ApiProperty()
-    @IsArray()
-    @IsString({ each: true })
-    painPoints: string[];
-
-    @ApiProperty()
-    @IsArray()
-    @IsString({ each: true })
-    keyFeatures: string[];
-
-    @ApiProperty()
-    @IsArray()
-    @IsString({ each: true })
-    proofPoints: string[];
 }

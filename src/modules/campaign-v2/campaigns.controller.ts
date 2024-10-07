@@ -22,8 +22,7 @@ export class CampaignController {
     @Body() mainCampaignDto: MainCampaignDto
   ) {
     mainCampaignDto.campaign.userOrganization = userOrganization;
-    await this.campaignV2Service.createCampaign(mainCampaignDto)
-    return {message:'Campaign created successfully'}
+    return this.campaignV2Service.createCampaign(mainCampaignDto)
   }
 
   @Get()

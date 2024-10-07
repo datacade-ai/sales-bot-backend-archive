@@ -5,7 +5,7 @@ import { CampaignStatus } from "src/constants/CampaignConstant";
 import { BaseEntity } from "src/entity-base/base.entity";
 import { SearchParameters } from "./campaignsSearchParams.entity";
 import { UserOrganizations } from "src/modules/roles/entities/userOrganization.entity";
-import { Approch } from "../dto/approch.enum";
+import { Approch } from "src/modules/ai-communication/entities/approch.entity";
 import { Persona } from "./personas.entity";
 import { ProductService,FollowupObject,DayOfWeek,EmployeeRange } from "./campaign.enum";
 
@@ -34,8 +34,15 @@ export class Campaign extends BaseEntity {
     @Column({ default: true,name:'is_active' })
     isActive: boolean;
 
-    @Column({name:"approch",nullable:true,default:Approch.PERSONALIZED})
-    approach: Approch;   
+    @ManyToOne(()=>Approch)
+    @JoinColumn({name:'approch_id',foreignKeyConstraintName:'approch-campaign'})
+    approach: Approch;
+
+    @Column({name:'approch_id',nullable:true})
+    approchId:number;
+
+    @Column({name:'instruction',nullable:true})
+    instruction:string;
 
     @Column({name: 'product_service_description', nullable: true})
     productServiceDescription: string;
@@ -60,12 +67,6 @@ export class Campaign extends BaseEntity {
 
     @Column({name: 'target_previous_leads',default:false, nullable: true})
     targetPreviousLeads: boolean;
-
-    @Column({type:"text",name: 'pain_points', array: true, nullable: true})
-    painPoints: string[];
-
-    @Column({type:"text",name: 'key_features', array: true, nullable: true})
-    keyFeatures: string[];
 
     @Column({type:"text",name: 'proof_points', array: true, nullable: true})
     proofPoints: string[];

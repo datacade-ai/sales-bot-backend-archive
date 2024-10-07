@@ -126,35 +126,35 @@ export class LeadTransaction {
             throw new BadRequestException(`Campaign with id ${response.campaign_id} not found`);
         }
         
-        const rawGeneratedMessage = response.emails.filter(email => email.order === 0)[0];
-        const rawFollowupMessage = response.emails.filter(email => email.order > 0);
+        // const rawGeneratedMessage = response.emails.filter(email => email.order === 0)[0];
+        // const rawFollowupMessage = response.emails.filter(email => email.order > 0);
 
-        const fb = this.convertPlainTextToHtml(rawGeneratedMessage.email_body);
+        // const fb = this.convertPlainTextToHtml(rawGeneratedMessage.email_body);
 
-        const generateMessageDto:GenerateMessageDto = {
-            lead: lead,
-            body: fb,
-            subject: rawGeneratedMessage.subject_line,
-            campaign:campaign
-        }
+        // const generateMessageDto:GenerateMessageDto = {
+        //     lead: lead,
+        //     body: fb,
+        //     subject: rawGeneratedMessage.subject_line,
+        //     campaign:campaign
+        // }
 
-        const generatedMessage = await queryRunner.create<GenerateMessage>(GenerateMessage,generateMessageDto);
-        this.logger.debug(`Generated message created with id ${generatedMessage.id}`);
-        for (const rawFollowup of rawFollowupMessage) {
+        // const generatedMessage = await queryRunner.create<GenerateMessage>(GenerateMessage,generateMessageDto);
+        // this.logger.debug(`Generated message created with id ${generatedMessage.id}`);
+        // for (const rawFollowup of rawFollowupMessage) {
             
-            const fb = this.convertPlainTextToHtml(rawFollowup.email_body);
+        //     const fb = this.convertPlainTextToHtml(rawFollowup.email_body);
 
-            const followupDto:RequestCreateFollowupDto ={
-                generatedMessageId: generatedMessage.id,
-                body: fb,
-                order: rawFollowup.order,
-                queryRunner: queryRunner
-            }
-            const followup = await this.followupService.saveFollowUp(followupDto);
-            this.logger.debug(`Followup created with id ${followup.id}`);
-        }
+        //     const followupDto:RequestCreateFollowupDto ={
+        //         generatedMessageId: generatedMessage.id,
+        //         body: fb,
+        //         order: rawFollowup.order,
+        //         queryRunner: queryRunner
+        //     }
+        //     const followup = await this.followupService.saveFollowUp(followupDto);
+        //     this.logger.debug(`Followup created with id ${followup.id}`);
+        // }
 
-        return generatedMessage;
+        // return generatedMessage;
     }
 
     convertPlainTextToHtml(text: string): string {

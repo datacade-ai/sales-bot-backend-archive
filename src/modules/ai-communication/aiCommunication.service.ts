@@ -33,9 +33,7 @@ export class AiCommunicationService {
                 pricePerYearUSD: campaign.pricePerYearUSD,
                 jobTitles: campaign.jobTitles,
                 targetPreviousLeads: campaign.targetPreviousLeads,
-                painPoints: campaign.painPoints,
                 proofPoints: campaign.proofPoints,
-                keyFeatures: campaign.keyFeatures,
                 personas: campaign.personas,
 
                 orgId: campaign.orgId,
@@ -58,7 +56,7 @@ export class AiCommunicationService {
 
         const sendData = snakecaseKeys(instanceToPlain(structureData));
 
-        const url = this.url.href + 'campaigns';
+        const url = this.url.href + 'v1/campaigns';
 
         this.logger.debug(`Sending campaign to AI at ${url}`);
         
@@ -84,7 +82,7 @@ export class AiCommunicationService {
             num_emails: 10
           } 
 
-        const url = this.url.href + 'emails';
+        const url = this.url.href + 'v1/emails';
         let response:AxiosResponse = await axios.post(url,data,{
             validateStatus: (status) => {
                 return true;

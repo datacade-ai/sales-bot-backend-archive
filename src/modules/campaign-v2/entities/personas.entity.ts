@@ -30,12 +30,9 @@ export class Persona extends BaseEntity{
   @Column({name:"seniority",type:"varchar",array:true})
   seniority: string[];
 
-  @Column({type:"int",name: 'pain_points', array: true})
-  painPointsMapping: number[];
+  @Column({ name: 'pain_point', type: 'varchar', array: true,default:"{}"})
+  painPoints: string[];
 
-  @Column({type:"int",name: 'key_features', array: true})
-  keyFeaturesMapping: number[];
-
-  @Column({type:"int",name: 'proof_points', array: true})
-  proofPointsMapping: number[];
+  @Column({ name: 'key_feature', type: 'varchar', array: true,default:"{}"})
+  keyFeatures: string[];
 }

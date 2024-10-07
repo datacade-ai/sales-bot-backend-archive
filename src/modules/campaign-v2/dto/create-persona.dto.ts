@@ -11,31 +11,16 @@ export class CreatePersonaDto {
     @IsString({ each: true })
     jobTitles: string[];
 
-    @ApiProperty()
-    @IsArray()
-    @IsString({ each: true })
-    function: string[];
-
     @ApiProperty()  
     @IsArray()
     @IsString({ each: true })
     seniority: string[];
 
-    @ApiProperty({type:Number, isArray:true})
-    @IsArray()
-    @IsInt({ each: true })
-    @ArrayNotEmpty()
-    painPointsMapping: number[];
+    @ApiProperty({type: String})
+    @IsString({each:true})
+    painPoints: string[];
 
-    @ApiProperty({type:Number, isArray:true})
-    @IsArray()
-    @IsInt({ each: true })
-    @ArrayNotEmpty()
-    keyFeaturesMapping: number[];
-
-    @ApiProperty({type:Number, isArray:true})
-    @IsArray()
-    @IsInt({ each: true })
-    @ArrayNotEmpty()
-    proofPointsMapping: number[];
+    @ApiProperty({type: String})
+    @IsString({each:true})
+    keyFeatures: string[];
 }

@@ -21,7 +21,6 @@ export class CampaignsV2Service {
         private readonly personaRepository: Repository<Persona>,
 
         private readonly eventEmitter:EventEmitter2
-
     ) {}
 
     async createCampaign(dto:MainCampaignDto){
@@ -68,12 +67,24 @@ export class CampaignsV2Service {
             }
 
             this.eventEmitter.emit(Events.CREATED_CAMPAIGN,payloadForAi);
+
+            return {
+                message: "Campaign created successfully",
+                campaignId: newCampaign.id
+            }
         } catch (error) {
             queryRunner.rollbackTransaction()
             this.logger.error(error)
         } finally {
             await queryRunner.release()
         }
+    }
+
+    async saveCampaignApproach(campaignId: number, approachId: number, instruction: string) {
+        const campaign = await this.campaignRepository.findOne({where: {id: campaignId}})
+        campaign.approchId = approachId
+        campaign.instruction = instruction
+        return this.campaignRepository.save(campaign)
     }
 
     async getCampaignsForOrganization(userOrganizationId:number){

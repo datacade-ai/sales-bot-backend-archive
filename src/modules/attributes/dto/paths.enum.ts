@@ -53,5 +53,7 @@ export enum ApiPaths {
   GET_FOLLOWUP_MESSAGES = '/messages/followup',
   SET_MAILBOX_ACTIVE = '/mail/set-mailbox-active',
   NOTIFICATION = '/events/sse',
-  NOTIFICATION_SEND = '/events/send-notification'
+  NOTIFICATION_SEND = '/events/send-notification',
+  GET_APPROCHES = '/ai/approaches',
+  GENERATE_EMAIL = '/ai/generate-email'
 }
