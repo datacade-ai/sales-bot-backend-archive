@@ -49,12 +49,14 @@ export class LeadTransaction {
                 where:{
                     id:organizationLead.id
                 },
-                relations:['lead','organization','recipientCompany','campaign','persona']
+                relations:['lead','organization','recipientCompany','campaign','persona','campaign.approach']
             });
 
             const generateEmailPayload = {
                 context: {
-                    instructions: organizationLeadWithRelations.campaign.approachInstructions
+                    instructions: organizationLeadWithRelations.campaign.approachInstructions,
+                    leadId: organizationLeadWithRelations.lead.id,
+                    campaignId: organizationLeadWithRelations.campaign.id
                 },
                 organization_name: organizationLeadWithRelations.organization.name,
                 recipient_employee_name: organizationLeadWithRelations.lead.firstName + " " + organizationLeadWithRelations.lead.lastName,
@@ -67,14 +69,10 @@ export class LeadTransaction {
                 proof_point: this.selectRandomFromArray(organizationLeadWithRelations.campaign.proofPoints),
                 research: JSON.stringify(organizationLeadWithRelations.talkingPoints),
                 approach: {
-                    // tone: organizationLeadWithRelations.campaign.approach.tone,
-                    // language: organizationLeadWithRelations.campaign.approach.language,
-                    // formality: organizationLeadWithRelations.campaign.approach.formality,
-                    // word_choice: organizationLeadWithRelations.campaign.approach.wordChoice,
-                    tone: 'formal',
-                    language: 'english',
-                    formality: 'professional',
-                    word_choice: 'sophisticated'
+                    tone: organizationLeadWithRelations.campaign.approach.tone,
+                    language: organizationLeadWithRelations.campaign.approach.language,
+                    formality: organizationLeadWithRelations.campaign.approach.formality,
+                    word_choice: organizationLeadWithRelations.campaign.approach.wordChoice
                 },
             };
             
@@ -162,11 +160,5 @@ export class LeadTransaction {
         }
     
         return this.leadListenerService.createOrganizationLead(organizationLeadDto);
-    }
-
-    convertPlainTextToHtml(text: string): string {
-        const paragraphs = text.split('\n\n');
-        const htmlParagraphs = paragraphs.map(p => `<p>${p.replace(/\n/g, '<br>')}</p>`);
-        return htmlParagraphs.join('');
     }
 }

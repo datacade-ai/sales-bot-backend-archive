@@ -14,6 +14,7 @@ import { Followups } from "./entities/followup.entity";
 import { UserOrganizations } from "../roles/entities/userOrganization.entity";
 import { CustomQueryRunner } from "src/db-transaction-manager/queryRunner.service";
 import { FollowupStatus } from "./dto/followup-status .enum";
+import { GenerateMessageDto } from "./dto/create-generated-message.dto";
 
 @Injectable()
 export class GeneratedMessageService {
@@ -255,6 +256,11 @@ export class GeneratedMessageService {
         const newGeneratedMessage = await customQueryRunner.create(GenerateMessage,newMessage);
         
         return this.getGeneratedMessageById(newGeneratedMessage.id,customQueryRunner);
+    }
+
+    async createGeneratedMessage(generatedMessageDto:GenerateMessageDto){
+        const newGeneratedMessage = this.generatedMessageRepository.create(generatedMessageDto);
+        return this.generatedMessageRepository.save(newGeneratedMessage);
     }
     
     async approveMessage(id:number){

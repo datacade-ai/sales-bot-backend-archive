@@ -9,7 +9,7 @@ export class GenerateMessageDto {
 
     @ValidateNested()
     @Type(() => Lead)
-    lead: Lead;
+    leadId: number;
 
     @IsString()
     body: string;
@@ -23,5 +23,5 @@ export class GenerateMessageDto {
 
     @ValidateNested()
     @Type(() => Campaign)
-    campaign: Campaign;
+    campaignId: number;
 }

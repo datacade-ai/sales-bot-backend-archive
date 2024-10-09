@@ -9,6 +9,10 @@ import { CampaignsV2Service } from "../campaign-v2/campaignsv2.service";
 import { Events } from "src/events/events.enum";
 import { OnEvent } from "@nestjs/event-emitter";
 import { OrganizationLead } from "../lead-management/entities/organizationLeads.entity";
+import { GeneratedMessageService } from "../generated-email-management/generatedMessage.service";
+import { FollowupService } from "../generated-email-management/followup.service";
+import { GenerateMessageDto } from "../generated-email-management/dto/create-generated-message.dto";
+import { RequestCreateFollowupDto } from "../generated-email-management/dto/create-followup.dto";
 
 @Injectable()
 export class GenerateEmailService {
@@ -20,7 +24,13 @@ export class GenerateEmailService {
         private readonly approchRepository: Repository<Approch>,
 
         @Inject(forwardRef(()=>CampaignsV2Service))
-        private readonly campaignV2Service: CampaignsV2Service
+        private readonly campaignV2Service: CampaignsV2Service,
+
+        @Inject(GeneratedMessageService)
+        private readonly generatedMessageService: GeneratedMessageService,
+
+        @Inject(FollowupService)
+        private readonly followupService: FollowupService
     ) {
         this.url = new URL(configService.get('BASE_URL_APOLO'))
     }
@@ -82,10 +92,39 @@ export class GenerateEmailService {
             },
         });
         if(response.status === 200){
-            console.log(`Email for ${input.recipient_employee_name}: `, response.data.content);
+            const mainMessage = response.data.find(dict => dict.type === 'email')
+
+            const mainBody = this.convertPlainTextToHtml(mainMessage.body)
+            const mainSubject = this.convertPlainTextToHtml(mainMessage.subject)
+
+            const followups = response.data.filter(dict => dict.type === 'followup')
+
+            const generateMessageDto:GenerateMessageDto = {
+                leadId: input.context.leadId,
+                body: mainBody,
+                subject: mainSubject,
+                campaignId:input.context.campaignId
+            }
+            const generatedMessage = await this.generatedMessageService.createGeneratedMessage(generateMessageDto);
+
+            for(const followup of followups){
+                const requestCreateFollowupDto:RequestCreateFollowupDto = {
+                    generatedMessageId: generatedMessage.id,
+                    body: this.convertPlainTextToHtml(followup.body),
+                    subject: this.convertPlainTextToHtml(followup.subject),
+                    order: followup.order
+                }
+                await this.followupService.saveFollowUp(requestCreateFollowupDto);
+            }
         } else {
             console.log('Failed to generate email');
             console.log(JSON.stringify(response.data));
         }
+    }
+
+    convertPlainTextToHtml(text: string): string {
+        const paragraphs = text.split('\n\n');
+        const htmlParagraphs = paragraphs.map(p => `<p>${p.replace(/\n/g, '<br>')}</p>`);
+        return htmlParagraphs.join('');
     }
 }
