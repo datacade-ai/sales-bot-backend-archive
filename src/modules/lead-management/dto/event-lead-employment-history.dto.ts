@@ -8,4 +8,5 @@ export class EventLeadHistoryDto {
     response:MainResponseDto;
     queryRunner:CustomQueryRunner;
     recipientCompany?:RecipientCompany;
+    personaId:number;
 }

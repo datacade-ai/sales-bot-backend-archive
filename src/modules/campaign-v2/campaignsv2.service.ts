@@ -7,6 +7,7 @@ import { Persona } from "./entities/personas.entity";
 import { CustomQueryRunner } from "src/db-transaction-manager/queryRunner.service";
 import { EventEmitter2 } from "@nestjs/event-emitter";
 import { Events } from "src/events/events.enum";
+import { EmailInstructions } from "./entities/campaign.enum";
 
 @Injectable()
 export class CampaignsV2Service {
@@ -80,10 +81,10 @@ export class CampaignsV2Service {
         }
     }
 
-    async saveCampaignApproach(campaignId: number, approachId: number, instruction: string) {
+    async saveCampaignApproach(campaignId: number, approachId: number, instructions: EmailInstructions[]) {
         const campaign = await this.campaignRepository.findOne({where: {id: campaignId}})
         campaign.approchId = approachId
-        campaign.instruction = instruction
+        campaign.approachInstructions = instructions
         return this.campaignRepository.save(campaign)
     }
 

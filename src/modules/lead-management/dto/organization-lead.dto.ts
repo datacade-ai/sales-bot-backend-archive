@@ -9,4 +9,5 @@ export class OrganizationLeadDto {
     recipientCompany: RecipientCompany;
     talkingPoints: Record<string, any>;
     campaignId:number;
+    personaId:number;
 }
