@@ -174,47 +174,36 @@ export class GeneratedMessageService {
             }
         });
 
-        this.logger.debug(`existingFollowups: ${existingFollowups.length}`);
-
-        const followupsToUpdate = updateDto.followups.map(f=>f.followupId);
-        
-        this.logger.debug(`followupsToUpdate: ${followupsToUpdate.length}`);
-
-        const followupsNotToUpdate = existingFollowups.filter(f=>!followupsToUpdate.includes(f.id));
-
-        this.logger.debug(`followupsNotUpdate: ${followupsNotToUpdate.length}`);
-
-        for(const f of followupsNotToUpdate){
-            f.generatedMessageId = newMessage.id;
-            customQueryRunner.create(Followups,f);
+        for(const f of existingFollowups){
+            await customQueryRunner.updateOrCreate(Followups,{id:f.id},{generatedMessageId:newMessage.id});
         }
 
-        for(const f of updateDto.followups){
-            this.logger.debug(`Updating followup: ${f.followupId}`);
-            const newFollowup = new Followups();
-            const oldFollowup = await customQueryRunner.read(Followups,{
-                where:{
+        if(updateDto.followups){
+            for(const f of updateDto.followups){
+                this.logger.debug(`Updating followup: ${f.followupId}`);
+                const newFollowup = new Followups();
+                const oldFollowup = await customQueryRunner.read(Followups,{
+                    where:{
                     id:f.followupId,
                     isCurrent: true,
+                    }
+                });
+
+                if(!oldFollowup){
+                    throw new NotFoundException("Followup not found");
                 }
-            });
-            if(!oldFollowup){
-                throw new NotFoundException("Followup not found");
+
+                newFollowup.body = f.body ? f.body : oldFollowup.body;    
+                newFollowup.subject = oldFollowup.subject;
+                newFollowup.followupNumber = oldFollowup.followupNumber;
+                newFollowup.parentId = oldFollowup.parentId ? oldFollowup.parentId : oldFollowup.id;
+                newFollowup.isCurrent = true;
+                newFollowup.version = oldFollowup.version + 1;
+                newFollowup.generatedMessageId = newMessage.id
+
+                await customQueryRunner.updateOrCreate(Followups,{id:oldFollowup.id},{isCurrent:false,status:FollowupStatus.REJECTED});
+                await customQueryRunner.create(Followups,newFollowup);
             }
-
-            newFollowup.body = f.body ? f.body : oldFollowup.body;    
-            newFollowup.subject = f.subject ? f.subject : oldFollowup.subject;
-            newFollowup.followupNumber = oldFollowup.followupNumber;
-            newFollowup.parentId = oldFollowup.parentId ? oldFollowup.parentId : oldFollowup.id;
-            newFollowup.isCurrent = true;
-            newFollowup.version = oldFollowup.version + 1;
-            newFollowup.generatedMessageId = newMessage.id
-
-            oldFollowup.isCurrent = false;
-            oldFollowup.status = FollowupStatus.REJECTED
-
-            await customQueryRunner.create(Followups,oldFollowup);
-            await customQueryRunner.create(Followups,newFollowup);
         }
     }
 
