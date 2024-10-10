@@ -7,6 +7,7 @@ import { Hosts } from "../entities/mailHosts.enum";
 import { ConfigService } from "@nestjs/config";
 import { Request } from "express";
 import { PayloadDto } from "src/guards/dto/payload.dto";
+import { MailboxStatus } from "../dto/mailbox-status.dto";
 
 @Injectable()
 export class GoogleStrategy extends PassportStrategy(Strategy, 'google') {
@@ -44,7 +45,8 @@ export class GoogleStrategy extends PassportStrategy(Strategy, 'google') {
             host: Hosts.GMAIL,
             accessTokenExpires: expiresIn,
             createdBy: user.id,
-            organization: user.organizationIds[0]
+            organization: user.organizationIds[0],
+            status: MailboxStatus.ACTIVE
         }
         const newMailBox = await this.mailService.createMailbox(mailboxAccount);
         return newMailBox;

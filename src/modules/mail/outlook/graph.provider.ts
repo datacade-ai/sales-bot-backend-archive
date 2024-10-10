@@ -11,6 +11,7 @@ import { EmailStorage } from '../meassage-storage/emailStorage.service';
 import { EmailThreadDto } from '../meassage-storage/dto/emailThread.dto';
 import { EmailSentRecDto } from '../meassage-storage/dto/emailSentRec.dto';
 import { EmailFormat, IEmailSentResponse, IEmailServerAPI } from '../interfaces/EmailServerAPI.interface';
+import { MailboxStatus } from '../dto/mailbox-status.dto';
 
 @Injectable()
 export class GraphProvider implements IEmailServerAPI{
@@ -143,7 +144,8 @@ export class GraphProvider implements IEmailServerAPI{
         accessToken: tokens.access_token,
         refreshToken: tokens.refresh_token,
         accessTokenExpires: expiresIn,
-        host: mailboxAccount.host
+        host: mailboxAccount.host,
+        status: MailboxStatus.ACTIVE
       }
       this.logger.debug(JSON.stringify(tokens));
       return await this.mailService.createMailbox(mailboxDto);

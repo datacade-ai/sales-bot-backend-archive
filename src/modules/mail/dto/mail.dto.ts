@@ -1,6 +1,7 @@
-import { IsDate, IsNotEmpty,IsNumber,IsOptional,IsString } from "class-validator";
+import { IsDate, IsNotEmpty,IsNumber,IsOptional,IsString,IsEnum } from "class-validator";
 import { Hosts } from "../entities/mailHosts.enum";
 import { Organizations } from "src/modules/organization/entities/organization.entity";
+import { MailboxStatus } from "./mailbox-status.dto";
 
 export class MailboxAccountDto {
     @IsNotEmpty()
@@ -38,4 +39,8 @@ export class MailboxAccountDto {
     @IsDate()
     @IsNotEmpty()
     accessTokenExpires: Date;
+
+    @IsEnum(MailboxStatus)
+    @IsNotEmpty()
+    status: MailboxStatus;
 }

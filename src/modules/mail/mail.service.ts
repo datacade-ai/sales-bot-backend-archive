@@ -9,6 +9,7 @@ import { ThreadManagerService } from './meassage-storage/threadManager.service';
 import { PayloadDto } from 'src/guards/dto/payload.dto';
 import { Organizations } from '../organization/entities/organization.entity';
 import { SetMailboxActiveDto } from './dto/mailbox-active.dto';
+import { MailboxStatus } from './dto/mailbox-status.dto';
 
 @Injectable()
 export class MailService {
@@ -63,7 +64,8 @@ export class MailService {
             "mailbox.host",
             "mailbox.dailyCapacity",
             "mailbox.health",
-            "mailbox.isActive"
+            "mailbox.isActive",
+            "mailbox.status"
         ])
         .getMany();
     
@@ -124,4 +126,12 @@ export class MailService {
         mailbox.isActive = setMailboxActiveDto.isActive;
         return await this.mailboxAccountRepository.save(mailbox);
     }  
+
+    async updateStatus(id:number,status:MailboxStatus){
+        const mailbox = await this.mailboxAccountRepository.findOne({
+            where: { id }
+        });
+        mailbox.status = status;
+        return await this.mailboxAccountRepository.save(mailbox);
+    }
 }

@@ -93,12 +93,12 @@ export class MailController {
         generatedMessage: generatedMessage
     }
 
-
     try {
       await this.emailService.sendEmail(mailbox.id,emailDto);
       return {message: "Email sent successfully"}
     } catch (error) {
-      this.logger.error(error);
+      this.logger.error(error.message);
+      this.logger.error(error.stack);
       throw new BadRequestException('Failed to send email');
     }
   }

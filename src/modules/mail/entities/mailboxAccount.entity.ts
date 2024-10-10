@@ -3,6 +3,7 @@ import { Hosts } from "./mailHosts.enum";
 import { Organizations } from "src/modules/organization/entities/organization.entity";
 import { BaseEntity } from "src/entity-base/base.entity";
 import { History } from "../gmail/entities/history.entity";
+import { MailboxStatus } from "../dto/mailbox-status.dto";
 
 @Entity({name:"mailbox_account"})
 export class MailboxAccount extends BaseEntity {
@@ -42,4 +43,7 @@ export class MailboxAccount extends BaseEntity {
 
     @Column({name:"signature", default: ""})
     signature: string;
+
+    @Column({name:"status", default: MailboxStatus.ACTIVE})
+    status: MailboxStatus;
 }

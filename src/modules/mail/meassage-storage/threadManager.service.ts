@@ -12,6 +12,7 @@ import { EnrichmentService } from "../emailEnrichment.service";
 import { PayloadDto } from "src/guards/dto/payload.dto";
 import { MailboxAccount } from "../entities/mailboxAccount.entity";
 import {format} from 'date-fns';
+import { MailboxStatus } from "../dto/mailbox-status.dto";
 
 @Injectable()
 export class ThreadManagerService {
@@ -115,7 +116,9 @@ export class ThreadManagerService {
 
     async getValidMailboxes(organizationId:number) {
         const mailboxes = await this.mailService.getMailboxes(organizationId);
-        return mailboxes.filter(mailbox => mailbox.isActive).filter(mailbox => mailbox.dailyCapacity > 0);
+        return mailboxes.filter(mailbox => mailbox.isActive)
+        .filter(mailbox => mailbox.dailyCapacity > 0)
+        .filter(mailbox => mailbox.status === MailboxStatus.ACTIVE);
     }
 
     check(array:any[],message:string) {

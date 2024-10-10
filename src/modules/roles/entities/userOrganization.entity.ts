@@ -20,7 +20,7 @@ export class UserOrganizations extends BaseEntity{
   @JoinColumn({ name: 'organization_id', foreignKeyConstraintName: 'organization-userOrganization' })
   organization: Organizations;
 
-  @Column({name:'organization_id'})
+  @Column({name:'organization_id',nullable:true})
   organizationId:number;
 
   @ManyToOne(()=> Role)
