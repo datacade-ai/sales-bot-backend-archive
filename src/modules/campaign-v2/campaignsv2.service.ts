@@ -117,6 +117,7 @@ export class CampaignsV2Service {
             .createQueryBuilder('campaign')
             .leftJoinAndSelect('campaign.userOrganization', 'userOrganization')
             .where('DATE(campaign.lastProcessedAt) < DATE(:threshold)', { threshold: new Date().toISOString().split('T')[0] })
+            .andWhere('campaign.isActive = :isActive', { isActive: true })
             .getOne();
 
         if (unprocessedCampaigns) {
