@@ -8,6 +8,7 @@ import { instanceToPlain } from "class-transformer";
 import { ConfigService } from "@nestjs/config";
 import { URL } from "url";
 import { GenerateMessage } from "../generated-email-management/entities/generateMessage.entity";
+import { EmailPollDto } from "./dto/email-poll.dto";
 @Injectable()
 export class AiCommunicationService {
     logger = new Logger(AiCommunicationService.name);
@@ -68,18 +69,23 @@ export class AiCommunicationService {
 
         if(response.status === 200){
             this.logger.log('Campaign sent to AI successfully');
-            this.pollEmails(campaign.id,campaign.orgId);
+            const pollDto:EmailPollDto = {
+                campaignId: campaign.id,
+                organizationId: campaign.orgId
+            }
+            this.pollEmails(pollDto);
         } else {
             this.logger.error('Failed to send campaign to AI');
             this.logger.error(response.data);
         }
     }
 
-    async pollEmails(campaignId:number,organizationId:number){
+    @OnEvent(Events.PROCESS_CAMPAIGNS)
+    async pollEmails(pollDto:EmailPollDto){
         let data = {
-            campaign_id: campaignId,
-            org_id: organizationId,
-            num_emails: 10
+            campaign_id: pollDto.campaignId,
+            org_id: pollDto.organizationId,
+            num_emails: 1
           } 
 
         const url = this.url.href + 'v1/emails';
@@ -92,34 +98,6 @@ export class AiCommunicationService {
             this.logger.log('Emails polled successfully');
         } else {
             this.logger.error('Failed to poll emails');
-            this.logger.error(response.data);
-        }
-    }
-
-    async sendEmailForFollowup(generatedMessage:GenerateMessage) {
-        var data = {
-            campaign_id: generatedMessage.campaignId,
-            subject_line: generatedMessage.subject,
-            email_body: generatedMessage.body,
-            generated_message_id: generatedMessage.id,
-        }
-
-        if (generatedMessage.followups.length > 0) {
-            data["follow_up1_body"] = generatedMessage.followups[0].body;
-        }
-
-        const url = this.url.href + 'followup';
-
-        let response:AxiosResponse = await axios.post(url, data,{
-            validateStatus: (status) => {
-                return true;
-            }
-        })
-
-        if(response.status === 200){
-            this.logger.log('Email sent for followup successfully');
-        } else {
-            this.logger.error('Failed to send email for followup');
             this.logger.error(response.data);
         }
     }

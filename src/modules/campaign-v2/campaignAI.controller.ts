@@ -1,14 +1,17 @@
-import { Body, Controller, Inject, Post } from "@nestjs/common";
+import { Body, Controller, Get, Inject, Post, Query } from "@nestjs/common";
 import { MainResponseDto } from "./dto/response/mainResponse.dto";
-import { CampaignsService } from "./campaigns.service";
 import { SkipAuth, SkipOrganization, SkipPermission } from "src/guards/skip.decorator";
 import { LeadTransaction } from "./lead-transaction/leadTransaction";
+import { CampaignsV2Service } from "./campaignsv2.service";
 
 @Controller('campaigns.ai')
 export class CampaignAIController {
   constructor(
     @Inject(LeadTransaction)
-    private readonly AiService: LeadTransaction
+    private readonly AiService: LeadTransaction,
+
+    @Inject(CampaignsV2Service)
+    private readonly campaignsService: CampaignsV2Service,
   ) {}
 
   @SkipAuth()
@@ -17,5 +20,25 @@ export class CampaignAIController {
   @Post()
   async EnrichedCampaigns(@Body() body: MainResponseDto) {
     return this.AiService.StartTransaction(body);
+  }
+
+  @SkipAuth()
+  @SkipOrganization()
+  @SkipPermission()
+  @Get()
+  async getCampaigns(@Query('campaignId') campaignId: number) {
+    return this.campaignsService.getCampaignById(campaignId);
+  }
+
+  @SkipAuth()
+  @SkipOrganization()
+  @SkipPermission()
+  @Get('finishedProcessing')
+  async finishedProcessing(@Query('campaignId') campaignId: number) {
+    if (!campaignId) {
+      // return this.campaignsService.startProcess();
+      console.log('campaignId is required');
+    }
+    return this.campaignsService.finishedProcessing(campaignId);
   }
 }

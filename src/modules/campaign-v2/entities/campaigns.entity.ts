@@ -99,6 +99,12 @@ export class Campaign extends BaseEntity {
     @Column({name: 'employee_number_range',type: 'jsonb',nullable:true})
     numEmployeesRange: EmployeeRange;
 
+    @Column({name:'leads_per_day',default:30})
+    leadsPerDay: number;
+
+    @Column({name:'last_processed_at',type:'timestamp',default:()=>'CURRENT_TIMESTAMP'})
+    lastProcessedAt: Date;
+
     @OneToOne(() => CampaignDetails, campaignDetails => campaignDetails.campaign)
     campaignDetails: CampaignDetails;
 
