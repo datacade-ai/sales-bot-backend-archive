@@ -171,7 +171,7 @@ export class GmailService implements IEmailServerAPI {
           labelFilterBehavior: 'include',
         },
       },
-      (err, res) => {
+      (err) => {
         if (err) {
           this.logger.error(err);
           return;

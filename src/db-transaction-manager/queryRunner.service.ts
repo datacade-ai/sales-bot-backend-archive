@@ -1,5 +1,5 @@
 import { dataSource } from "src/common/db/config/db.config";
-import { DeepPartial, EntityTarget, FindManyOptions, FindOneOptions, FindOptions, FindOptionsRelations, FindOptionsWhere, ObjectLiteral, QueryRunner } from "typeorm";
+import { DeepPartial, EntityTarget, FindManyOptions, FindOneOptions, FindOptionsWhere, ObjectLiteral, QueryRunner } from "typeorm";
 import { InternalServerErrorException, Logger } from "@nestjs/common";
 import { IsolationLevel } from "typeorm/driver/types/IsolationLevel";
 
@@ -50,7 +50,8 @@ export class CustomQueryRunner {
         try {
             const repo = this.queryRunner.manager.getRepository(entity);
             const createdEntity = repo.create(dto);
-            return repo.save<T>(createdEntity);;
+            // eslint-disable-next-line @typescript-eslint/return-await
+            return repo.save<T>(createdEntity);
         } catch(error){
             this.logger.error(`Error while creating entity ${entity}`);
             this.logger.debug("Transacrion rolled back");

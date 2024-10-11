@@ -6,7 +6,6 @@ import { UserOrganizations } from './entities/userOrganization.entity';
 import { Repository } from 'typeorm';
 import { OrganizationService } from 'src/modules/organization/organization.service';
 import { UsersService } from 'src/modules/home/redacted';
-import { PayloadDto } from 'src/guards/dto/payload.dto';
 import { NotFoundError } from 'rxjs';
 import { forwardRef } from '@nestjs/common';
 import { Role } from './entities/roles.entity';
@@ -35,7 +34,7 @@ export class UserOrganizationService {
     const organization = await this.organizationService.findOne(
       createRoleDto.organizationId,
     );
-    const user = await this.userService.findOne(createRoleDto.userId, organization.id);
+    const user = await this.userService.findOne(createRoleDto.userId);
 
     const exitsting = await this.findOne(
       createRoleDto.organizationId,
@@ -98,8 +97,8 @@ export class UserOrganizationService {
     return newRole;
   }
 
-  remove(organizationId: number, userId: number) {
-    const role = this.userOrganizationRepository.update(
+  async remove(organizationId: number, userId: number) {
+    await this.userOrganizationRepository.update(
       {
         organization: {id:organizationId},
         user: {id:userId},

@@ -10,5 +10,6 @@ export class LeadEducationHistory extends BaseEntity {
     lead: Lead;
 
     @Column({type:'jsonb', name:'education'})
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     history: Record<string, any>;
 }

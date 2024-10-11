@@ -1,10 +1,8 @@
 import { BadRequestException, forwardRef, Inject, Injectable, Logger } from "@nestjs/common";
-import { EmailThreadDto } from "./dto/emailThread.dto";
-import { EmailSentRecDto } from "./dto/emailSentRec.dto";
 import { UsersService } from "../../home/redacted";
 import { MailService } from "../mail.service";
 import { EmailThreads } from "./entities/emailThread.entity";
-import { IsNull, LessThanOrEqual, MoreThanOrEqual, Not, Repository } from "typeorm";
+import { IsNull,MoreThanOrEqual, Not, Repository } from "typeorm";
 import { In } from "typeorm";
 import { InjectRepository } from "@nestjs/typeorm";
 import { EmailThreadCommunication } from "./entities/emailSentRec.entity";
@@ -93,7 +91,7 @@ export class ThreadManagerService {
 
     async getEmailsForThreads(threadIds: string[]) {
         const threads = await this.threadRepository.find({where:{threadId:In(threadIds)}});
-        return await this.emailEnrichmentService.enrichThreads(threads);
+        return this.emailEnrichmentService.enrichThreads(threads);
     }
 
     async checkNewAdded(organizationId: number) {
@@ -118,6 +116,7 @@ export class ThreadManagerService {
         return mailboxes.filter(mailbox => mailbox.isActive).filter(mailbox => mailbox.dailyCapacity > 0);
     }
 
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     check(array:any[],message:string) {
         if(array.length === 0) {
             throw new BadRequestException(message);
@@ -142,6 +141,7 @@ export class ThreadManagerService {
         return this.mailService.getMailboxById(mailboxIdSelected);
     }
 
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     selectRendomFromArray(array:any[]) {
         return array[Math.floor(Math.random() * array.length)];
     }

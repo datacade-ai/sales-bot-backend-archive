@@ -1,4 +1,4 @@
-import { Injectable, Inject, forwardRef, ForbiddenException } from '@nestjs/common';
+import { Injectable, Inject, forwardRef} from '@nestjs/common';
 import { MailboxAccount } from './entities/mailboxAccount.entity';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
@@ -6,7 +6,6 @@ import { MailboxAccountDto } from './dto/mail.dto';
 import { User } from '../home/redacted/user.entity';
 import { Hosts } from './entities/mailHosts.enum';
 import { ThreadManagerService } from './meassage-storage/threadManager.service';
-import { PayloadDto } from 'src/guards/dto/payload.dto';
 import { Organizations } from '../organization/entities/organization.entity';
 import { SetMailboxActiveDto } from './dto/mailbox-active.dto';
 
@@ -28,21 +27,21 @@ export class MailService {
         const existingMailbox = await this.mailboxAccountRepository.findOne({ where: { email: mailboxAccountDto.email,host:mailboxAccountDto.host } });
         if (!existingMailbox) {
             const mailboxAccount = this.mailboxAccountRepository.create(mailboxAccountDto);
-            return await this.mailboxAccountRepository.save(mailboxAccount);
+            return this.mailboxAccountRepository.save(mailboxAccount);
         } else {
             await this.mailboxAccountRepository.update(existingMailbox.id, mailboxAccountDto);
-            return await this.mailboxAccountRepository.findOne({where: {id:existingMailbox.id}});
+            return this.mailboxAccountRepository.findOne({where: {id:existingMailbox.id}});
         }
       }
 
     async findMailboxByEmail(email: string,host?:Hosts): Promise<MailboxAccount> {
-        return await this.mailboxAccountRepository.findOne({
+        return this.mailboxAccountRepository.findOne({
             where: { email,host }
         });
     }
 
     async findMailboxById(id: number,host?:Hosts): Promise<MailboxAccount> {
-        return await this.mailboxAccountRepository.findOne({
+        return this.mailboxAccountRepository.findOne({
             where: { id,host }
         });
     }
@@ -50,7 +49,7 @@ export class MailService {
     async updateMailbox(mailboxAccount: MailboxAccount): Promise<MailboxAccount> {
         const existingMailbox = await this.mailboxAccountRepository.findOne({ where: { id: mailboxAccount.id } });
         const newMailbox = this.mailboxAccountRepository.merge(mailboxAccount, existingMailbox); 
-        return await this.mailboxAccountRepository.save(newMailbox);
+        return this.mailboxAccountRepository.save(newMailbox);
     }
 
     async getMailboxes(organizationId:number): Promise<MailboxAccount[]> {
@@ -71,7 +70,7 @@ export class MailService {
     }
 
     async getMailboxById(id: number): Promise<MailboxAccount> {
-        return await this.mailboxAccountRepository.findOne({
+        return this.mailboxAccountRepository.findOne({
             where: { id },
             relations: ["organization"]
         });
@@ -122,6 +121,6 @@ export class MailService {
         }
         
         mailbox.isActive = setMailboxActiveDto.isActive;
-        return await this.mailboxAccountRepository.save(mailbox);
+        return this.mailboxAccountRepository.save(mailbox);
     }  
 }

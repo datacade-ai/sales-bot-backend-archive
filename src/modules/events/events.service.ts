@@ -1,10 +1,11 @@
 import { Injectable } from '@nestjs/common';
 import { Subject, Observable } from 'rxjs';
-import { filter, map } from 'rxjs/operators';
+import { filter } from 'rxjs/operators';
 import { NotificationDto } from './dto/notification.dto';
 
 export interface Event {
     userId: number;
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     data: Record<string, any>;
 }
 

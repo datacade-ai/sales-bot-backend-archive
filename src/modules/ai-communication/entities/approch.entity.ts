@@ -1,4 +1,4 @@
-import { Column, Entity, PrimaryGeneratedColumn } from "typeorm";
+import { Column, Entity} from "typeorm";
 import { BaseEntity } from "src/entity-base/base.entity";
 
 @Entity({name: "approch"})

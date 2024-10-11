@@ -1,7 +1,6 @@
 import { Type } from 'class-transformer';
-import { IsString, IsNotEmpty, IsOptional, IsNumber, IsBoolean, IsArray, IsEnum, ValidateNested } from 'class-validator';
+import { IsString, IsNotEmpty, IsOptional, IsNumber,IsArray, IsEnum, ValidateNested } from 'class-validator';
 import { Campaign } from '../entities/campaigns.entity';
-import { Persona } from '../entities/personas.entity';
 import { ApiProperty } from '@nestjs/swagger';
 import { CreatePersonaDto } from './create-persona.dto';
 import { ProductService } from '../entities/campaignsDetails.entity';

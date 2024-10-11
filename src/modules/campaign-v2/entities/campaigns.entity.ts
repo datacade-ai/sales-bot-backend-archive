@@ -1,4 +1,4 @@
-import { Entity, PrimaryGeneratedColumn, Column, CreateDateColumn, UpdateDateColumn, OneToOne, OneToMany,Index, JoinColumn, ManyToOne } from "typeorm";
+import { Entity, Column, OneToOne, OneToMany,Index, JoinColumn, ManyToOne } from "typeorm";
 import { CampaignDetails } from "./campaignsDetails.entity"; 
 import { CampaignSettings } from "./campaignSetting.entity"; 
 import { CampaignStatus } from "src/constants/CampaignConstant";

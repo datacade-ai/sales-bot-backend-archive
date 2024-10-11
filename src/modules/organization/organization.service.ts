@@ -4,7 +4,6 @@ import { UpdateOrganizationDto } from './dto/update-organization.dto';
 import { Organizations } from './entities/organization.entity';
 import { In, Repository, UpdateResult } from 'typeorm';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Request } from 'express';
 import { PayloadDto } from 'src/guards/dto/payload.dto';
 import { Inject } from '@nestjs/common';
 import { RoleService } from 'src/modules/roles/role.service';
@@ -61,7 +60,7 @@ export class OrganizationService {
       roleId: role.id
     };
 
-    const linkUserOrganization = await this.userOrganizationService.create(assignOrganizationPayload, userId);
+    await this.userOrganizationService.create(assignOrganizationPayload, userId);
 
     return organizationPresisted;
   }
@@ -95,10 +94,6 @@ export class OrganizationService {
   }
 
   async remove(id: number) {
-    const organization: Organizations =
-      await this.organizationRepository.findOne({
-        where: { id: id, isDeleted: false },
-      });
     await this.organizationRepository.update(id, { isDeleted: true });
     return { message: 'Organization deleted successfully' };
   }

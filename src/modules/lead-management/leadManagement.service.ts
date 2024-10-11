@@ -1,16 +1,14 @@
 import {Injectable, Inject, NotFoundException} from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
 import { OrganizationLead } from "./entities/organizationLeads.entity";
-import { Repository, SelectQueryBuilder } from "typeorm";
-import { Lead } from "./entities/leads.entity";
+import { Repository } from "typeorm";
 import { RequestLeadDiscardDto, RequestLeadUnDiscardDto } from "./dto/leadDiscard.dto";
 import { Organizations } from "../organization/entities/organization.entity";
-import { CreateLeadCommunicationDto } from "./dto/lead-communication.dto";
 import { LeadCommunication } from "./entities/leadCommunication.entity";
-import { GenerateMessage } from "../generated-email-management/entities/generateMessage.entity";
 import { GeneratedMessageService } from "../generated-email-management/generatedMessage.service";
-import { FilterOperator, FilterSuffix, Paginate, PaginateQuery, paginate, Paginated } from 'nestjs-paginate'
+import { PaginateQuery, paginate } from 'nestjs-paginate'
 import { ReturnLeadGridDto } from "./dto/return-lead-grid.dto";
+import { BulkLeadCommunicationDto } from "./dto/bulk-lead-communication.dto";
 
 
 @Injectable()
@@ -19,9 +17,6 @@ export class LeadManagementService {
         @InjectRepository(OrganizationLead)
         private readonly organizationLeadRepository: Repository<OrganizationLead>,
 
-        @InjectRepository(Lead)
-        private readonly leadsRepository: Repository<Lead>,
-
         @InjectRepository(LeadCommunication)
         private readonly leadCommunicationRepository: Repository<LeadCommunication>,
 
@@ -29,7 +24,7 @@ export class LeadManagementService {
         private readonly generateMessageService: GeneratedMessageService
     ) {}
 
-    async getCommunicationHistoryBulk(organizationLeadIds: number[]): Promise<Record<number, any[]>> {
+    async getCommunicationHistoryBulk(organizationLeadIds: number[]): Promise<Record<number, BulkLeadCommunicationDto[]>> {
         const query = this.leadCommunicationRepository.createQueryBuilder('leadCommunication')
           .select('leadCommunication.organizationLeadId', 'organizationLeadId')
           .addSelect('leadCommunication.createdAt', 'createdAt')
@@ -38,12 +33,12 @@ export class LeadManagementService {
           .orderBy('leadCommunication.organizationLeadId', 'ASC')
           .addOrderBy('leadCommunication.createdAt', 'DESC');
     
-        const results = await query.getRawMany();
+        const results = await query.getRawMany() as BulkLeadCommunicationDto[];
         
         const result = organizationLeadIds.reduce((acc,curr)=>{
             acc[curr] = results.filter(item=>item.organizationLeadId === curr)
             return acc
-        },{} as Record<number,any[]>)
+        },{} as Record<number,BulkLeadCommunicationDto[]>)
         
         return result;
       }
@@ -152,8 +147,6 @@ export class LeadManagementService {
         const selectedLead = await query
             .getRawOne()
 
-        const count = await query.getCount()
-
         const communicationHistory = await this.getCommunicationHistoryBulk([selectedLead.oid])
         const talkingPoints = await this.getTalkingPointsForLead(organizationId,selectedLead.id)
         selectedLead.talkingPoints = talkingPoints ? talkingPoints.talkingPoints : []
@@ -165,13 +158,12 @@ export class LeadManagementService {
     }
     
     async getTalkingPointsForLead(organizationId:number,leadId:number){
-        const data = await this.organizationLeadRepository.findOne({
+        return this.organizationLeadRepository.findOne({
             where: {
                 organization: {id:organizationId},
                 lead: {id:leadId}
             },
         })
-        return data
     }
 
     async discardLead(organization:Organizations,LeadDiscardDto:RequestLeadDiscardDto){

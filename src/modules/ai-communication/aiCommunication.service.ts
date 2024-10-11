@@ -61,7 +61,7 @@ export class AiCommunicationService {
         this.logger.debug(`Sending campaign to AI at ${url}`);
         
         let response:AxiosResponse = await axios.post(url, sendData,{
-            validateStatus: (status) => {
+            validateStatus: () => {
                 return true; 
             },
         })
@@ -84,7 +84,7 @@ export class AiCommunicationService {
 
         const url = this.url.href + 'v1/emails';
         let response:AxiosResponse = await axios.post(url,data,{
-            validateStatus: (status) => {
+            validateStatus: () => {
                 return true;
             }
         })
@@ -111,7 +111,7 @@ export class AiCommunicationService {
         const url = this.url.href + 'followup';
 
         let response:AxiosResponse = await axios.post(url, data,{
-            validateStatus: (status) => {
+            validateStatus: () => {
                 return true;
             }
         })

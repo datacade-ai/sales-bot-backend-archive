@@ -3,7 +3,6 @@ import { GmailService } from "./gmail/gmail.service";
 import { GraphProvider } from "./outlook/graph.provider";
 import { Hosts } from "./entities/mailHosts.enum";
 import { EmailThreads } from "./meassage-storage/entities/emailThread.entity";
-import { IEmailServerAPI } from "./interfaces/EmailServerAPI.interface";
 import { Logger } from "@nestjs/common";
 import { Inject } from "@nestjs/common";
 import { EmailStorage } from "./meassage-storage/emailStorage.service";

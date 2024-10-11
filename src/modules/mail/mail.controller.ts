@@ -1,19 +1,16 @@
-import { BadRequestException, Body, Controller, Get,Logger,Post, Query, Req, Res, UseGuards, UsePipes, ValidationPipe } from '@nestjs/common';
+import { BadRequestException, Body, Controller, Get,Logger,Post, Query, UseGuards, UsePipes, ValidationPipe } from '@nestjs/common';
 import { GoogleAuthGuard } from './guards/googleAuth.guard';
-import { Request } from 'express';
 import { EmailService } from './email.service';
 import { EmailDto } from './dto/email.dto';
 import { MailService } from './mail.service';
 import { MicrosoftGuard } from './guards/microsoftAuth.guard';
 import { ThreadManagerService } from './meassage-storage/threadManager.service';
 import { PayloadDto } from 'src/guards/dto/payload.dto';
-import { ConfigService } from '@nestjs/config';
 import { SkipAuth, SkipOrganization, SkipPermission } from 'src/guards/skip.decorator';
 import { Organization } from 'src/decorators/organization.decorator';
 import { Organizations } from '../organization/entities/organization.entity';
 import { User } from 'src/decorators/user.decorator';
 import { AddSignatureDto } from './dto/add-signature.dto';
-import { RequestEmailDto } from './dto/request-email.dto';
 import { GeneratedMessageService } from '../generated-email-management/generatedMessage.service';
 import { RequestUpdateMessageDto } from '../generated-email-management/dto/request-update-message.dto';
 import { GenerateMessage } from '../generated-email-management/entities/generateMessage.entity';
@@ -27,7 +24,6 @@ export class MailController {
     private readonly emailService: EmailService,
     private readonly mailService: MailService,
     private readonly threadManagerService: ThreadManagerService,
-    private readonly configService:ConfigService,
     private readonly generatedMessageService: GeneratedMessageService
   ) {}
 
@@ -52,14 +48,14 @@ export class MailController {
   // Microsoft Auth Callback
   @Get('auth/microsoft/callback')
   @UseGuards(MicrosoftGuard)
-  async microsoftAuthCallback(@Res() res) {
+  async microsoftAuthCallback() {
     return {message: "Mailbox Sucessfully added"}
   }
 
   // Google Auth Callback
   @Get('auth/google/callback')
   @UseGuards(GoogleAuthGuard)
-  async googleAuthCallback(@Query() query) {
+  async googleAuthCallback() {
     return {message: "Mailbox Sucessfully added"}
   }
 
@@ -105,7 +101,7 @@ export class MailController {
 
   @Get('get-mailboxes')
   async getMailboxes(@Organization() organization:Organizations) {
-    return await this.mailService.getMailboxes(organization.id);
+    return this.mailService.getMailboxes(organization.id);
   }
 
   @Post("set-signature")

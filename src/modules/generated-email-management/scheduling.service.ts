@@ -1,5 +1,4 @@
-import { Injectable,Inject, Logger, MethodNotAllowedException, BadRequestException } from "@nestjs/common";
-import { ScheduleMessageDto } from "./dto/request-schedule-message.dto";
+import { Injectable,Inject, Logger, BadRequestException } from "@nestjs/common";
 import { GeneratedMessageService } from "./generatedMessage.service";
 import { Cron, CronExpression } from "@nestjs/schedule";
 import { ThreadManagerService } from "../mail/meassage-storage/threadManager.service";
@@ -11,9 +10,8 @@ import { Events } from "src/events/events.enum";
 import * as cityTimezone from 'city-timezones';
 import { GenerateMessage } from "./entities/generateMessage.entity";
 import { formatInTimeZone  } from 'date-fns-tz';
-import { format, parse, isAfter, isBefore } from 'date-fns';
+import { parse, isAfter, isBefore } from 'date-fns';
 import Fuse from "fuse.js";
-import { GetScheduledMessagesDto } from "./dto/get-scheduled-messages.dto";
 import { CreateScheduleDto } from "./dto/create-schedule.dto";
 import { ScheduleStatus } from "./dto/scheduleStatus.enum";
 import { ScheduledMessages } from "./entities/scheduledMessages.entity";

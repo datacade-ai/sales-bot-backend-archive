@@ -5,18 +5,14 @@ import {
   Body,
   Patch,
   Param,
-  Delete,
-  Req,
+  Delete
 } from '@nestjs/common';
 import { OrganizationService } from './organization.service';
 import { CreateOrganizationDto } from './dto/create-organization.dto';
 import { UpdateOrganizationDto } from './dto/update-organization.dto';
-import { Request } from 'express';
 import { PayloadDto } from 'src/guards/dto/payload.dto';
 import { ApiTags } from '@nestjs/swagger';
 import { SkipOrganization, SkipPermission } from 'src/guards/skip.decorator';
-import { Organization } from 'src/decorators/organization.decorator';
-import { Organizations } from './entities/organization.entity';
 import { User } from 'src/decorators/user.decorator';
 
 @ApiTags('organization')

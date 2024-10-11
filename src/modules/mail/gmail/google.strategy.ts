@@ -13,7 +13,6 @@ export class GoogleStrategy extends PassportStrategy(Strategy, 'google') {
     constructor(
         @Inject(MailService)
         private readonly mailService: MailService,
-
         private readonly configService: ConfigService
     ) {
         super({
@@ -26,7 +25,8 @@ export class GoogleStrategy extends PassportStrategy(Strategy, 'google') {
         });
     }
 
-    authorizationParams(options: any) {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    authorizationParams(_options: any) {
         const params = {
             access_type: 'offline',
             prompt: 'consent',

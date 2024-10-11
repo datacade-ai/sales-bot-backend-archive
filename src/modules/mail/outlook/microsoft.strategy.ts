@@ -9,6 +9,7 @@ import { ProfileDto } from './dto/profile.dto';
 import { ConfigService } from '@nestjs/config';
 import { PayloadDto } from 'src/guards/dto/payload.dto';
 import { Request } from 'express';
+import { MailboxAccount } from '../entities/mailboxAccount.entity';
 @Injectable()
 export class MicrosoftStrategy {
   public loginUrl: URL;
@@ -53,7 +54,7 @@ export class MicrosoftStrategy {
     this.tokenUrl = new URL(baseUrl+"token")
   }
 
-  async validate(request:Request,expiresIn:Date,accessToken: string, refreshToken: string, profile: ProfileDto): Promise<any> {
+  async validate(request:Request,expiresIn:Date,accessToken: string, refreshToken: string, profile: ProfileDto): Promise<MailboxAccount> {
     try {
         const user = request.user as PayloadDto
         const mailboxAccount:MailboxAccountDto = {

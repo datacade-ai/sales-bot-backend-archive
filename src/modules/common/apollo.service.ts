@@ -1,35 +1,13 @@
-import { Injectable, HttpException, HttpStatus } from '@nestjs/common';
-import { HttpService } from '@nestjs/axios';
-import axios, { AxiosResponse } from 'axios';
-import { firstValueFrom } from 'rxjs';
+import { Injectable } from '@nestjs/common';
+import axios from 'axios';
 import FormData from 'form-data';
 import { GetCompaniesCountDto } from './dto/get_companies_count.dto';
 
 @Injectable()
 export class ApolloService {
-  constructor(private readonly httpService: HttpService) {}
-
-  // async searchCompanies(apiKey: string, searchParams: any): Promise<AxiosResponse<any>> {
-  //   const url = 'https://example.invalid';
-  //   const headers = { 'Content-Type': 'application/json' };
-  //   const body = {
-  //     api_key: apiKey,
-  //     ...searchParams,
-  //   };
-  //   console.log("here2");
-  //   try {
-  //     const response = await firstValueFrom(this.httpService.post(url, body, { headers }));
-  //     return response.data;
-  //   } catch (error) {
-  //     throw new HttpException(
-  //       error.response?.data || 'An error occurred while searching for companies',
-  //       error.response?.statuss || HttpStatus.INTERNAL_SERVER_ERROR,
-  //     );
-  //   }
-  // }
-  
-  
-  async getNumberOfCompanies(params: GetCompaniesCountDto): Promise<any> {
+  constructor() {}
+    
+  async getNumberOfCompanies(params: GetCompaniesCountDto): Promise<{total_companies: number}> {
     const url = 'https://example.invalid';
 
     // Create form data

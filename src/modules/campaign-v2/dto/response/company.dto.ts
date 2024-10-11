@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import { PrimaryPhoneDto } from './primaryPhone.dto';
 
 export class OrganizationDto {

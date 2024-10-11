@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import { EmploymentHistoryDto } from './employmentHistory.dto';
 import { OrganizationDto } from './company.dto';
 import { PhoneNumberDto } from './phoneNumbers.dto';

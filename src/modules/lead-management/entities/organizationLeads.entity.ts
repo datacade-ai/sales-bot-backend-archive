@@ -31,6 +31,7 @@ export class OrganizationLead extends BaseEntity {
   recipientCompanyId: number;
 
   @Column({ name: 'talking_points', type: 'jsonb', nullable: true })
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   talkingPoints: Record<string, any>;
 
   @Column({name:'is_discarded',type:'boolean',default:false})

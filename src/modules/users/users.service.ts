@@ -9,7 +9,6 @@ import { User } from './entities/user.entity';
 import { PasswordHashingService } from './password-hashing.service';
 import { In, Repository, UpdateResult } from 'typeorm';
 import { InjectRepository } from '@nestjs/typeorm';
-import { PayloadDto } from '../../guards/dto/payload.dto';
 import { UserOrganizationService } from 'src/modules/roles/userOrganization.service';
 import { CreateRoleDto } from 'src/modules/roles/dto/create-role.dto';
 import {RoleService} from 'src/modules/roles/role.service'
@@ -107,15 +106,8 @@ export class UsersService {
   }
 
   async findOne(
-    id: number,
-    organizationId: number,
+    id: number
   ): Promise<User> {
-    
-    // const isInOrg = await this.isInOrganization(id,organizationId)
-
-    // if (!isInOrg) {
-    //   throw new NotFoundException(`User with id ${id} does not exist in the organization`);
-    // }
     
     const user: User = await this.userRepository.findOne({
       where: { 
@@ -132,18 +124,9 @@ export class UsersService {
 
   async update(
     id: number,
-    updateUserDto: UpdateUserDto,
-    organizationId: number,
+    updateUserDto: UpdateUserDto
   ): Promise<User | NotFoundException> {
 
-    // const isInOrg = await this.isInOrganization(id,organizationId)
-    // if (!isInOrg) {
-    //   throw new NotFoundException(`User with id ${id} does not exist in the organization`);
-    // }
-
-    const user: User = await this.userRepository.findOne({
-      where: { id: id, isDeleted: false },
-    });
     if (updateUserDto.password) {
       updateUserDto.password = await PasswordHashingService.hashPassword(
         updateUserDto.password,
@@ -159,27 +142,18 @@ export class UsersService {
       throw new BadRequestException('Bad Request no data updated');
     } else {
       const returnUser: User | NotFoundException = await this.findOne(
-        id,
-        organizationId,
+        id
       );
       return returnUser;
     }
   }
 
-  async remove(id: number, organizationId:number) {
-    
-    // const isInOrg = await this.isInOrganization(id,organizationId)
-    // if (!isInOrg) {
-    //   throw new NotFoundException(`User with id ${id} does not exist in the organization`);
-    // }
-    
-    const user: User = await this.userRepository.findOne({
-      where: { id: id, isDeleted: false },
-    });
-    
+  async remove(id: number, _organizationId:number) {
+        
     const newUser: UpdateResult = await this.userRepository.update(id, {
       isDeleted: true,
     });
+
     return newUser;
   }
 

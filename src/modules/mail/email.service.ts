@@ -4,7 +4,6 @@ import { MailService } from "./mail.service";
 import { EmailDto } from "./dto/email.dto";
 import { Hosts } from "./entities/mailHosts.enum";
 import { GraphProvider } from "./outlook/graph.provider";
-import { response } from "express";
 import { EmailSentResponse } from "./outlook/dto/email-sent-response.dto";
 import { EmailThreadDto } from "./meassage-storage/dto/emailThread.dto";
 import { EventEmitter2 } from "@nestjs/event-emitter";

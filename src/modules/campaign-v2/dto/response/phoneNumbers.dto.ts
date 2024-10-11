@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 export class PhoneNumberDto {
     raw_number: string;
     sanitized_number: string;

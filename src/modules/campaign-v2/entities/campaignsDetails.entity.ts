@@ -1,6 +1,5 @@
-import { Entity, PrimaryGeneratedColumn, Column, BeforeInsert, BeforeUpdate, OneToOne, JoinColumn, OneToMany } from "typeorm";
+import { Entity, Column, OneToOne, JoinColumn, OneToMany } from "typeorm";
 import { Campaign } from "./campaigns.entity"; // Corrected import path
-import { arrayToCommaSeparatedString } from "../../../utils/utils";
 import { BaseEntity } from "src/entity-base/base.entity";
 import { Persona } from "./personas.entity";
 import { Approch } from "../dto/approch.enum";

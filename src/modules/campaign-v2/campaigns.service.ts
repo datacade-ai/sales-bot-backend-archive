@@ -10,7 +10,6 @@ import { MainCampaignDto } from "./dto/main.dto";
 import { EventEmitter2 } from "@nestjs/event-emitter";
 import { Events } from "src/events/events.enum";
 import { PayloadDto } from "src/guards/dto/payload.dto";
-import { Persona } from "./entities/personas.entity";
 
 @Injectable()
 export class CampaignsService {
@@ -37,37 +36,17 @@ export class CampaignsService {
       dto.campaignDetails.campaign = campaign
       dto.searchParameters.campaign = campaign
       dto.campaignSettings.campaign = campaign
-
-      // TODO: Remove this
       dto.campaignDetails.pricePerYearUSD = 1000
       dto.campaignDetails.personas
-      // dto.campaignDetails.personas = dto.campaignDetails.personas.map((p) => {
-      //   p.jobTitles = p.function
-      //   return p
-      // })
       dto.searchParameters.numEmployeesRange = {
         minimum: dto.searchParameters.numEmployeesRange.minimum,
         maximum: dto.searchParameters.numEmployeesRange.minimum + 100
       }
-
-      // TODO: Remove this
       dto.campaignDetails.pricePerYearUSD = 1000
-      // dto.campaignDetails.personas = dto.campaignDetails.personas.map((p) => {
-      //   p.jobTitles = p.function
-      //   return p
-      // })
 
-      const persona = dto.campaignDetails.personas
       delete dto.campaignDetails.personas
-      // TODO: Remove this
       
-      const campaignDetails = await queryRunner.create<CampaignDetails>(CampaignDetails,dto.campaignDetails)
-      
-      // persona.forEach(async (p) => {
-      //   p.campaignDetailsId = campaignDetails.id
-      //   await queryRunner.create<Persona>(Persona,p)
-      // })
-
+      await queryRunner.create<CampaignDetails>(CampaignDetails,dto.campaignDetails)
       await queryRunner.create<SearchParameters>(SearchParameters,dto.searchParameters);
 
       await queryRunner.create<CampaignSettings>(CampaignSettings,dto.campaignSettings);

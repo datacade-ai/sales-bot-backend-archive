@@ -1,4 +1,4 @@
-import { Entity,Column,PrimaryGeneratedColumn,CreateDateColumn,UpdateDateColumn, JoinColumn, ManyToOne, OneToOne } from "typeorm";
+import { Entity,Column,JoinColumn, ManyToOne, OneToOne } from "typeorm";
 import { Hosts } from "./mailHosts.enum";
 import { Organizations } from "src/modules/organization/entities/organization.entity";
 import { BaseEntity } from "src/entity-base/base.entity";
