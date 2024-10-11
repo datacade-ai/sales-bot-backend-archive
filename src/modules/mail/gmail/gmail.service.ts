@@ -171,33 +171,27 @@ export class GmailService implements IEmailServerAPI {
   }
 
   async watchLabel() {
-    try {
-      await this.ensureValidTokens();
-      const gmail = google.gmail({ version: 'v1', auth: this.oauth2Client });
-      const label = await this.getOrCreateLabel();
-      this.logger.debug('Watching label: ', label.name);
-      this.logger.debug(`for user: ${this.mailboxAccount.email}`);
-      gmail.users.watch(
-        {
-          userId: 'REDACTED',
-          requestBody: {
-            labelIds: ['INBOX','SENT'],
-            topicName: this.configService.get('GCP_TOPIC'),
-            labelFilterBehavior: 'include',
-          },
+    const gmail = google.gmail({ version: 'v1', auth: this.oauth2Client });
+    const label = await this.getOrCreateLabel();
+    this.logger.debug('Watching label: ', label.name);
+    this.logger.debug(`for user: ${this.mailboxAccount.email}`);
+    gmail.users.watch(
+      {
+        userId: 'REDACTED',
+        requestBody: {
+          labelIds: ['INBOX','SENT'],
+          topicName: this.configService.get('GCP_TOPIC'),
+          labelFilterBehavior: 'include',
         },
-        (err) => {
-          if (err) {
-            this.logger.error(err);
-            return;
-          }
-          this.logger.debug('Watch response for user');
+      },
+      (err, res) => {
+        if (err) {
+          this.logger.error(err);
+          return;
         }
-      );
-    } catch (error) {
-      this.logger.error('Error in watchLabel:', error);
-      throw new Error('Failed to watch label');
-    }
+        this.logger.debug('Watch response for user');
+      }                                                                                                                                                                                    
+    );
   }
 
   async getThreads(threadId: string,format: EmailFormat = EmailFormat.FULL) {
