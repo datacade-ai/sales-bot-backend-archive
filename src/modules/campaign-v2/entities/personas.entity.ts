@@ -1,7 +1,8 @@
-import { Entity, Column, ManyToOne, JoinColumn } from 'typeorm';
+import { Entity, Column, ManyToOne, JoinColumn, OneToMany } from 'typeorm';
 import { BaseEntity } from 'src/entity-base/base.entity';
 import { CampaignDetails } from './campaignsDetails.entity';
 import { Campaign } from './campaigns.entity';
+import { OrganizationLead } from 'src/modules/lead-management/entities/organizationLeads.entity';
 
 @Entity('persona')
 export class Persona extends BaseEntity{
@@ -35,4 +36,7 @@ export class Persona extends BaseEntity{
 
   @Column({ name: 'key_feature', type: 'varchar', array: true,default:"{}"})
   keyFeatures: string[];
+
+  @OneToMany(() => OrganizationLead, organizationLead => organizationLead.persona)
+  organizationLeads: OrganizationLead[];
 }

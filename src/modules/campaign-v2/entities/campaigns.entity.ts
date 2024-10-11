@@ -7,7 +7,8 @@ import { SearchParameters } from "./campaignsSearchParams.entity";
 import { UserOrganizations } from "src/modules/roles/entities/userOrganization.entity";
 import { Approch } from "src/modules/ai-communication/entities/approch.entity";
 import { Persona } from "./personas.entity";
-import { ProductService,FollowupObject,DayOfWeek,EmployeeRange } from "./campaign.enum";
+import { ProductService,FollowupObject,DayOfWeek,EmployeeRange,EmailInstructions } from "./campaign.enum";
+import { OrganizationLead } from "src/modules/lead-management/entities/organizationLeads.entity";
 
 @Entity()
 @Index(["name"])
@@ -41,8 +42,8 @@ export class Campaign extends BaseEntity {
     @Column({name:'approch_id',nullable:true})
     approchId:number;
 
-    @Column({name:'instruction',nullable:true})
-    instruction:string;
+    @Column({type: 'jsonb', name: 'approach_instructions',default: () => "'[]'", nullable: true})
+    approachInstructions:EmailInstructions[];
 
     @Column({name: 'product_service_description', nullable: true})
     productServiceDescription: string;
@@ -98,6 +99,12 @@ export class Campaign extends BaseEntity {
     @Column({name: 'employee_number_range',type: 'jsonb',nullable:true})
     numEmployeesRange: EmployeeRange;
 
+    @Column({name:'leads_per_day',default:30})
+    leadsPerDay: number;
+
+    @Column({name:'last_processed_at',type:'timestamp',default:()=>'CURRENT_TIMESTAMP'})
+    lastProcessedAt: Date;
+
     @OneToOne(() => CampaignDetails, campaignDetails => campaignDetails.campaign)
     campaignDetails: CampaignDetails;
 
@@ -106,4 +113,7 @@ export class Campaign extends BaseEntity {
 
     @OneToOne(()=>SearchParameters, searchParams => searchParams.campaign)
     searchParameters: SearchParameters;
+
+    @OneToMany(()=>OrganizationLead,organizationLead=>organizationLead.campaign)
+    organizationLeads:OrganizationLead[]
 }

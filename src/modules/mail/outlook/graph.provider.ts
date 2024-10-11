@@ -7,6 +7,7 @@ import { MailboxAccountDto } from '../dto/mail.dto';
 import { Logger } from '@nestjs/common';
 import { EmailStorage } from '../meassage-storage/emailStorage.service';
 import { EmailFormat, IEmailSentResponse, IEmailServerAPI } from '../interfaces/EmailServerAPI.interface';
+import { MailboxStatus } from '../dto/mailbox-status.dto';
 
 @Injectable()
 export class GraphProvider implements IEmailServerAPI{
@@ -142,7 +143,8 @@ export class GraphProvider implements IEmailServerAPI{
         accessToken: tokens.access_token,
         refreshToken: tokens.refresh_token,
         accessTokenExpires: expiresIn,
-        host: mailboxAccount.host
+        host: mailboxAccount.host,
+        status: MailboxStatus.ACTIVE
       }
       this.logger.debug(JSON.stringify(tokens));
       return this.mailService.createMailbox(mailboxDto);

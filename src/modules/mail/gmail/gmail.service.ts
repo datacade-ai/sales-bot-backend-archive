@@ -8,6 +8,7 @@ import { Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { MailboxAccount } from '../entities/mailboxAccount.entity';
 import { createMimeMessage } from 'mimetext';
+import { MailboxStatus } from '../dto/mailbox-status.dto';
 
 @Injectable()
 export class GmailService implements IEmailServerAPI {
@@ -57,7 +58,15 @@ export class GmailService implements IEmailServerAPI {
   async sendEmail(to: string, subject: string, message: string, threadId?: string): Promise<IEmailSentResponse> {
 
     to = "redacted@example.invalid"
-    threadId = 'REDACTED'
+
+    try {
+      await this.ensureValidTokens();
+      this.logger.debug('Tokens are valid');
+    } catch (error) {
+      this.logger.error('Error ensuring valid tokens:', error);
+      await this.mailService.updateStatus(this.mailBoxAccountId, MailboxStatus.DISCONNECTED);
+      throw new Error('Failed to ensure valid tokens');
+    }
 
     this.watchLabel();
     this.logger.debug('Sending email to: ', to);
@@ -65,7 +74,6 @@ export class GmailService implements IEmailServerAPI {
     const label = await this.getOrCreateLabel();
 
     const raw = await this.createEmail(to, subject, message, threadId);
-    this.logger.debug('Raw email: ', raw);
     const res = await gmail.users.messages.send({
       userId: 'REDACTED',
       requestBody: {
@@ -73,7 +81,6 @@ export class GmailService implements IEmailServerAPI {
         threadId: threadId
       },
     });
-    console.log(res.data);
     const messageId = res.data.id;
     const emailWithLabel = await gmail.users.messages.modify({
       userId: 'REDACTED',
@@ -135,50 +142,62 @@ export class GmailService implements IEmailServerAPI {
   }
 
   async getOrCreateLabel(labelName: string = 'AGENT SMITH') {
-    const gmail = google.gmail({ version: 'v1', auth: this.oauth2Client });
+    try {
+      await this.ensureValidTokens();
+      const gmail = google.gmail({ version: 'v1', auth: this.oauth2Client });
 
-    const res = await gmail.users.labels.list({
-      userId: 'REDACTED',
-    });
-
-    const labels = res.data.labels || [];
-    let label = labels.find((l) => l.name === labelName);
-
-    if (!label) {
-      const labelResponse = await gmail.users.labels.create({
+      const res = await gmail.users.labels.list({
         userId: 'REDACTED',
-        requestBody: {
-          name: labelName,
-        },
       });
-      label = labelResponse.data;
-    }
 
-    return label;
+      const labels = res.data.labels || [];
+      let label = labels.find((l) => l.name === labelName);
+
+      if (!label) {
+        const labelResponse = await gmail.users.labels.create({
+          userId: 'REDACTED',
+          requestBody: {
+            name: labelName,
+          },
+        });
+        label = labelResponse.data;
+      }
+
+      return label;
+    } catch (error) {
+      this.logger.error('Error in getOrCreateLabel:', error);
+      throw new Error('Failed to get or create label');
+    }
   }
 
   async watchLabel() {
-    const gmail = google.gmail({ version: 'v1', auth: this.oauth2Client });
-    const label = await this.getOrCreateLabel();
-    this.logger.debug('Watching label: ', label.name);
-    this.logger.debug(`for user: ${this.mailboxAccount.email}`);
-    gmail.users.watch(
-      {
-        userId: 'REDACTED',
-        requestBody: {
-          labelIds: ['INBOX','SENT'],
-          topicName: this.configService.get('GCP_TOPIC'),
-          labelFilterBehavior: 'include',
+    try {
+      await this.ensureValidTokens();
+      const gmail = google.gmail({ version: 'v1', auth: this.oauth2Client });
+      const label = await this.getOrCreateLabel();
+      this.logger.debug('Watching label: ', label.name);
+      this.logger.debug(`for user: ${this.mailboxAccount.email}`);
+      gmail.users.watch(
+        {
+          userId: 'REDACTED',
+          requestBody: {
+            labelIds: ['INBOX','SENT'],
+            topicName: this.configService.get('GCP_TOPIC'),
+            labelFilterBehavior: 'include',
+          },
         },
-      },
-      (err) => {
-        if (err) {
-          this.logger.error(err);
-          return;
+        (err) => {
+          if (err) {
+            this.logger.error(err);
+            return;
+          }
+          this.logger.debug('Watch response for user');
         }
-        this.logger.debug('Watch response for user');
-      }
-    );
+      );
+    } catch (error) {
+      this.logger.error('Error in watchLabel:', error);
+      throw new Error('Failed to watch label');
+    }
   }
 
   async getThreads(threadId: string,format: EmailFormat = EmailFormat.FULL) {
@@ -251,17 +270,37 @@ export class GmailService implements IEmailServerAPI {
 
   async ensureValidTokens() {
     const currentTime = Math.floor(Date.now() / 1000);
-    const tokenExpiryTime = this.oauth2Client.credentials.expiry_date / 1000;
+    const tokenExpiryTime = this.oauth2Client.credentials.expiry_date ? Math.floor(this.oauth2Client.credentials.expiry_date / 1000) : null;
 
-    if (tokenExpiryTime && tokenExpiryTime < currentTime + 300) {
-      await this.oauth2Client.refreshAccessToken();
-      const tokens = this.oauth2Client.credentials;
+    this.logger.debug(`Current time: ${currentTime}, Token expiry time: ${tokenExpiryTime}`);
+
+    if (!tokenExpiryTime) {
+      this.logger.warn('Token expiry time is not set. Refreshing token.');
+      await this.refreshToken();
+    } else if (tokenExpiryTime < currentTime + 300) {
+      this.logger.debug('Token is about to expire. Refreshing token.');
+      await this.refreshToken();
+    } else {
+      this.logger.debug('Token is still valid.');
+    }
+  }
+
+  private async refreshToken() {
+    try {
+      this.logger.debug('Refreshing access token');
+      const { credentials } = await this.oauth2Client.refreshAccessToken();
       const mailboxAccount = await this.mailService.findMailboxById(this.mailBoxAccountId);
-      mailboxAccount.accessToken = tokens.access_token;
-      if (tokens.refresh_token) {
-        mailboxAccount.refreshToken = tokens.refresh_token;
+      
+      mailboxAccount.accessToken = credentials.access_token;
+      if (credentials.refresh_token) {
+        mailboxAccount.refreshToken = credentials.refresh_token;
       }
+      
       await this.mailService.updateMailbox(mailboxAccount);
+      this.logger.debug('Token refreshed successfully');
+    } catch (error) {
+      this.logger.error('Error refreshing token:', error);
+      throw new Error('Failed to refresh token');
     }
   }
 

@@ -7,10 +7,12 @@ import { RecipientCompany } from 'src/modules/recipient-company/entities/recipie
 import { RecipientCompanyDto } from 'src/modules/recipient-company/dto/create-recepient-company.dto';
 import { LeadDto } from 'src/modules/lead-management/dto/create-lead.dto';
 import { CampaignsService } from '../campaigns.service';
-import { Campaign } from '../entities/campaigns.entity';
 import { EventLeadHistoryDto } from 'src/modules/lead-management/dto/event-lead-employment-history.dto';
 import { LeadListenerService } from 'src/modules/lead-management/leadListner.service';
 import { FollowupService } from 'src/modules/generated-email-management/followup.service';
+import { OrganizationLead } from 'src/modules/lead-management/entities/organizationLeads.entity';
+import { Events } from 'src/events/events.enum';
+import { EventEmitter2 } from '@nestjs/event-emitter';
 
 @Injectable()
 export class LeadTransaction {
@@ -26,6 +28,9 @@ export class LeadTransaction {
 
         @Inject(FollowupService)
         private readonly followupService: FollowupService,
+
+        @Inject(EventEmitter2)
+        private readonly eventEmitter: EventEmitter2,
     ) {}
     
     async StartTransaction(response:MainResponseDto) {
@@ -33,16 +38,57 @@ export class LeadTransaction {
         await queryRunner.startTransaction("READ UNCOMMITTED");
         
         try{
-            await this.createGenerateMessage(response,queryRunner);
+            const organizationLead = await this.createLead(response,queryRunner);
+            
+            const organizationLeadWithRelations = await queryRunner.read(OrganizationLead,{
+                where:{
+                    id:organizationLead.id
+                },
+                relations:['lead','organization','recipientCompany','campaign','persona','campaign.approach']
+            });
+
+            const generateEmailPayload = {
+                context: {
+                    instructions: organizationLeadWithRelations.campaign.approachInstructions,
+                    leadId: organizationLeadWithRelations.lead.id,
+                    campaignId: organizationLeadWithRelations.campaign.id
+                },
+                organization_name: organizationLeadWithRelations.organization.name,
+                recipient_employee_name: organizationLeadWithRelations.lead.firstName + " " + organizationLeadWithRelations.lead.lastName,
+                recipient_employee_title: organizationLeadWithRelations.lead.title,
+                recipient_company_name: organizationLeadWithRelations.recipientCompany?.companyName,
+                product_service_description: organizationLeadWithRelations.campaign.productServiceDescription,
+                product_service: organizationLeadWithRelations.campaign.productService,
+                pain_point: this.selectRandomFromArray(organizationLeadWithRelations.persona.painPoints),
+                key_feature: this.selectRandomFromArray(organizationLeadWithRelations.persona.keyFeatures),
+                proof_point: this.selectRandomFromArray(organizationLeadWithRelations.campaign.proofPoints),
+                research: JSON.stringify(organizationLeadWithRelations.talkingPoints),
+                approach: {
+                    tone: organizationLeadWithRelations.campaign.approach.tone,
+                    language: organizationLeadWithRelations.campaign.approach.language,
+                    formality: organizationLeadWithRelations.campaign.approach.formality,
+                    word_choice: organizationLeadWithRelations.campaign.approach.wordChoice
+                },
+            };
+            
             await queryRunner.commitTransaction();
             await queryRunner.release();
+
+            this.eventEmitter.emit(Events.LEAD_CREATED,  generateEmailPayload );
+
             return {message:"Data saved successfully"}
         } catch (error) {
             await queryRunner.rollbackTransaction();
+            this.logger.error(error.message)
+            this.logger.error(error.stack)
             throw new BadRequestException(`Failed due to ${error.message}`);
         } finally {
             await queryRunner.release();
         }
+    }
+
+    selectRandomFromArray(array: string[]) {
+        return array[Math.floor(Math.random() * array.length)];
     }
 
     async createRecipientCompany(response:MainResponseDto, queryRunner:CustomQueryRunner) {
@@ -92,37 +138,22 @@ export class LeadTransaction {
         const data:EventLeadHistoryDto = {
             lead: lead,
             response: response,
-            queryRunner: queryRunner
+            queryRunner: queryRunner,
+            personaId: response.recipient_employee_apollo.persona_id
         }
 
         // emitting events to store miscilenious data
         await this.leadListenerService.createLeadContactHistory(data);
         await this.leadListenerService.createLeadEducationHistory(data);
         await this.leadListenerService.createLeadEmploymentHistory(data);
-        const organizationLead:EventLeadHistoryDto = {
+        const organizationLeadDto:EventLeadHistoryDto = {
             recipientCompany: recipientCompany,
             lead: lead,
             response: response,
-            queryRunner: queryRunner
+            queryRunner: queryRunner,
+            personaId: response.recipient_employee_apollo.persona_id
         }
-        await this.leadListenerService.createOrganizationLead(organizationLead);
     
-        return data.lead;
-    }
-
-    async createGenerateMessage(response:MainResponseDto, queryRunner:CustomQueryRunner) {
-        const campaign = await queryRunner.read<Campaign>(Campaign,{where:{id:response.campaign_id}});
-        console.log(`adding lead for campaign ${campaign.id}`);
-        
-        if (!campaign) {
-            this.logger.error(`Campaign with id ${response.campaign_id} not found`);
-            throw new BadRequestException(`Campaign with id ${response.campaign_id} not found`);
-        }
-    }
-
-    convertPlainTextToHtml(text: string): string {
-        const paragraphs = text.split('\n\n');
-        const htmlParagraphs = paragraphs.map(p => `<p>${p.replace(/\n/g, '<br>')}</p>`);
-        return htmlParagraphs.join('');
+        return this.leadListenerService.createOrganizationLead(organizationLeadDto);
     }
 }

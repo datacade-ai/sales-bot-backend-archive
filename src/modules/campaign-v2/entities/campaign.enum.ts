@@ -14,3 +14,9 @@ export class EmployeeRange {
     minimum: number;
     maximum: number;
 }
+
+export class EmailInstructions{
+    type: "email" | "followup" | "subject"
+    order: number
+    instruction: string
+}

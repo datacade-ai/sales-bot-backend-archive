@@ -69,20 +69,15 @@ export class FollowupService {
     }
 
     async saveFollowUp(requestCreateFollowupDto:RequestCreateFollowupDto){ 
-        
-        const generatedMessage = await requestCreateFollowupDto.queryRunner.read<GenerateMessage>(GenerateMessage,{where:{id:requestCreateFollowupDto.generatedMessageId}});
-        
-        if(!generatedMessage){
-            throw new Error('Generated message not found');
-        }
 
         const followup = new Followups();
         followup.body = requestCreateFollowupDto.body;
         followup.generatedMessageId = requestCreateFollowupDto.generatedMessageId;
-        followup.subject = generatedMessage.subject;
+        followup.subject = requestCreateFollowupDto.subject;
         followup.followupNumber = requestCreateFollowupDto.order;
         
-        const savedFollowup = await requestCreateFollowupDto.queryRunner.create<Followups>(Followups,followup);
+        const savedFollowup = this.followupRepository.create(followup);
+        await this.followupRepository.save(savedFollowup);
 
         return savedFollowup;
     }

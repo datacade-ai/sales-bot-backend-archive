@@ -4,6 +4,7 @@ import { Lead } from './leads.entity';
 import { BaseEntity } from 'src/entity-base/base.entity';
 import { RecipientCompany } from 'src/modules/recipient-company/entities/recipientCompany.entity';
 import { Campaign } from 'src/modules/campaign-v2/entities/campaigns.entity';
+import { Persona } from 'src/modules/campaign-v2/entities/personas.entity';
 
 @Entity('organization_leads')
 @Unique(['organization', 'lead', 'recipientCompany'])
@@ -15,6 +16,13 @@ export class OrganizationLead extends BaseEntity {
 
   @Column({name:'organization_id',nullable:true})
   organizationId:number;
+
+  @ManyToOne(() => Persona,persona=>persona.organizationLeads)
+  @JoinColumn({name:"persona_id",foreignKeyConstraintName:"persona-OrganizationLead"})
+  persona:Persona;
+
+  @Column({name:"persona_id",nullable:true})
+  personaId:number;
 
   @ManyToOne(() => Lead)
   @JoinColumn({ name: 'lead_id', foreignKeyConstraintName: 'lead-OrganizationLead' })
@@ -40,7 +48,7 @@ export class OrganizationLead extends BaseEntity {
   @Column({name: 'reason_for_discard',type:'text',nullable:true})
   reasonForDiscard:string;
 
-  @ManyToOne(()=>Campaign)
+  @ManyToOne(()=>Campaign,campaign=>campaign.organizationLeads)
   @JoinColumn({name:'campaign_id',foreignKeyConstraintName:'campaign-OrganizationLead'})
   campaign:Campaign;
 

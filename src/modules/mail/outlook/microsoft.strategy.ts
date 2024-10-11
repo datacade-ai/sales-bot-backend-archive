@@ -9,6 +9,7 @@ import { ProfileDto } from './dto/profile.dto';
 import { ConfigService } from '@nestjs/config';
 import { PayloadDto } from 'src/guards/dto/payload.dto';
 import { Request } from 'express';
+import { MailboxStatus } from '../dto/mailbox-status.dto';
 import { MailboxAccount } from '../entities/mailboxAccount.entity';
 @Injectable()
 export class MicrosoftStrategy {
@@ -64,7 +65,8 @@ export class MicrosoftStrategy {
             host: Hosts.OUTLOOK,
             accessTokenExpires: expiresIn,
             createdBy: user.id,
-            organization: user.organizationIds[0]
+            organization: user.organizationIds[0],
+            status: MailboxStatus.ACTIVE
         }
       const newMailBox = await this.mailService.createMailbox(mailboxAccount);
       this.logger.debug(`Mailbox created for ${newMailBox.email}`)

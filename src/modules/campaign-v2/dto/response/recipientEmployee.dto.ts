@@ -33,5 +33,6 @@ export class RecipientEmployeeDto {
     intent_strength?: any;
     show_intent: boolean;
     revealed_for_current_team: boolean;
+    persona_id:number;
   }
   

@@ -68,6 +68,7 @@ export class LeadListenerService {
       const organizationLead:OrganizationLeadDto = {
           lead:data.lead,
           organization:organization,
+          personaId:data.personaId,
           recipientCompany:data.recipientCompany,
           talkingPoints:data.response.research,
           campaignId:data.response.campaign_id
@@ -79,7 +80,9 @@ export class LeadListenerService {
           recipientCompanyId:data.recipientCompany.id
       }
 
-      data.queryRunner.getOrCreate<OrganizationLead>(OrganizationLead,where,organizationLead)
+      const newOrganizationLead = await data.queryRunner.updateOrCreate<OrganizationLead>(OrganizationLead,where,organizationLead)
+
+      return newOrganizationLead
     } catch (error) {
       data.queryRunner.rollbackTransaction()
       this.logger.error(error.message)

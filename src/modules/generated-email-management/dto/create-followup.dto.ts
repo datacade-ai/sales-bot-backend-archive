@@ -7,9 +7,10 @@ export class RequestCreateFollowupDto {
     
     @IsString()
     body: string;
-    
+
+    @IsString()
+    subject: string;
+
     @IsNumber()
     order: number;
-
-    queryRunner?: CustomQueryRunner
 }

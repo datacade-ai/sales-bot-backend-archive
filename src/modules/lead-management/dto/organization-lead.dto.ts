@@ -9,4 +9,5 @@ export class OrganizationLeadDto {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     talkingPoints: Record<string, any>;
     campaignId:number;
+    personaId:number;
 }
