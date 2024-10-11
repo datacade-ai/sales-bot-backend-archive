@@ -9,13 +9,15 @@ import { MailService } from '../mail.service';
 import { MailModule } from '../mail.module';
 import { LeadManagementService } from 'src/modules/lead-management/leadManagement.service';
 import { LeadManagementModule } from 'src/modules/lead-management/leadManagement.module';
+import { GmailModule } from '../gmail/gmail.module';
 
 @Module({
     imports: [
         TypeOrmModule.forFeature([EmailThreadCommunication,EmailThreads]),
         UsersModule,
         forwardRef(() => MailModule),
-        forwardRef(() => LeadManagementModule)
+        forwardRef(() => LeadManagementModule),
+        forwardRef(() => GmailModule)
     ],
     controllers: [],
     providers: [EmailStorage,ThreadManagerService],

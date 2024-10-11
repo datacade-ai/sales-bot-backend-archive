@@ -14,6 +14,7 @@ import { UsersModule } from '../home/redacted';
 import { EnrichmentService } from './emailEnrichment.service';
 import { GeneratedEmailManagementModule } from '../generated-email-management/generatedMessageManagement.module';
 import { MeassageStorageModule } from './meassage-storage/meassage-storage.module';
+import { GmailService } from './gmail/gmail.service';
 @Module({
   imports:[
     TypeOrmModule.forFeature([MailboxAccount,User]),

@@ -55,5 +55,6 @@ export enum ApiPaths {
   NOTIFICATION = '/events/sse',
   NOTIFICATION_SEND = '/events/send-notification',
   GET_APPROCHES = '/ai/approaches',
-  GENERATE_EMAIL = '/ai/generate-email'
+  GENERATE_EMAIL = '/ai/generate-email',
+  REPLY_EMAIL = '/mail/reply'
 }

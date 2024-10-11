@@ -1,4 +1,4 @@
-import { Injectable,Inject, Logger } from "@nestjs/common";
+import { Injectable,Inject, Logger, forwardRef } from "@nestjs/common";
 import { GmailService } from "./gmail/gmail.service"; 
 import { MailService } from "./mail.service";
 import { EmailDto } from "./dto/email.dto";
@@ -20,7 +20,7 @@ export class EmailService {
         @Inject(GmailService)
         private readonly gmailService: GmailService,
 
-        @Inject(MailService)
+        @Inject(forwardRef(() => MailService))
         private readonly mailService: MailService,
 
         @Inject(GraphProvider)
