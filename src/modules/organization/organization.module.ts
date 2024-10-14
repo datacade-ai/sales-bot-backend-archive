@@ -8,7 +8,6 @@ import { UserOrganizations } from '../../modules/roles/entities/userOrganization
 import { AuthModule } from '../auth/auth.module';
 import { AuthGuard } from 'src/guards/auth.guard';
 import { RolesModule } from 'src/modules/roles/roles.module';
-import { AttributesModule } from 'src/modules/attributes/attributes.module';
 
 @Module({
   controllers: [OrganizationController],

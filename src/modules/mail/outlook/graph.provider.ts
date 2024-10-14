@@ -4,12 +4,8 @@ import { MicrosoftStrategy } from './microsoft.strategy';
 import { MailService } from '../mail.service';
 import { MailboxAccount } from '../entities/mailboxAccount.entity';
 import { MailboxAccountDto } from '../dto/mail.dto';
-import { EmailDto } from '../dto/email.dto';
-import { Hosts } from '../entities/mailHosts.enum';
 import { Logger } from '@nestjs/common';
 import { EmailStorage } from '../meassage-storage/emailStorage.service';
-import { EmailThreadDto } from '../meassage-storage/dto/emailThread.dto';
-import { EmailSentRecDto } from '../meassage-storage/dto/emailSentRec.dto';
 import { EmailFormat, IEmailSentResponse, IEmailServerAPI } from '../interfaces/EmailServerAPI.interface';
 import { MailboxStatus } from '../dto/mailbox-status.dto';
 
@@ -50,11 +46,11 @@ export class GraphProvider implements IEmailServerAPI{
     this.mailboxAccount = refreshedMailbox;
   }
 
-  async sendEmail(to: string, subject: string, message: string, threadId?: string): Promise<IEmailSentResponse> {
+  async sendEmail(to: string, subject: string, message: string, _threadId?: string): Promise<IEmailSentResponse> {
     const draft = await this.createDraft(to,subject,message);
 
     try {
-      const axiosResponse = await axios.post(`${this.graphApiUrl}/me/messages/${draft.id}/send`, {}, {
+       await axios.post(`${this.graphApiUrl}/me/messages/${draft.id}/send`, {}, {
         headers: {
           Authorization: `Bearer ${this.accessToken}`,
           'Content-Type': 'application/json',
@@ -72,6 +68,7 @@ export class GraphProvider implements IEmailServerAPI{
     }
   }
 
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   async getUserData(accessToken: string): Promise<any> {
     try {
       const response = await axios.get(`${this.graphApiUrl}/me`, {
@@ -85,6 +82,7 @@ export class GraphProvider implements IEmailServerAPI{
     }
   }
 
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   async createDraft(to: string, subject: string, message: string): Promise<any> {
     this.logger.debug(`Sending Email ${to}`);
     const draftEmail ={
@@ -117,7 +115,8 @@ export class GraphProvider implements IEmailServerAPI{
     }
   }
 
-  async readEmails(maiboxAccountId: number): Promise<any> {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  async readEmails(_maiboxAccountId: number): Promise<any> {
     try {
       const response = await axios.get(`${this.graphApiUrl}/me/messages`, {
         headers: {
@@ -148,12 +147,13 @@ export class GraphProvider implements IEmailServerAPI{
         status: MailboxStatus.ACTIVE
       }
       this.logger.debug(JSON.stringify(tokens));
-      return await this.mailService.createMailbox(mailboxDto);
+      return this.mailService.createMailbox(mailboxDto);
     }
     return mailboxAccount
   }
 
-  async getThreads(threadId: string,format:EmailFormat = EmailFormat.FULL): Promise<any> {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  async getThreads(threadId: string, _format:EmailFormat = EmailFormat.FULL): Promise<any> {
     try{
       const response = await axios.get(`${this.graphApiUrl}/me/messages/${threadId}`, {
         headers: {

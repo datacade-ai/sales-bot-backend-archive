@@ -1,8 +1,5 @@
-import { Entity, PrimaryGeneratedColumn, Column, ManyToOne, JoinColumn } from 'typeorm';
-import { Organizations } from 'src/modules/organization/entities/organization.entity'; 
+import { Entity, Column, ManyToOne, JoinColumn } from 'typeorm';
 import { RecipientCompany } from 'src/modules/recipient-company/entities/recipientCompany.entity';
-import { Lead } from './leads.entity'; 
-import { Channel } from './channel.entity'; 
 import { BaseEntity } from 'src/entity-base/base.entity';
 import { OrganizationLead } from './organizationLeads.entity';
 

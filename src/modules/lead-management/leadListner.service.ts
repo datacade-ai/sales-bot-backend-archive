@@ -7,7 +7,6 @@ import { OrganizationService } from "../organization/organization.service";
 import { BaseHistoryDto } from "./dto/baseHistory.dto";
 import { EventLeadHistoryDto } from "./dto/event-lead-employment-history.dto";
 import { OrganizationLeadDto } from "./dto/organization-lead.dto";
-import { response } from "express";
 import { CreateLeadCommunicationDto } from "./dto/lead-communication.dto";
 import { InjectRepository } from "@nestjs/typeorm";
 import { LeadCommunication } from "./entities/leadCommunication.entity";
@@ -36,19 +35,14 @@ export class LeadListenerService {
           lead:data.lead,
           history:data.response.recipient_employee_apollo.employment_history
       }
-      return data.queryRunner.updateOrCreate<LeadEmploymentHistory>(LeadEmploymentHistory,{lead:{id:data.lead.id}},leadEmploymentHistory)
+      return await data.queryRunner.updateOrCreate<LeadEmploymentHistory>(LeadEmploymentHistory,{lead:{id:data.lead.id}},leadEmploymentHistory)
     } catch (error) {
       data.queryRunner.rollbackTransaction()
       throw new BadRequestException("Error creating lead employment history",error.message)
     } 
   }
 
-  async createLeadEducationHistory(data:EventLeadHistoryDto) {
-    // const leadEmploymentHistory:BaseHistoryDto = {
-    //     lead:data.lead,
-    //     history:data.response.recipient_employee_apollo.employment_history
-    // }
-    // data.queryRunner.create(LeadEmploymentHistory,leadEmploymentHistory)
+  async createLeadEducationHistory(_data:EventLeadHistoryDto) {
   }
 
   async createLeadContactHistory(data:EventLeadHistoryDto) {
@@ -60,7 +54,7 @@ export class LeadListenerService {
               {"email":data.response.recipient_employee_apollo.email},
           ]
       }
-      return data.queryRunner.updateOrCreate<LeadContactHistory>(LeadContactHistory,{lead:{id:data.lead.id}},leadEmploymentHistory)
+      return await data.queryRunner.updateOrCreate<LeadContactHistory>(LeadContactHistory,{lead:{id:data.lead.id}},leadEmploymentHistory)
     } catch (error) {
       data.queryRunner.rollbackTransaction()
       throw new BadRequestException(error.message)

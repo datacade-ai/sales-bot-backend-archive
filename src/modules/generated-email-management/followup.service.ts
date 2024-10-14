@@ -2,8 +2,7 @@ import { forwardRef, Inject, Injectable, Logger } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
 import { Followups } from "./entities/followup.entity";
 import { RequestCreateFollowupDto } from "./dto/create-followup.dto";
-import { LessThanOrEqual, MoreThanOrEqual, Repository } from "typeorm";
-import { GeneratedMessageService } from "./generatedMessage.service";
+import { LessThanOrEqual,Repository } from "typeorm";
 import { ThreadManagerService } from "../mail/meassage-storage/threadManager.service";
 import { Cron, CronExpression } from "@nestjs/schedule";
 import { FollowupStatus } from "./dto/followup-status .enum";
@@ -23,9 +22,6 @@ export class FollowupService {
         @InjectRepository(Followups)
         private followupRepository: Repository<Followups>,
         
-        @Inject(GeneratedMessageService)
-        private generatedMessageService: GeneratedMessageService,
-
         @Inject(SchedulingService)
         private schedulingService: SchedulingService,
 
@@ -40,7 +36,7 @@ export class FollowupService {
     ) {}
 
     async getFollowupMessages(organizationId:number){
-        const followups = await this.followupRepository.createQueryBuilder("followup")
+        return this.followupRepository.createQueryBuilder("followup")
             .leftJoin("followup.generatedMessage","generatedMessage")
             .leftJoin("generatedMessage.lead","lead")
             .leftJoin("generatedMessage.campaign","campaign")
@@ -142,7 +138,7 @@ export class FollowupService {
     }
 
     @Cron(CronExpression.EVERY_5_MINUTES)
-    async sendFollowUp(followupId:number){
+    async sendFollowUp(_followupId:number){
         this.logger.debug('sending followup');
         const activeFollowups = await this.followupRepository.find(
             {
@@ -165,7 +161,6 @@ export class FollowupService {
         const filteredFollowups = activeFollowups.filter(this.filterFollowups.bind(this));
         this.logger.debug(`filtered followups: ${filteredFollowups.length}`);
         for (const followup of filteredFollowups) {
-            const organization = followup.generatedMessage.campaign.userOrganization.organization.id;
             const mailbox = await this.mailService.getMailboxAndValidate(followup.mailboxId);
             
             if(!mailbox){

@@ -1,5 +1,5 @@
 import { BaseEntity } from 'src/entity-base/base.entity';
-import {Entity, PrimaryGeneratedColumn, Column, CreateDateColumn, UpdateDateColumn, JoinColumn, ManyToOne} from 'typeorm';
+import {Entity, Column, JoinColumn, ManyToOne} from 'typeorm';
 import { EmailThreads } from './emailThread.entity';
 
 @Entity({name: 'email_thread_communications'})

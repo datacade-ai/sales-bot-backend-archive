@@ -1,5 +1,4 @@
-import { IsNumber, IsString } from "class-validator";
-import { Is } from "sequelize-typescript";
+import { IsNumber } from "class-validator";
 
 export class ScheduleMessageDto{
     @IsNumber()

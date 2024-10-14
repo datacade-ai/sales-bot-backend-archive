@@ -10,10 +10,8 @@ import { Logger } from "@nestjs/common";
 import { OnEvent } from "@nestjs/event-emitter";
 import { Events } from "src/events/events.enum";
 import { EventEmitter2 } from "@nestjs/event-emitter";
-import { Lead } from "src/modules/lead-management/entities/leads.entity";
-import { ChannelsEnum, LeadCommunication } from "src/modules/lead-management/entities/leadCommunication.entity";
+import { ChannelsEnum} from "src/modules/lead-management/entities/leadCommunication.entity";
 import { CreateLeadCommunicationDto } from "src/modules/lead-management/dto/lead-communication.dto";
-import { OrganizationLead } from "src/modules/lead-management/entities/organizationLeads.entity";
 import { LeadManagementService } from "src/modules/lead-management/leadManagement.service";
 @Injectable()
 export class EmailStorage{
@@ -75,7 +73,7 @@ export class EmailStorage{
     }
 
     async getThread(threadId: string): Promise<EmailThreads>{
-        return await this.emailThreadRepository.findOne({
+        return this.emailThreadRepository.findOne({
             where: {threadId},
             relations:['mailboxAccount','generatedMessage']
         });

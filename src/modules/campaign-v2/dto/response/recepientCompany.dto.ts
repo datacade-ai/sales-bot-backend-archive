@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import { OrganizationDto } from './company.dto';
 
 export class RecipientOrganizationDto extends OrganizationDto {

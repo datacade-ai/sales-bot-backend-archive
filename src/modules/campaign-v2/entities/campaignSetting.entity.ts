@@ -1,4 +1,4 @@
-import { Entity, PrimaryGeneratedColumn, Column, OneToOne, JoinColumn } from "typeorm";
+import { Entity, Column, OneToOne, JoinColumn } from "typeorm";
 import { Campaign } from "./campaigns.entity";
 import { BaseEntity } from "src/entity-base/base.entity";
 

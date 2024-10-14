@@ -1,4 +1,4 @@
-import { IsArray, IsNotEmpty, IsNumber, IsString, IsUUID } from 'class-validator';
+import { IsNotEmpty, IsNumber, IsUUID } from 'class-validator';
 
 export class CreateRoleDto {
   @IsNotEmpty()

@@ -1,4 +1,3 @@
-import { IsNotEmpty, IsString } from "class-validator";
 import { EmailInstructions } from "src/modules/campaign-v2/entities/campaign.enum";
 
 export class GenerateEmailDto {

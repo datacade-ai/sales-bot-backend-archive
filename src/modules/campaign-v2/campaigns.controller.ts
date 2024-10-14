@@ -1,4 +1,4 @@
-import { Controller, Post, Body, Req, Get, UsePipes, ValidationPipe } from "@nestjs/common";
+import { Controller, Post, Body, Get, UsePipes, ValidationPipe } from "@nestjs/common";
 import { CampaignsService } from "./campaigns.service";
 import { MainCampaignDto } from "./dto/main.dto";
 import { ApiOperation, ApiTags } from "@nestjs/swagger";

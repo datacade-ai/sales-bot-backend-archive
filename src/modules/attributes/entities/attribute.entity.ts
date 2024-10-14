@@ -25,6 +25,9 @@ export class Attribute extends BaseEntity{
   @JoinColumn({ name: 'role_id', foreignKeyConstraintName: 'role-attribute' })
   role: Role;
 
+  @Column({ type: "int" , name: "role_id" , nullable: true })
+  roleId: number;
+
   @Column({name:"is_frontend",default:false})
   isFrontend:boolean
 }

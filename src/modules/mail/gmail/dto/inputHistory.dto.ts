@@ -1,6 +1,5 @@
 import { IsNotEmpty } from "class-validator";
 import { History } from "../entities/history.entity";
-import { DeepPartial } from "typeorm";
 
 export class InputHistoryDto {
     

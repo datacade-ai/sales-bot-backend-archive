@@ -1,6 +1,6 @@
 import { InjectRepository } from '@nestjs/typeorm';
 import {Role} from '../roles/entities/roles.entity'
-import { Inject, Injectable } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { Repository } from 'typeorm';
 
 @Injectable()
@@ -10,7 +10,7 @@ export class RoleService {
     ) {}
 
     async getRoleByName(name: string): Promise<Role> {
-        return await this.roles.findOne({where: {name}});
+        return this.roles.findOne({where: {name}});
     }
 }
 

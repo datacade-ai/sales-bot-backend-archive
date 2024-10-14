@@ -10,24 +10,24 @@ import { EmailThreads } from "src/modules/mail/meassage-storage/entities/emailTh
 @Entity("generate_message")
 export class GenerateMessage  extends BaseEntity{
 
-    @ManyToOne(type => Lead)
+    @ManyToOne(() => Lead)
     @JoinColumn({name: "lead_id", foreignKeyConstraintName: "lead-generatedMessage"})
     lead:Lead;
 
     @Column({name:"lead_id"})
     leadId: number;
 
-    @ManyToOne(type => Campaign)
+    @ManyToOne(() => Campaign)
     @JoinColumn({name: "campaign_id", foreignKeyConstraintName: "campaign-generatedMessage"})
     campaign:Campaign;
 
     @Column({name:"campaign_id"})
     campaignId: number;
 
-    @OneToMany(type => Followups, followups => followups.generatedMessage)
+    @OneToMany(() => Followups, followups => followups.generatedMessage)
     followups: Followups[];
 
-    @OneToMany(type => ScheduledMessages, scheduledMessages => scheduledMessages.generatedMessage)
+    @OneToMany(() => ScheduledMessages, scheduledMessages => scheduledMessages.generatedMessage)
     scheduledMessages: ScheduledMessages[];
 
     @Column()
@@ -48,7 +48,7 @@ export class GenerateMessage  extends BaseEntity{
     @Column({name:"parent_message_id",nullable:true})
     parentMessageId: number;
 
-    @OneToOne(type => EmailThreads, thread => thread.generatedMessage)
+    @OneToOne(() => EmailThreads, thread => thread.generatedMessage)
     thread: EmailThreads;
 
     @Column({name:"is_discarded",type:"bool",default: false})

@@ -1,15 +1,12 @@
 import { Injectable,Inject, forwardRef, NotFoundException, Logger, BadRequestException } from "@nestjs/common";
 import { GenerateMessage } from "./entities/generateMessage.entity";
-import { In, Repository } from "typeorm";
+import { Repository } from "typeorm";
 import { InjectRepository } from "@nestjs/typeorm";
 import { PayloadDto } from "src/guards/dto/payload.dto";
-import { Organizations } from "../organization/entities/organization.entity";
 import { LeadManagementService } from "../lead-management/leadManagement.service";
 import { EmailStatus } from "./dto/statuses.enum";
 import { CampaignsService } from "../campaign-v2/campaigns.service";
-import { GetScheduledMessagesDto } from "./dto/get-scheduled-messages.dto";
 import { RequestUpdateMessageDto } from "./dto/request-update-message.dto";
-import { FollowupService } from "./followup.service";
 import { Followups } from "./entities/followup.entity";
 import { UserOrganizations } from "../roles/entities/userOrganization.entity";
 import { CustomQueryRunner } from "src/db-transaction-manager/queryRunner.service";
@@ -151,7 +148,7 @@ export class GeneratedMessageService {
             await this.updateFollowups(oldMessage,newMessage,updateDto,customQueryRunner);
 
             await customQueryRunner.commitTransaction();
-            return this.getGeneratedMessageById(newMessage.id);
+            return await this.getGeneratedMessageById(newMessage.id);
         }
         catch(error){
             this.logger.error(error);

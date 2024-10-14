@@ -6,7 +6,6 @@ import { Role } from '../roles/entities/roles.entity';
 import { Attribute } from './entities/attribute.entity';
 import { Repository } from 'typeorm';
 import { InjectRepository } from '@nestjs/typeorm';
-import { UserOrganizations } from 'src/modules/roles/entities/userOrganization.entity';
 import { UserOrganizationService } from 'src/modules/roles/userOrganization.service';
 
 @Injectable()
@@ -33,13 +32,13 @@ export class AttributesService {
     }
 
     // Set the createdBy value to 1
-    const attribute = {
+    const attribute : Partial<Attribute>  = {
       createdBy: user.id,
       roleId,
       ...rest,
     };
 
-    const attributeEntity = this.attributeRepository.create(attribute as any);
+    const attributeEntity = this.attributeRepository.create(attribute);
     this.attributeRepository.save(attributeEntity);
 
     return attribute;
@@ -62,7 +61,7 @@ export class AttributesService {
     return attributes;
   }
 
-  update(id: number, updateAttributeDto: UpdateAttributeDto) {
+  update(id: number, _updateAttributeDto: UpdateAttributeDto) {
     return `This action updates a #${id} attribute`;
   }
 

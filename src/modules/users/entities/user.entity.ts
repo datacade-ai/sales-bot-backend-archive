@@ -3,7 +3,6 @@ import {
   Column,
   OneToMany,
 } from 'typeorm';
-import { PayloadDto } from '../../../guards/dto/payload.dto';
 import { BaseEntity } from 'src/entity-base/base.entity';
 import { UserOrganizations } from 'src/modules/roles/entities/userOrganization.entity';
 

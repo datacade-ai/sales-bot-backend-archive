@@ -1,7 +1,6 @@
 import {
   AbilityBuilder,
   AbilityClass,
-  InferSubjects,
   PureAbility,
 } from '@casl/ability';
 import { UserOrganizationService } from 'src/modules/roles/userOrganization.service';
@@ -50,14 +49,14 @@ export class CaslAbilityFactory {
   }
 
   async getRole(userId: number, organizationId: number) {
-    return await this.rolesService.getUserOrganizationRole(
+    return this.rolesService.getUserOrganizationRole(
       userId,
       organizationId,
     );
   }
 
   async getPermissionsForRole(roleId: number) {
-    return await this.attributeRepository.find({
+    return this.attributeRepository.find({
       where: {
         role: {id:roleId},
       },

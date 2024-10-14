@@ -6,7 +6,6 @@ import {
   Patch,
   Param,
   Delete,
-  Req,
 } from '@nestjs/common';
 import { UsersService } from './users.service';
 import { UserDto } from './dto/create-user.dto';
@@ -14,7 +13,6 @@ import { UpdateUserDto } from './dto/update-user.dto';
 import { ApiTags, ApiResponse, ApiOperation } from '@nestjs/swagger';
 import { SkipAuth, SkipOrganization, SkipPermission } from 'src/guards/skip.decorator';
 import { PayloadDto } from 'src/guards/dto/payload.dto';
-import { Request } from 'express';
 import { User } from 'src/decorators/user.decorator';
 import { UserOrganization } from 'src/decorators/userOrganization.decorator';
 import { UserOrganizations } from '../roles/entities/userOrganization.entity';
@@ -32,7 +30,7 @@ export class UsersController {
   @ApiResponse({ status: 201, description: 'User Created', type: UserDto })
   @ApiResponse({ status: 400, description: 'Bad Request' })
   create(@Body() createUserDto: UserDto) {
-    return this.usersService.createUser(createUserDto as any);
+    return this.usersService.createUser(createUserDto );
   }
 
   @Post('admin')
@@ -44,7 +42,7 @@ export class UsersController {
     @User() user:PayloadDto
   ) {
     const userOrganization = user.userOrganizationId[0];
-    return this.usersService.adminCreateUser(createUserDto as any, user.id, userOrganization.id);
+    return this.usersService.adminCreateUser(createUserDto, user.id, userOrganization.id);
   }
 
   @Get()
@@ -87,10 +85,9 @@ export class UsersController {
   @ApiResponse({ description: 'Unauthorized', status: 401 })
   update(
     @Param('id') id: string,
-    @Body() updateUserDto: UpdateUserDto,
-    @UserOrganization() userOrganization: UserOrganizations
+    @Body() updateUserDto: UpdateUserDto
   ) {
-    return this.usersService.update(+id, updateUserDto, userOrganization.id);
+    return this.usersService.update(+id, updateUserDto);
   }
 
   @Delete(':id')

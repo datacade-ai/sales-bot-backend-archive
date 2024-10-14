@@ -8,7 +8,6 @@ import axios from "axios";
 import { CampaignsV2Service } from "../campaign-v2/campaignsv2.service";
 import { Events } from "src/events/events.enum";
 import { OnEvent } from "@nestjs/event-emitter";
-import { OrganizationLead } from "../lead-management/entities/organizationLeads.entity";
 import { GeneratedMessageService } from "../generated-email-management/generatedMessage.service";
 import { FollowupService } from "../generated-email-management/followup.service";
 import { GenerateMessageDto } from "../generated-email-management/dto/create-generated-message.dto";
@@ -66,7 +65,7 @@ export class GenerateEmailService {
         };
 
         const response = await axios.post(this.url.href + 'v2/write_email', sampleInput,{
-            validateStatus: (status) => {
+            validateStatus: () => {
                 return true; 
             },
         });
@@ -87,7 +86,7 @@ export class GenerateEmailService {
     async generateEmailForLead(input) {
     
         const response = await axios.post(this.url.href + 'v2/write_email', input,{
-            validateStatus: (status) => {
+            validateStatus: () => {
                 return true; 
             },
         });

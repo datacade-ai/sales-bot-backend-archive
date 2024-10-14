@@ -1,6 +1,6 @@
-import { Controller,Sse,MessageEvent, Param, Post, Body, Query, Logger, UsePipes, ValidationPipe, Header, UseInterceptors } from '@nestjs/common';
+import { Controller,Sse,MessageEvent, Post, Body, Query, Logger, UsePipes, ValidationPipe } from '@nestjs/common';
 import { Observable } from 'rxjs';
-import { Event, EventsService } from './events.service';
+import { EventsService } from './events.service';
 import { SkipAuth, SkipOrganization, SkipPermission } from 'src/guards/skip.decorator';
 import { DataDto, NotificationDto } from './dto/notification.dto';
 import { CustomJwtService } from '../auth/jwt/jwt.service';

@@ -5,14 +5,11 @@ import {
   Body,
   Patch,
   Param,
-  Delete,
-  Req,
-  Query,
+  Delete
 } from '@nestjs/common';
 import { AttributesService } from './attributes.service';
 import { CreateAttributeDto } from './dto/create-attribute.dto';
 import { UpdateAttributeDto } from './dto/update-attribute.dto';
-import { Request } from 'express';
 import { PayloadDto } from 'src/guards/dto/payload.dto';
 import { ApiTags,ApiResponse,ApiOperation } from '@nestjs/swagger'; 
 import { User } from 'src/decorators/user.decorator';

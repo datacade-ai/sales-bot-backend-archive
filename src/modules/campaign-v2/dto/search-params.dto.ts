@@ -1,4 +1,4 @@
-import { IsString, IsNotEmpty, IsOptional, IsNumber, IsArray, ValidateNested, IsObject } from 'class-validator';
+import { IsString, IsNotEmpty,IsNumber, IsArray, ValidateNested, IsObject } from 'class-validator';
 import { Type } from 'class-transformer';
 import { NumEmployeesRangeDto } from './employee-number.dto';  // Assuming EmployeeRange is a separate DTO
 import { Campaign } from '../entities/campaigns.entity';
