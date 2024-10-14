@@ -7,8 +7,8 @@ import snakecaseKeys from "snakecase-keys";
 import { instanceToPlain } from "class-transformer";
 import { ConfigService } from "@nestjs/config";
 import { URL } from "url";
-import { GenerateMessage } from "../generated-email-management/entities/generateMessage.entity";
 import { EmailPollDto } from "./dto/email-poll.dto";
+
 @Injectable()
 export class AiCommunicationService {
     logger = new Logger(AiCommunicationService.name);
