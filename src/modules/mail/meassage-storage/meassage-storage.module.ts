@@ -7,13 +7,15 @@ import { EmailThreads } from './entities/emailThread.entity';
 import { UsersModule } from 'src/modules/home/redacted';
 import { MailModule } from '../mail.module';
 import { LeadManagementModule } from 'src/modules/lead-management/leadManagement.module';
+import { GmailModule } from '../gmail/gmail.module';
 
 @Module({
     imports: [
         TypeOrmModule.forFeature([EmailThreadCommunication,EmailThreads]),
         UsersModule,
         forwardRef(() => MailModule),
-        forwardRef(() => LeadManagementModule)
+        forwardRef(() => LeadManagementModule),
+        forwardRef(() => GmailModule)
     ],
     controllers: [],
     providers: [EmailStorage,ThreadManagerService],

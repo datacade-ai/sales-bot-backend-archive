@@ -1,4 +1,4 @@
-import { BadRequestException, forwardRef, Inject, Injectable, Logger } from "@nestjs/common";
+import { BadRequestException, forwardRef, Inject, Injectable, Logger, NotFoundException } from "@nestjs/common";
 import { UsersService } from "../../home/redacted";
 import { MailService } from "../mail.service";
 import { EmailThreads } from "./entities/emailThread.entity";
@@ -11,6 +11,9 @@ import { PayloadDto } from "src/guards/dto/payload.dto";
 import { MailboxAccount } from "../entities/mailboxAccount.entity";
 import {format} from 'date-fns';
 import { MailboxStatus } from "../dto/mailbox-status.dto";
+import { ReplyEmailDto } from "../dto/reply-email.dto";
+import { EmailService } from "../email.service";
+import { EmailDto } from "../dto/email.dto";
 
 @Injectable()
 export class ThreadManagerService {
@@ -26,6 +29,9 @@ export class ThreadManagerService {
 
         @Inject(EnrichmentService)
         private emailEnrichmentService: EnrichmentService,
+
+        @Inject(EmailService)
+        private emailService: EmailService,
 
         @InjectRepository(EmailThreads)
         private threadRepository: Repository<EmailThreads>,
@@ -216,5 +222,29 @@ export class ThreadManagerService {
                 createdAt: MoreThanOrEqual(today)
             }
         });
+    }
+
+    async replyToThread(replyEmailDto:ReplyEmailDto) {
+        const thread = await this.threadRepository.findOne({
+            where:{
+                threadId:replyEmailDto.threadId
+            },
+            relations:['mailboxAccount','generatedMessage']
+        });
+
+        if(!thread) {
+            throw new NotFoundException("Thread not found!");
+        }
+        const email:EmailDto ={
+            to:thread.sentTo,
+            message:replyEmailDto.reply,
+            generatedMessage:thread.generatedMessage,
+            subject:thread.generatedMessage.subject,
+            threadId:thread.threadId
+        } 
+
+        const sentEmail = await this.emailService.sendEmail(thread.mailboxAccountId,email);
+
+        return sentEmail;
     }
 }
