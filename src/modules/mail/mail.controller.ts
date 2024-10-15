@@ -140,4 +140,11 @@ export class MailController {
   ) {
     return this.threadManagerService.replyToThread(replyEmailDto);
   }
+
+  @Post('mark-as-read')
+  async markAsRead(
+    @Query("threadId") threadId: string
+  ) {
+    return this.threadManagerService.markAsRead(threadId);
+  }
 }

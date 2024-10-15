@@ -14,6 +14,8 @@ import { MailboxStatus } from "../dto/mailbox-status.dto";
 import { ReplyEmailDto } from "../dto/reply-email.dto";
 import { EmailService } from "../email.service";
 import { EmailDto } from "../dto/email.dto";
+import { OnEvent } from "@nestjs/event-emitter";
+import { Events } from "src/events/events.enum";
 
 @Injectable()
 export class ThreadManagerService {
@@ -55,6 +57,7 @@ export class ThreadManagerService {
                     "emailThreads.threadId",
                     "emailThreads.createdAt",
                     "emailThreads.lastInteractedAt",
+                    "emailThreads.isRead",
                     "generatedMessage.subject",
                     "lead.firstName",
                     "lead.lastName",
@@ -66,6 +69,24 @@ export class ThreadManagerService {
             .getMany();
 
         return threads;
+    }
+
+    async markAsRead(threadId: string): Promise<void> {
+        await this.threadRepository.update({
+            threadId: threadId
+        }, {
+            isRead: true
+        });
+    }
+
+    @OnEvent(Events.MARK_AS_UNREAD)
+    async markAsUnread({threadId}: {threadId: string}): Promise<void> {
+        this.logger.log(`marking thread ${threadId} as unread`);
+        await this.threadRepository.update({
+            threadId: threadId
+        }, {
+            isRead: false
+        });
     }
 
     async getEmailsForThread(threadId: string) {

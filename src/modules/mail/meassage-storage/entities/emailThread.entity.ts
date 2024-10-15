@@ -25,4 +25,7 @@ export class EmailThreads extends BaseEntity{
 
     @Column({ name: "last_interacted_at", nullable: true})
     lastInteractedAt: Date;
+
+    @Column({name: 'is_read', default: false})
+    isRead: boolean;
 }

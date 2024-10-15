@@ -68,7 +68,7 @@ export class EmailStorage{
         }
         
         this.eventEmitter.emit(Events.LEAD_COMMUNICATED, leadCommunicationDto);
-        
+        this.eventEmitter.emit(Events.MARK_AS_UNREAD, {threadId: sentRecDto.threadId});
         return newMessage;
     }
 
