@@ -5,6 +5,7 @@ import { BaseEntity } from 'src/entity-base/base.entity';
 import { RecipientCompany } from 'src/modules/recipient-company/entities/recipientCompany.entity';
 import { Campaign } from 'src/modules/campaign-v2/entities/campaigns.entity';
 import { Persona } from 'src/modules/campaign-v2/entities/personas.entity';
+import { LeadStatus } from '../enum/lead-status.enum';
 
 @Entity('organization_leads')
 @Unique(['organization', 'lead', 'recipientCompany'])
@@ -57,4 +58,7 @@ export class OrganizationLead extends BaseEntity {
 
   @Column({name:'last_contacted_at',type:'timestamp',nullable:true})
   lastContactedAt:Date;
+
+  @Column({name:'lead_status',type:'text',default:LeadStatus.NOT_CONTACTED})
+  leadStatus:LeadStatus;
 }

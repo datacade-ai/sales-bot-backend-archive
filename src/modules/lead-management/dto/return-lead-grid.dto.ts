@@ -30,4 +30,7 @@ export class ReturnLeadGridDto {
   @IsOptional()
   @IsDate()
   lastCommunication?: Date;
+
+  @IsDate()
+  campaignCreatedAt: Date;
 }

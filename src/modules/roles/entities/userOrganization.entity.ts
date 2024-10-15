@@ -16,6 +16,9 @@ export class UserOrganizations extends BaseEntity{
   @JoinColumn({ name: 'user_id' ,foreignKeyConstraintName: 'user-userOrganization' })
   user: User;
 
+  @Column({ name:'user_id',nullable:true})
+  userId?:number;
+
   @ManyToOne(() => Organizations, (organization) => organization.users)
   @JoinColumn({ name: 'organization_id', foreignKeyConstraintName: 'organization-userOrganization' })
   organization: Organizations;

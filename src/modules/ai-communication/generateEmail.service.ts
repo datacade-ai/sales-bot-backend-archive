@@ -7,11 +7,12 @@ import { ConfigService } from "@nestjs/config";
 import axios from "axios";
 import { CampaignsV2Service } from "../campaign-v2/campaignsv2.service";
 import { Events } from "src/events/events.enum";
-import { OnEvent } from "@nestjs/event-emitter";
+import { EventEmitter2, OnEvent } from "@nestjs/event-emitter";
 import { GeneratedMessageService } from "../generated-email-management/generatedMessage.service";
 import { FollowupService } from "../generated-email-management/followup.service";
 import { GenerateMessageDto } from "../generated-email-management/dto/create-generated-message.dto";
 import { RequestCreateFollowupDto } from "../generated-email-management/dto/create-followup.dto";
+import { NotificationMessage, NotificationType } from "src/common/enum/user-notification.enum";
 
 @Injectable()
 export class GenerateEmailService {
@@ -29,7 +30,9 @@ export class GenerateEmailService {
         private readonly generatedMessageService: GeneratedMessageService,
 
         @Inject(FollowupService)
-        private readonly followupService: FollowupService
+        private readonly followupService: FollowupService,
+
+        private readonly eventEmitter: EventEmitter2
     ) {
         this.url = new URL(configService.get('BASE_URL_APOLO'))
     }
@@ -115,6 +118,9 @@ export class GenerateEmailService {
                 }
                 await this.followupService.saveFollowUp(requestCreateFollowupDto);
             }
+
+        this.eventEmitter.emit(Events.NOTIFY_USER_FOR_LEAD_UPDATE, { campaignId: input.context.campaignId , type: NotificationType.LEAD_EMAIL_GENERATED, message: NotificationMessage.LEAD_EMAIL_GENERATED})
+
         } else {
             console.log('Failed to generate email');
             console.log(JSON.stringify(response.data));

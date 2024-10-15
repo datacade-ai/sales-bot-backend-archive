@@ -13,6 +13,7 @@ import { FollowupService } from 'src/modules/generated-email-management/followup
 import { OrganizationLead } from 'src/modules/lead-management/entities/organizationLeads.entity';
 import { Events } from 'src/events/events.enum';
 import { EventEmitter2 } from '@nestjs/event-emitter';
+import { NotificationMessage, NotificationType } from 'src/common/enum/user-notification.enum';
 
 @Injectable()
 export class LeadTransaction {
@@ -72,11 +73,12 @@ export class LeadTransaction {
                     word_choice: organizationLeadWithRelations.campaign.approach.wordChoice
                 },
             };
-            
+
             await queryRunner.commitTransaction();
             await queryRunner.release();
 
             this.eventEmitter.emit(Events.LEAD_CREATED,  generateEmailPayload );
+            this.eventEmitter.emit(Events.NOTIFY_USER_FOR_LEAD_UPDATE, { campaignId: organizationLeadWithRelations.campaign.id , type: NotificationType.LEAD_CREATED, message: NotificationMessage.LEAD_CREATED })
 
             return {message:"Data saved successfully"}
         } catch (error) {

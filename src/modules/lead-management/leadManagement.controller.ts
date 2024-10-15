@@ -18,6 +18,8 @@ export class LeadManagementController {
         @Paginate() paginate:PaginateQuery,
         @Query("leadId") leadId:number
     ) {
+        // TODO: make seprate api for by id and by paginate
+
         if (leadId) {
             return this.leadManagementService.getLeadDetails(organization.id,leadId);
         }
