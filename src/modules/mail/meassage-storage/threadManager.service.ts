@@ -42,14 +42,14 @@ export class ThreadManagerService {
 
     async getThreadForUser(user:PayloadDto) {
         const organization = user.organizationIds[0];
-        const mailboxes = await this.mailService.getMailboxes(organization.id)
-        const mailboxIds = mailboxes.map(mailbox => mailbox.id);
 
         const threads = this.threadRepository
             .createQueryBuilder('emailThreads')
             .leftJoin('emailThreads.generatedMessage', 'generatedMessage')
             .leftJoin('generatedMessage.lead', 'lead')
-            .where('emailThreads.mailboxAccount.id IN (:...mailboxIds)', {mailboxIds})
+            .leftJoin('generatedMessage.campaign', 'campaign')
+            .leftJoin('campaign.userOrganization', 'userOrganization')
+            .where('userOrganization.organizationId = :organizationId', {organizationId: organization.id})
             .select(
                 [
                     "emailThreads.threadId",

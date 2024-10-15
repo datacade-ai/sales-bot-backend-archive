@@ -94,7 +94,7 @@ export class GenerateEmailService {
             const mainMessage = response.data.find(dict => dict.type === 'email')
 
             const mainBody = this.convertPlainTextToHtml(mainMessage.body)
-            const mainSubject = this.convertPlainTextToHtml(mainMessage.subject)
+            const mainSubject = mainMessage.subject
 
             const followups = response.data.filter(dict => dict.type === 'followup')
 
@@ -110,7 +110,7 @@ export class GenerateEmailService {
                 const requestCreateFollowupDto:RequestCreateFollowupDto = {
                     generatedMessageId: generatedMessage.id,
                     body: this.convertPlainTextToHtml(followup.body),
-                    subject: this.convertPlainTextToHtml(followup.subject),
+                    subject: followup.subject,
                     order: followup.order
                 }
                 await this.followupService.saveFollowUp(requestCreateFollowupDto);
