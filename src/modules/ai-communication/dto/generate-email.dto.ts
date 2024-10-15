@@ -5,4 +5,9 @@ export class GenerateEmailDto {
     instructions: EmailInstructions[];
     saveCheckpoint: boolean = false;
     campaignId: number;
+    product_service_description: string;
+    product_service: string;
+    pain_point: string;
+    key_feature: string;
+    proof_point: string;
 }
