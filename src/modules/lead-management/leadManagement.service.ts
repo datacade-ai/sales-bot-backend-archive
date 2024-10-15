@@ -29,6 +29,7 @@ export class LeadManagementService {
           .select('leadCommunication.organizationLeadId', 'organizationLeadId')
           .addSelect('leadCommunication.createdAt', 'createdAt')
           .addSelect('leadCommunication.channel', 'channel')
+          .addSelect('leadCommunication.isIncoming', 'isIncoming')
           .where('leadCommunication.organizationLeadId IN (:...organizationLeadIds)', { organizationLeadIds })
           .orderBy('leadCommunication.organizationLeadId', 'ASC')
           .addOrderBy('leadCommunication.createdAt', 'DESC');
@@ -150,7 +151,7 @@ export class LeadManagementService {
         const communicationHistory = await this.getCommunicationHistoryBulk([selectedLead.oid])
         const talkingPoints = await this.getTalkingPointsForLead(organizationId,selectedLead.id)
         selectedLead.talkingPoints = talkingPoints ? talkingPoints.talkingPoints : []
-        selectedLead.communicationHistory = communicationHistory
+        selectedLead.communicationHistory = communicationHistory[selectedLead.oid]
 
         return {
             content:selectedLead,

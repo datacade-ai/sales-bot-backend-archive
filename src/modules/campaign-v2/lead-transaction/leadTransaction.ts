@@ -47,6 +47,8 @@ export class LeadTransaction {
                 relations:['lead','organization','recipientCompany','campaign','persona','campaign.approach']
             });
 
+            const random = this.selectRandomFromArray(organizationLeadWithRelations.persona.painPoints.length);
+            const randomProofPoint = this.selectRandomFromArray(organizationLeadWithRelations.campaign.proofPoints.length);
             const generateEmailPayload = {
                 context: {
                     instructions: organizationLeadWithRelations.campaign.approachInstructions,
@@ -59,9 +61,9 @@ export class LeadTransaction {
                 recipient_company_name: organizationLeadWithRelations.recipientCompany?.companyName,
                 product_service_description: organizationLeadWithRelations.campaign.productServiceDescription,
                 product_service: organizationLeadWithRelations.campaign.productService,
-                pain_point: this.selectRandomFromArray(organizationLeadWithRelations.persona.painPoints),
-                key_feature: this.selectRandomFromArray(organizationLeadWithRelations.persona.keyFeatures),
-                proof_point: this.selectRandomFromArray(organizationLeadWithRelations.campaign.proofPoints),
+                pain_point: organizationLeadWithRelations.persona.painPoints[random],
+                key_feature: organizationLeadWithRelations.persona.keyFeatures[random],
+                proof_point: organizationLeadWithRelations.campaign.proofPoints[randomProofPoint],
                 research: JSON.stringify(organizationLeadWithRelations.talkingPoints),
                 approach: {
                     tone: organizationLeadWithRelations.campaign.approach.tone,
@@ -87,8 +89,8 @@ export class LeadTransaction {
         }
     }
 
-    selectRandomFromArray(array: string[]) {
-        return array[Math.floor(Math.random() * array.length)];
+    selectRandomFromArray(length:number) {
+        return Math.floor(Math.random() * length)
     }
 
     async createRecipientCompany(response:MainResponseDto, queryRunner:CustomQueryRunner) {

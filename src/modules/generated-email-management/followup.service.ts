@@ -9,7 +9,6 @@ import { FollowupStatus } from "./dto/followup-status .enum";
 import { SchedulingService } from "./scheduling.service";
 import { EmailDto } from "../mail/dto/email.dto";
 import { EmailService } from "../mail/email.service";
-import { GenerateMessage } from "./entities/generateMessage.entity";
 import { OnEvent } from "@nestjs/event-emitter";
 import { Events } from "src/events/events.enum";
 import { MailService } from "../mail/mail.service";
