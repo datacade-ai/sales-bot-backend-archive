@@ -11,7 +11,7 @@ import { EventEmitter2 } from "@nestjs/event-emitter";
 import { Events } from "src/events/events.enum";
 import { PayloadDto } from "src/guards/dto/payload.dto";
 import { NotificationDto } from "../events/dto/notification.dto";
-import { UserNotificationDto } from "./dto/user-notification.dto";
+import { LeadNotificationDto } from "./dto/user-notification.dto";
 
 @Injectable()
 export class CampaignsService {
@@ -141,8 +141,9 @@ export class CampaignsService {
   }
 
 
-  async notifyUserForLeadCreation(payload: UserNotificationDto){
-    const { campaignId , type , message } = payload
+  async notifyUserForLeadCreation(payload: LeadNotificationDto){
+    const { campaignId , type , message , lead , generatedMesssage} = payload
+    const { firstName , lastName, photoURL } = lead
     const relations:FindOptionsRelations<Campaign> = {
       userOrganization:true
     }
@@ -156,7 +157,10 @@ export class CampaignsService {
         message,
         data: {
           campaignId,
-          campaignName: name
+          campaignName: name,
+          generatedMesssage,
+          leadName: lastName ? `${firstName} ${lastName}`.trim() : firstName,
+          photoURL
         }
       }
     }

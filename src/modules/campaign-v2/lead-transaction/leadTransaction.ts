@@ -6,10 +6,8 @@ import { Lead } from 'src/modules/lead-management/entities/leads.entity';
 import { RecipientCompany } from 'src/modules/recipient-company/entities/recipientCompany.entity';
 import { RecipientCompanyDto } from 'src/modules/recipient-company/dto/create-recepient-company.dto';
 import { LeadDto } from 'src/modules/lead-management/dto/create-lead.dto';
-import { CampaignsService } from '../campaigns.service';
 import { EventLeadHistoryDto } from 'src/modules/lead-management/dto/event-lead-employment-history.dto';
 import { LeadListenerService } from 'src/modules/lead-management/leadListner.service';
-import { FollowupService } from 'src/modules/generated-email-management/followup.service';
 import { OrganizationLead } from 'src/modules/lead-management/entities/organizationLeads.entity';
 import { Events } from 'src/events/events.enum';
 import { EventEmitter2 } from '@nestjs/event-emitter';
@@ -20,15 +18,9 @@ export class LeadTransaction {
 
     logger = new Logger('LeadTransaction');
 
-    constructor(
-        @Inject(CampaignsService)
-        private readonly campaignsService: CampaignsService,
-    
+    constructor(    
         @Inject(LeadListenerService)
         private readonly leadListenerService: LeadListenerService,
-
-        @Inject(FollowupService)
-        private readonly followupService: FollowupService,
 
         @Inject(EventEmitter2)
         private readonly eventEmitter: EventEmitter2,
@@ -40,7 +32,6 @@ export class LeadTransaction {
         
         try{
             const organizationLead = await this.createLead(response,queryRunner);
-            
             const organizationLeadWithRelations = await queryRunner.read(OrganizationLead,{
                 where:{
                     id:organizationLead.id
@@ -48,13 +39,15 @@ export class LeadTransaction {
                 relations:['lead','organization','recipientCompany','campaign','persona','campaign.approach']
             });
 
+            const { lead } = organizationLeadWithRelations
             const random = this.selectRandomFromArray(organizationLeadWithRelations.persona.painPoints.length);
             const randomProofPoint = this.selectRandomFromArray(organizationLeadWithRelations.campaign.proofPoints.length);
             const generateEmailPayload = {
                 context: {
                     instructions: organizationLeadWithRelations.campaign.approachInstructions,
                     leadId: organizationLeadWithRelations.lead.id,
-                    campaignId: organizationLeadWithRelations.campaign.id
+                    campaignId: organizationLeadWithRelations.campaign.id,
+                    lead
                 },
                 organization_name: organizationLeadWithRelations.organization.name,
                 recipient_employee_name: organizationLeadWithRelations.lead.firstName + " " + organizationLeadWithRelations.lead.lastName,
@@ -78,7 +71,13 @@ export class LeadTransaction {
             await queryRunner.release();
 
             this.eventEmitter.emit(Events.LEAD_CREATED,  generateEmailPayload );
-            this.eventEmitter.emit(Events.NOTIFY_USER_FOR_LEAD_UPDATE, { campaignId: organizationLeadWithRelations.campaign.id , type: NotificationType.LEAD_CREATED, message: NotificationMessage.LEAD_CREATED })
+            this.eventEmitter.emit(Events.NOTIFY_USER_FOR_LEAD_UPDATE, 
+                { 
+                    campaignId: organizationLeadWithRelations.campaign.id , 
+                    type: NotificationType.LEAD_CREATED,
+                    message: NotificationMessage.LEAD_CREATED , 
+                    lead 
+                });
 
             return {message:"Data saved successfully"}
         } catch (error) {

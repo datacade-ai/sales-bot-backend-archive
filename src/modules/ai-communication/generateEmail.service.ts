@@ -119,7 +119,14 @@ export class GenerateEmailService {
                 await this.followupService.saveFollowUp(requestCreateFollowupDto);
             }
 
-        this.eventEmitter.emit(Events.NOTIFY_USER_FOR_LEAD_UPDATE, { campaignId: input.context.campaignId , type: NotificationType.LEAD_EMAIL_GENERATED, message: NotificationMessage.LEAD_EMAIL_GENERATED})
+        this.eventEmitter.emit(Events.NOTIFY_USER_FOR_LEAD_UPDATE, 
+            { 
+                campaignId: input.context.campaignId , 
+                type: NotificationType.LEAD_EMAIL_GENERATED,
+                message: NotificationMessage.LEAD_EMAIL_GENERATED,
+                lead: input.context.lead,
+                generatedMesssage: mainSubject
+            })
 
         } else {
             console.log('Failed to generate email');
