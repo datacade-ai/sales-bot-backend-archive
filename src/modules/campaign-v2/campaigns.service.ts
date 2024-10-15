@@ -1,6 +1,6 @@
 import { BadRequestException, Injectable, Inject } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
-import { Repository } from "typeorm";
+import { FindOptionsRelations, Repository } from "typeorm";
 import { Campaign } from "./entities/campaigns.entity";
 import { CampaignDetails } from "./entities/campaignsDetails.entity";
 import { CampaignSettings } from "./entities/campaignSetting.entity";
@@ -10,6 +10,8 @@ import { MainCampaignDto } from "./dto/main.dto";
 import { EventEmitter2 } from "@nestjs/event-emitter";
 import { Events } from "src/events/events.enum";
 import { PayloadDto } from "src/guards/dto/payload.dto";
+import { NotificationDto } from "../events/dto/notification.dto";
+import { LeadNotificationDto } from "./dto/user-notification.dto";
 
 @Injectable()
 export class CampaignsService {
@@ -20,6 +22,17 @@ export class CampaignsService {
     @Inject(EventEmitter2)
     private eventEmitter: EventEmitter2
   ) {}
+
+  private async findCampaginById(campaignId:number , relations:FindOptionsRelations<Campaign>){
+    return this.campaignRepository.findOne({
+      where:{
+        id:campaignId
+      },
+      relations
+    }).catch((error)=>{
+      throw new BadRequestException(error)
+    })
+  }
 
   async initiateTransaction(user:PayloadDto,dto:MainCampaignDto){
     const queryRunner = new CustomQueryRunner();
@@ -127,4 +140,31 @@ export class CampaignsService {
     return campaigns;
   }
 
+
+  async notifyUserForLeadCreation(payload: LeadNotificationDto){
+    const { campaignId , type , message , lead , generatedMesssage} = payload
+    const { firstName , lastName, photoURL } = lead
+    const relations:FindOptionsRelations<Campaign> = {
+      userOrganization:true
+    }
+    const { userOrganization , name } = await this.findCampaginById( campaignId , relations)
+    const { userId } = userOrganization
+
+    const notificationDto:NotificationDto = {
+      userId,
+      data:{
+        type,
+        message,
+        data: {
+          campaignId,
+          campaignName: name,
+          generatedMesssage,
+          leadName: lastName ? `${firstName} ${lastName}`.trim() : firstName,
+          photoURL
+        }
+      }
+    }
+    
+    this.eventEmitter.emit(Events.SEND_NOTIFICATION,notificationDto)
+  }
 }

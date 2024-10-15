@@ -6,7 +6,7 @@ import { RequestLeadDiscardDto, RequestLeadUnDiscardDto } from "./dto/leadDiscar
 import { Organizations } from "../organization/entities/organization.entity";
 import { LeadCommunication } from "./entities/leadCommunication.entity";
 import { GeneratedMessageService } from "../generated-email-management/generatedMessage.service";
-import { PaginateQuery, paginate } from 'nestjs-paginate'
+import { FilterOperator, PaginateQuery, paginate } from 'nestjs-paginate'
 import { ReturnLeadGridDto } from "./dto/return-lead-grid.dto";
 import { BulkLeadCommunicationDto } from "./dto/bulk-lead-communication.dto";
 
@@ -45,6 +45,7 @@ export class LeadManagementService {
       }
 
     async allowedLeadsForOrganization(query:PaginateQuery,organizationId:number) {
+
         const paginated = await paginate(query, this.organizationLeadRepository, {
             where: {
                 organization: {id: organizationId},
@@ -53,21 +54,47 @@ export class LeadManagementService {
             sortableColumns: [
                 'lead.firstName',
                 'lead.lastName',
-                'lead.recipientCompany.companyName',
+                'recipientCompany.companyName',
                 'lead.email',
-                'lastContactedAt'
+                'lastContactedAt',
+                'campaign.name',
+                'campaign.createdAt',
+                'leadStatus'
             ],
             defaultSortBy: [['lastContactedAt', 'DESC']],
             searchableColumns: [
                 'lead.firstName',
                 'lead.lastName',
-                'lead.recipientCompany.companyName',
+                'recipientCompany.companyName',
                 'lead.email',
+                'campaign.name',
+                'campaign.createdAt',
+                'lastContactedAt',
+                'leadStatus'
             ],
-            relations: ['lead','lead.recipientCompany','campaign']
+            filterableColumns: {
+                'campaign.name': [ FilterOperator.ILIKE ],
+                'campaign.createdAt': [FilterOperator.BTW],
+                'lead.firstName': [ FilterOperator.ILIKE ],
+                'lead.lastName': [ FilterOperator.ILIKE ],
+                'lead.email': [ FilterOperator.ILIKE ],
+                'recipientCompany.companyName': [ FilterOperator.ILIKE ],
+                'lastContactedAt': [FilterOperator.GT, FilterOperator.LT, FilterOperator.BTW],
+                'leadStatus': [FilterOperator.EQ]
+            },
+            relations: {
+                lead:true,
+                recipientCompany:true,
+                campaign:true
+            }
         });
         
         const organizationLeadIds = paginated.data.map(item => item.id)
+
+        if( organizationLeadIds.length === 0){
+            return paginated
+        }
+
         const communications = await this.getCommunicationHistoryBulk(organizationLeadIds)
         const transformedData:Promise<ReturnLeadGridDto>[] = paginated.data.map(async (item) => {
                 return {
@@ -77,8 +104,9 @@ export class LeadManagementService {
                     lastName: item.lead.lastName,
                     photoURL: item.lead.photoURL,
                     email: item.lead.email,
-                    companyName: item.lead.recipientCompany?.companyName,
+                    companyName: item.recipientCompany?.companyName,
                     campaignName: item.campaign.name,
+                    campaignCreatedAt: item.campaign.createdAt,
                     lastCommunication: item.lastContactedAt,
                     communicationHistory: communications[item.id]
                 }

@@ -12,6 +12,7 @@ import { InjectRepository } from "@nestjs/typeorm";
 import { LeadCommunication } from "./entities/leadCommunication.entity";
 import { OnEvent } from "@nestjs/event-emitter";
 import { Events } from "src/events/events.enum";
+import { LeadStatus } from "./enum/lead-status.enum";
 
 @Injectable()
 export class LeadListenerService {
@@ -91,18 +92,19 @@ export class LeadListenerService {
   }
 
   @OnEvent(Events.LEAD_COMMUNICATED)
-  async createLeadCommunication(data:CreateLeadCommunicationDto) {
+  async createLeadCommunication(data: CreateLeadCommunicationDto) {
     const leadCommunication = this.leadCommunicationRepository.create(data);
     await this.leadCommunicationRepository.save(leadCommunication);
     this.logger.log(`Lead communication created with id ${leadCommunication.id}`);
 
-    const organizationLead = await this.organizationLeadRepository.findOne({
-      where: {
+    await this.organizationLeadRepository.update(
+      {
         id: data.organizationLeadId
+      },
+      {
+        lastContactedAt: new Date(),
+        leadStatus: LeadStatus.CONTACTED
       }
-    });
-
-    organizationLead.lastContactedAt = new Date();
-    await this.organizationLeadRepository.save(organizationLead);
+    );
   }
 }

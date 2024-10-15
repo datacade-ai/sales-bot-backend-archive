@@ -12,9 +12,15 @@ import { CampaignsService } from './campaigns.service';
 import { GeneratedEmailManagementModule } from '../generated-email-management/generatedMessageManagement.module';
 import { CampaignsV2Service } from './campaignsv2.service';
 import { Persona } from './entities/personas.entity';
+import { CampaignListenerService } from './listners/campagin.listner';
 
 @Module({
-    providers: [CampaignsService, LeadTransaction,CampaignsV2Service],
+    providers: [
+        CampaignsService, 
+        LeadTransaction,
+        CampaignsV2Service,
+        CampaignListenerService
+    ],
     controllers: [
         CampaignAIController,
         CampaignController,
