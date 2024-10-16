@@ -1,4 +1,4 @@
-import { IsArray, IsString } from 'class-validator';
+import { IsArray, IsNotEmpty, IsString } from 'class-validator';
 import { Type } from 'class-transformer';
 import { Campaign } from '../entities/campaigns.entity';
 import { ApiProperty } from '@nestjs/swagger';
@@ -20,10 +20,12 @@ export class CampaignSettingsDto {
     
     @ApiProperty()
     @IsString()
+    @IsNotEmpty()
     allowSendingFrom: string;
 
     @ApiProperty()
     @IsString()
+    @IsNotEmpty()
     allowSendingTo: string;
 
     @ApiProperty({type: FollowupObjectDto, isArray: true})
