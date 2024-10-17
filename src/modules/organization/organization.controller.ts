@@ -10,10 +10,12 @@ import {
 import { OrganizationService } from './organization.service';
 import { CreateOrganizationDto } from './dto/create-organization.dto';
 import { UpdateOrganizationDto } from './dto/update-organization.dto';
-import { PayloadDto } from 'src/guards/dto/payload.dto';
 import { ApiTags } from '@nestjs/swagger';
 import { SkipOrganization, SkipPermission } from 'src/guards/skip.decorator';
 import { User } from 'src/decorators/user.decorator';
+import { Users } from '../home/redacted/user.entity';
+import { Organization } from 'src/decorators/organization.decorator';
+import { Organizations } from './entities/organization.entity';
 
 @ApiTags('organization')
 @Controller('organization')
@@ -25,15 +27,14 @@ export class OrganizationController {
   @Post()
   create(
     @Body() createOrganizationDto: CreateOrganizationDto,
-    @User() user:PayloadDto
+    @User() user:Users
   ) {
     return this.organizationService.create(createOrganizationDto, user.id);
   }
 
   @Get()
-  findAll(@User() user:PayloadDto){
-    const organizations = user.organizationIds.map((org) => org.id)
-    return this.organizationService.findAll(organizations);
+  findAll(@Organization() organization:Organizations){
+    return this.organizationService.findAll([organization.id]);
   }
 
   @Get(':id')
@@ -45,9 +46,9 @@ export class OrganizationController {
   update(
     @Param('id') id: string,
     @Body() updateOrganizationDto: UpdateOrganizationDto,
-    @User() user:PayloadDto
+    @User() user:Users
   ) {
-    return this.organizationService.update(+id, updateOrganizationDto, user);
+    return this.organizationService.update(+id, updateOrganizationDto, user.id);
   }
 
   @Delete(':id')

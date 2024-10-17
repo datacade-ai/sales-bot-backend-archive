@@ -2,7 +2,6 @@ import { Injectable,Inject, forwardRef, NotFoundException, Logger, BadRequestExc
 import { GenerateMessage } from "./entities/generateMessage.entity";
 import { Repository } from "typeorm";
 import { InjectRepository } from "@nestjs/typeorm";
-import { PayloadDto } from "src/guards/dto/payload.dto";
 import { LeadManagementService } from "../lead-management/leadManagement.service";
 import { EmailStatus } from "./dto/statuses.enum";
 import { CampaignsService } from "../campaign-v2/campaigns.service";
@@ -32,8 +31,7 @@ export class GeneratedMessageService {
         private readonly followupRepository: Repository<Followups>
     ) {}
 
-    async getPendingGeneratedMessages(user:PayloadDto,page:number,recordsOnPage:number){
-        const userOrganization:UserOrganizations = user.userOrganizationId[0]
+    async getPendingGeneratedMessages(userOrganization:UserOrganizations,page:number,recordsOnPage:number){
         const campaigns = await this.campaignsService.getCampaignsForOrganization(userOrganization.id);
 
         if (!campaigns || campaigns.length === 0) {
@@ -93,7 +91,7 @@ export class GeneratedMessageService {
                 select:["id","body","subject","followupNumber"]
             });
             
-            const organizationLead = await this.leadManagementService.getTalkingPointsForLead(user.organizationIds[0].id,p.leadId);
+            const organizationLead = await this.leadManagementService.getTalkingPointsForLead(userOrganization.organizationId,p.leadId);
 
             p.talkingPoints = organizationLead.talkingPoints
             p.followups = followups;

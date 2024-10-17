@@ -13,6 +13,9 @@ import { UpdateRoleDto } from './dto/update-role.dto';
 import { ApiTags } from '@nestjs/swagger';
 import { PayloadDto } from 'src/guards/dto/payload.dto';
 import { User } from 'src/decorators/user.decorator';
+import { Users } from '../home/redacted/user.entity';
+import { UserOrganization } from 'src/decorators/userOrganization.decorator';
+import { UserOrganizations } from './entities/userOrganization.entity';
 
 
 @ApiTags('roles')
@@ -21,13 +24,12 @@ export class RolesController {
   constructor(private readonly rolesService: UserOrganizationService) {}
 
   @Post()
-  create(@Body() createRoleDto: CreateRoleDto, @User() user:PayloadDto) {
+  create(@Body() createRoleDto: CreateRoleDto, @User() user:Users) {
     return this.rolesService.create(createRoleDto, user.id);
   }
 
   @Get()
-  findAll(@User() user:PayloadDto) {
-    const userOrganization = user.organizationIds[0];
+  findAll(@UserOrganization() userOrganization:UserOrganizations) {
     return this.rolesService.findAll(userOrganization.id);
   }
 

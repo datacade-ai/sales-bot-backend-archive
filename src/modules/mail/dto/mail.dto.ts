@@ -28,6 +28,10 @@ export class MailboxAccountDto {
     @IsOptional()
     organization?: Organizations;
 
+    @IsNumber()
+    @IsOptional()
+    organizationId?: number;
+
     @IsString()
     @IsNotEmpty()
     accessToken: string;

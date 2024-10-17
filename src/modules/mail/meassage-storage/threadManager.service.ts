@@ -7,7 +7,6 @@ import { In } from "typeorm";
 import { InjectRepository } from "@nestjs/typeorm";
 import { EmailThreadCommunication } from "./entities/emailSentRec.entity";
 import { EnrichmentService } from "../emailEnrichment.service";
-import { PayloadDto } from "src/guards/dto/payload.dto";
 import { MailboxAccount } from "../entities/mailboxAccount.entity";
 import {format} from 'date-fns';
 import { MailboxStatus } from "../dto/mailbox-status.dto";
@@ -42,16 +41,14 @@ export class ThreadManagerService {
         private emailThreadCommunicationRepository: Repository<EmailThreadCommunication>,
     ) {}
 
-    async getThreadForUser(user:PayloadDto) {
-        const organization = user.organizationIds[0];
-
+    async getThreadForUser(organizationId:number) {
         const threads = this.threadRepository
             .createQueryBuilder('emailThreads')
             .leftJoin('emailThreads.generatedMessage', 'generatedMessage')
             .leftJoin('generatedMessage.lead', 'lead')
             .leftJoin('generatedMessage.campaign', 'campaign')
             .leftJoin('campaign.userOrganization', 'userOrganization')
-            .where('userOrganization.organizationId = :organizationId', {organizationId: organization.id})
+            .where('userOrganization.organizationId = :organizationId', {organizationId: organizationId})
             .select(
                 [
                     "emailThreads.threadId",

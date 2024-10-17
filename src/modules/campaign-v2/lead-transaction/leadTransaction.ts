@@ -115,6 +115,7 @@ export class LeadTransaction {
     }
 
     async createLead(response:MainResponseDto, queryRunner:CustomQueryRunner) {
+        console.log("creating lead")
         const recipientCompany = await this.createRecipientCompany(response,queryRunner);
         const phonrNumbers = response.recipient_employee_apollo.phone_numbers ? response.recipient_employee_apollo.phone_numbers.map(phone => phone.sanitized_number) : [];
         const leadDto:LeadDto={
@@ -134,10 +135,12 @@ export class LeadTransaction {
             phoneNumbers: phonrNumbers,
             referenceId: response.recipient_employee_apollo.id
         }
+        console.log("leadDto",leadDto)
         const lead = await queryRunner.getOrCreate<Lead>(Lead,{
             referenceId: response.recipient_employee_apollo.id
         },leadDto);
 
+        console.log("lead creating lead history")
         const data:EventLeadHistoryDto = {
             lead: lead,
             response: response,
@@ -156,7 +159,7 @@ export class LeadTransaction {
             queryRunner: queryRunner,
             personaId: response.recipient_employee_apollo.persona_id
         }
-    
+        console.log("organizationLeadDto")
         return this.leadListenerService.createOrganizationLead(organizationLeadDto);
     }
 }

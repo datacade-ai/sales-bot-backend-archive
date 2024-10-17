@@ -3,7 +3,7 @@ import { UserOrganizationService } from './userOrganization.service';
 import { RolesController } from './roles.controller';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { UserOrganizations } from './entities/userOrganization.entity';
-import { User } from 'src/modules/home/redacted/user.entity';
+import { Users } from 'src/modules/home/redacted/user.entity';
 import { Organizations } from 'src/modules/organization/entities/organization.entity';
 import { OrganizationModule } from 'src/modules/organization/organization.module';
 import { UsersModule } from 'src/modules/home/redacted';
@@ -15,7 +15,7 @@ import {Role} from './entities/roles.entity'
   controllers: [RolesController],
   providers: [UserOrganizationService,RoleService],
   imports: [
-    TypeOrmModule.forFeature([UserOrganizations, User, Organizations,Role]),
+    TypeOrmModule.forFeature([UserOrganizations, Users, Organizations,Role]),
     forwardRef(() => OrganizationModule),
     forwardRef(() => UsersModule),
     forwardRef(() => AuthModule)

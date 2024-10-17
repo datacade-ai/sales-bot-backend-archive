@@ -13,6 +13,9 @@ import { UpdateAttributeDto } from './dto/update-attribute.dto';
 import { PayloadDto } from 'src/guards/dto/payload.dto';
 import { ApiTags,ApiResponse,ApiOperation } from '@nestjs/swagger'; 
 import { User } from 'src/decorators/user.decorator';
+import { Users } from '../home/redacted/user.entity';
+import { Organization } from 'src/decorators/organization.decorator';
+import { Organizations } from '../organization/entities/organization.entity';
 
 @ApiTags('attributes')
 @Controller('attributes')
@@ -34,8 +37,8 @@ export class AttributesController {
   @ApiOperation({ summary: 'Get Attribute By roleId'})
   @ApiResponse({ status: 200, description: 'Attribute Found'})
   @Get('/me')
-  findOne(@User() user:PayloadDto) {
-    return this.attributesService.findOne(user.id,user.organizationIds[0].id);
+  findOne(@User() user:Users,@Organization() organization:Organizations) {
+    return this.attributesService.findOne(user.id,organization.id);
   }
 
   @Patch(':id')

@@ -5,7 +5,7 @@ import {
 } from '@nestjs/common';
 import { UserDto } from './dto/create-user.dto';
 import { UpdateUserDto } from './dto/update-user.dto';
-import { User } from './entities/user.entity';
+import { Users } from './entities/user.entity';
 import { PasswordHashingService } from './password-hashing.service';
 import { In, Repository, UpdateResult } from 'typeorm';
 import { InjectRepository } from '@nestjs/typeorm';
@@ -16,13 +16,13 @@ import {RoleService} from 'src/modules/roles/role.service'
 @Injectable()
 export class UsersService {
   constructor(
-    @InjectRepository(User)
-    private readonly userRepository: Repository<User>,
+    @InjectRepository(Users)
+    private readonly userRepository: Repository<Users>,
     private readonly userOrganizationService: UserOrganizationService,
     private readonly roleService: RoleService
   ) {}
 
-  async createUser(userDto: UserDto): Promise<User | BadRequestException> {
+  async createUser(userDto: UserDto): Promise<Users | BadRequestException> {
     const password: string = await PasswordHashingService.hashPassword(userDto.password);
 
     const userEmail = await this.userRepository.findOne({
@@ -33,7 +33,7 @@ export class UsersService {
       throw new BadRequestException(`User with email ${userEmail.email} already exist`);
     }
 
-    const createUserDto: Partial<User> = {
+    const createUserDto: Partial<Users> = {
       name: userDto.name,
       email: userDto.email,
       password: password,
@@ -44,13 +44,13 @@ export class UsersService {
     };
 
     const user = this.userRepository.create(createUserDto);
-    const savedUser: User = await this.userRepository.save(user);
+    const savedUser: Users = await this.userRepository.save(user);
     savedUser.createdBy = savedUser.id;
     await this.userRepository.save(savedUser);
     return savedUser;
   }
 
-  async adminCreateUser(userDto: UserDto,userId: number,organizationId:number): Promise<User | BadRequestException> {
+  async adminCreateUser(userDto: UserDto,userId: number,organizationId:number): Promise<Users | BadRequestException> {
     const password: string = await PasswordHashingService.hashPassword(userDto.password);
 
     const userEmail = await this.userRepository.findOne({
@@ -61,7 +61,7 @@ export class UsersService {
       throw new BadRequestException(`User with email ${userEmail.email} already exist`);
     }
 
-    const createUserDto: Partial<User> = {
+    const createUserDto: Partial<Users> = {
       name: userDto.name,
       email: userDto.email,
       password: password,
@@ -88,10 +88,10 @@ export class UsersService {
     return savedUser
   }
 
-  async findAll(organizationId:number): Promise<User[] | NotFoundException> {
+  async findAll(organizationId:number): Promise<Users[] | NotFoundException> {
     const usersIdList:number[] = await this.userOrganizationService.getAllOrganizationUsers(organizationId) 
     
-    const users: User[] = await this.userRepository.find({
+    const users: Users[] = await this.userRepository.find({
       where: { 
         isDeleted: false,
         id: In(usersIdList)
@@ -107,9 +107,9 @@ export class UsersService {
 
   async findOne(
     id: number
-  ): Promise<User> {
+  ): Promise<Users> {
     
-    const user: User = await this.userRepository.findOne({
+    const user: Users = await this.userRepository.findOne({
       where: { 
         id: id, 
         isDeleted: false 
@@ -125,7 +125,7 @@ export class UsersService {
   async update(
     id: number,
     updateUserDto: UpdateUserDto
-  ): Promise<User | NotFoundException> {
+  ): Promise<Users | NotFoundException> {
 
     if (updateUserDto.password) {
       updateUserDto.password = await PasswordHashingService.hashPassword(
@@ -141,7 +141,7 @@ export class UsersService {
     if (newUser.affected === 0) {
       throw new BadRequestException('Bad Request no data updated');
     } else {
-      const returnUser: User | NotFoundException = await this.findOne(
+      const returnUser: Users | NotFoundException = await this.findOne(
         id
       );
       return returnUser;

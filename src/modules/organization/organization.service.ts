@@ -4,7 +4,6 @@ import { UpdateOrganizationDto } from './dto/update-organization.dto';
 import { Organizations } from './entities/organization.entity';
 import { In, Repository, UpdateResult } from 'typeorm';
 import { InjectRepository } from '@nestjs/typeorm';
-import { PayloadDto } from 'src/guards/dto/payload.dto';
 import { Inject } from '@nestjs/common';
 import { RoleService } from 'src/modules/roles/role.service';
 import { CreateRoleDto } from 'src/modules/roles/dto/create-role.dto';
@@ -82,12 +81,12 @@ export class OrganizationService {
   async update(
     id: number,
     updateOrganizationDto: UpdateOrganizationDto,
-    user: PayloadDto,
+    userId: number,
   ) {
     const updatedOrganization: UpdateResult =
       await this.organizationRepository.update(id, {
         ...updateOrganizationDto,
-        updatedBy: user.id,
+        updatedBy: userId,
       });
     this.organizationRepository.save(updateOrganizationDto);
     return updatedOrganization;

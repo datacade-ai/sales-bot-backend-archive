@@ -12,10 +12,10 @@ import { UserDto } from './dto/create-user.dto';
 import { UpdateUserDto } from './dto/update-user.dto';
 import { ApiTags, ApiResponse, ApiOperation } from '@nestjs/swagger';
 import { SkipAuth, SkipOrganization, SkipPermission } from 'src/guards/skip.decorator';
-import { PayloadDto } from 'src/guards/dto/payload.dto';
 import { User } from 'src/decorators/user.decorator';
 import { UserOrganization } from 'src/decorators/userOrganization.decorator';
 import { UserOrganizations } from '../roles/entities/userOrganization.entity';
+import { Users } from './entities/user.entity';
 
 @ApiTags('users')
 @Controller('users')
@@ -39,9 +39,9 @@ export class UsersController {
   @ApiResponse({ status: 400, description: 'Bad Request' })
   adminCreateUser(
     @Body() createUserDto: UserDto,
-    @User() user:PayloadDto
+    @User() user:Users,
+    @UserOrganization() userOrganization:UserOrganizations
   ) {
-    const userOrganization = user.userOrganizationId[0];
     return this.usersService.adminCreateUser(createUserDto, user.id, userOrganization.id);
   }
 
@@ -58,16 +58,14 @@ export class UsersController {
   @ApiOperation({ summary: 'Get User By Id' })
   @ApiResponse({ status: 200, description: 'User Found', type: UserDto })
   @ApiResponse({ description: 'Not Found', status: 404 })
-  findOne(@User() user:PayloadDto) {
+  findOne(@User() user:Users) {
     const returnData = {
       id: user.id,
       name: user.name,
       email: user.email,
       designation: user.designation,
       department: user.department,
-      linkedin: user.linkedin,
-      organization: user.organizationIds[0].name,
-      role: user.userOrganizationId[0].role.name
+      linkedin: user.linkedin
     }
 
     return returnData;

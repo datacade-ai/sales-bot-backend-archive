@@ -64,8 +64,8 @@ export class MicrosoftStrategy {
             refreshToken,
             host: Hosts.OUTLOOK,
             accessTokenExpires: expiresIn,
-            createdBy: user.id,
-            organization: user.organizationIds[0],
+            createdBy: user.userId,
+            organizationId: user.organizationId,
             status: MailboxStatus.ACTIVE
         }
       const newMailBox = await this.mailService.createMailbox(mailboxAccount);

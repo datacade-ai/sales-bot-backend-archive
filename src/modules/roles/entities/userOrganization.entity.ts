@@ -4,7 +4,7 @@ import {
   ManyToOne,
   Column
 } from 'typeorm';
-import { User } from 'src/modules/home/redacted/user.entity';
+import { Users } from 'src/modules/home/redacted/user.entity';
 import { BaseEntity } from 'src/entity-base/base.entity';
 import { Organizations } from 'src/modules/organization/entities/organization.entity';
 import { Role } from './roles.entity';
@@ -12,9 +12,9 @@ import { Role } from './roles.entity';
 @Entity({ name: 'user_organization' })
 export class UserOrganizations extends BaseEntity{
 
-  @ManyToOne(() => User, (user) => user.organizations)
+  @ManyToOne(() => Users, (user) => user.organizations)
   @JoinColumn({ name: 'user_id' ,foreignKeyConstraintName: 'user-userOrganization' })
-  user: User;
+  user: Users;
 
   @Column({ name:'user_id',nullable:true})
   userId?:number;

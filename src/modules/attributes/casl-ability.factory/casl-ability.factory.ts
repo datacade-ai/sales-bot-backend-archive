@@ -10,8 +10,9 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Attribute } from '../entities/attribute.entity';
 import { Repository } from 'typeorm';
 import { ApiPaths } from '../dto/paths.enum';
-import { PayloadDto } from 'src/guards/dto/payload.dto';
 import { FrontendAssetEnum } from '../dto/frontendAssets.enum';
+import { Users } from 'src/modules/home/redacted/user.entity';
+import { Organizations } from 'src/modules/organization/entities/organization.entity';
 
 type Subjects = ApiPaths | 'all' | FrontendAssetEnum;
 
@@ -27,14 +28,13 @@ export class CaslAbilityFactory {
     private attributeRepository: Repository<Attribute>,
   ) {}
 
-  async createForUser(user: PayloadDto) {
+  async createForUser(user: Users,organization:Organizations) {
     // get ability instance
     const builder = new AbilityBuilder<
       PureAbility<[Action, Subjects]>
     >(PureAbility as AbilityClass<AppAbility>);
 
     // get the users roles and his permissions
-    const organization = user.organizationIds[0];
     const userRole = await this.getRole(user.id, organization.id);
     const permissions = await this.getPermissionsForRole(userRole.role.id);
     

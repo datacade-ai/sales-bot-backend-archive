@@ -6,8 +6,8 @@ import {
 import { BaseEntity } from 'src/entity-base/base.entity';
 import { UserOrganizations } from 'src/modules/roles/entities/userOrganization.entity';
 
-@Entity()
-export class User extends BaseEntity {
+@Entity({ name: 'user' })
+export class Users extends BaseEntity {
   @Column({})
   name: string;
 

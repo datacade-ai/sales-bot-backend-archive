@@ -33,7 +33,7 @@ export class AttributesService {
 
     // Set the createdBy value to 1
     const attribute : Partial<Attribute>  = {
-      createdBy: user.id,
+      createdBy: user.userId,
       roleId,
       ...rest,
     };

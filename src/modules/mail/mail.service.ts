@@ -3,7 +3,7 @@ import { MailboxAccount } from './entities/mailboxAccount.entity';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { MailboxAccountDto } from './dto/mail.dto';
-import { User } from '../home/redacted/user.entity';
+import { Users } from '../home/redacted/user.entity';
 import { Hosts } from './entities/mailHosts.enum';
 import { ThreadManagerService } from './meassage-storage/threadManager.service';
 import { Organizations } from '../organization/entities/organization.entity';
@@ -17,8 +17,8 @@ export class MailService {
         @InjectRepository(MailboxAccount)
         private readonly mailboxAccountRepository: Repository<MailboxAccount>,
 
-        @InjectRepository(User)
-        private readonly userRepository: Repository<User>,
+        @InjectRepository(Users)
+        private readonly userRepository: Repository<Users>,
 
         @Inject(forwardRef(() => ThreadManagerService))
         private readonly threadManagerService: ThreadManagerService,
@@ -131,6 +131,6 @@ export class MailService {
             where: { id }
         });
         mailbox.status = status;
-        return await this.mailboxAccountRepository.save(mailbox);
+        return this.mailboxAccountRepository.save(mailbox);
     }
 }

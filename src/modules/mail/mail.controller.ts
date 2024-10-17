@@ -5,11 +5,9 @@ import { EmailDto } from './dto/email.dto';
 import { MailService } from './mail.service';
 import { MicrosoftGuard } from './guards/microsoftAuth.guard';
 import { ThreadManagerService } from './meassage-storage/threadManager.service';
-import { PayloadDto } from 'src/guards/dto/payload.dto';
 import { SkipAuth, SkipOrganization, SkipPermission } from 'src/guards/skip.decorator';
 import { Organization } from 'src/decorators/organization.decorator';
 import { Organizations } from '../organization/entities/organization.entity';
-import { User } from 'src/decorators/user.decorator';
 import { AddSignatureDto } from './dto/add-signature.dto';
 import { GeneratedMessageService } from '../generated-email-management/generatedMessage.service';
 import { RequestUpdateMessageDto } from '../generated-email-management/dto/request-update-message.dto';
@@ -112,9 +110,9 @@ export class MailController {
 
   @Get('get-threads')
   async getThreads(
-    @User() user:PayloadDto
+    @Organization() organization:Organizations
   ) {
-    return this.threadManagerService.getThreadForUser(user);
+    return this.threadManagerService.getThreadForUser(organization.id);
   }
 
   @Get('get-emails-for-thread')

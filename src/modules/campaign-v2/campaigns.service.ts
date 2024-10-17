@@ -40,9 +40,9 @@ export class CampaignsService {
     let campaign:Campaign;
     try {
       dto.campaign.userOrganization = user.userOrganizationId[0];
-      dto.campaign.createdBy = user.id;
-      dto.campaignDetails.createdBy = user.id;
-      dto.campaignSettings.createdBy = user.id;
+      dto.campaign.createdBy = user.userId;
+      dto.campaignDetails.createdBy = user.userId;
+      dto.campaignSettings.createdBy = user.userId;
       
       campaign = await queryRunner.create<Campaign>(Campaign,dto.campaign)
 
