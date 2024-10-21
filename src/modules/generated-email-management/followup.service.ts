@@ -174,7 +174,6 @@ export class FollowupService {
                 threadId: followup.generatedMessage.thread.threadId,
                 generatedMessage: followup.generatedMessage
             }
-
             this.emailService.sendEmail(mailbox.id,emailDto);
             this.sentFollowup(followup.id);
         }

@@ -1,5 +1,4 @@
 import { IsNumber, IsString } from "class-validator";
-import { CustomQueryRunner } from "src/db-transaction-manager/queryRunner.service";
 
 export class RequestCreateFollowupDto {
     @IsNumber()
