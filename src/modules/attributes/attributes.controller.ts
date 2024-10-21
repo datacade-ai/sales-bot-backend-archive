@@ -16,12 +16,15 @@ import { User } from 'src/decorators/user.decorator';
 import { Users } from '../home/redacted/user.entity';
 import { Organization } from 'src/decorators/organization.decorator';
 import { Organizations } from '../organization/entities/organization.entity';
+import { Role } from 'src/guards/role.decorator';
+import { Roles } from 'src/seed/roles.enum';
 
 @ApiTags('attributes')
 @Controller('attributes')
 export class AttributesController {
   constructor(private readonly attributesService: AttributesService) {}
 
+  @Role([Roles.SUPER_USER, Roles.ORGANIZATION_OWNER])
   @ApiOperation({ summary: 'Create Attribute' })
   @ApiResponse({ status: 201, description: 'Attribute Created', type: CreateAttributeDto })
   @Post()
@@ -29,11 +32,13 @@ export class AttributesController {
     return this.attributesService.create(createAttributeDto, user);
   }
 
+  @Role([Roles.SUPER_USER, Roles.ORGANIZATION_OWNER])
   @Get()
   findAll() {
     return this.attributesService.findAll();
   }
 
+  @Role([Roles.SUPER_USER, Roles.ORGANIZATION_OWNER])
   @ApiOperation({ summary: 'Get Attribute By roleId'})
   @ApiResponse({ status: 200, description: 'Attribute Found'})
   @Get('/me')
@@ -41,6 +46,7 @@ export class AttributesController {
     return this.attributesService.findOne(user.id,organization.id);
   }
 
+  @Role([Roles.SUPER_USER, Roles.ORGANIZATION_OWNER])
   @Patch(':id')
   update(
     @Param('id') id: string,
@@ -49,6 +55,7 @@ export class AttributesController {
     return this.attributesService.update(+id, updateAttributeDto);
   }
 
+  @Role([Roles.SUPER_USER, Roles.ORGANIZATION_OWNER])
   @Delete(':id')
   remove(@Param('id') id: string) {
     return this.attributesService.remove(+id);

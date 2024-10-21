@@ -16,6 +16,8 @@ import { User } from 'src/decorators/user.decorator';
 import { Users } from '../home/redacted/user.entity';
 import { Organization } from 'src/decorators/organization.decorator';
 import { Organizations } from './entities/organization.entity';
+import { Role } from 'src/guards/role.decorator';
+import { Roles } from 'src/seed/roles.enum';
 
 @ApiTags('organization')
 @Controller('organization')
@@ -32,16 +34,19 @@ export class OrganizationController {
     return this.organizationService.create(createOrganizationDto, user.id);
   }
 
+  @Role([Roles.SUPER_USER, Roles.ORGANIZATION_OWNER])
   @Get()
   findAll(@Organization() organization:Organizations){
     return this.organizationService.findAll([organization.id]);
   }
 
+  @Role([Roles.SUPER_USER, Roles.ORGANIZATION_OWNER])
   @Get(':id')
   findOne(@Param('id') id: string) {
     return this.organizationService.findOne(+id);
   }
 
+  @Role([Roles.SUPER_USER, Roles.ORGANIZATION_OWNER])
   @Patch(':id')
   update(
     @Param('id') id: string,
@@ -51,6 +56,7 @@ export class OrganizationController {
     return this.organizationService.update(+id, updateOrganizationDto, user.id);
   }
 
+  @Role([Roles.SUPER_USER, Roles.ORGANIZATION_OWNER])
   @Delete(':id')
   remove(@Param('id') id: string) {
     return this.organizationService.remove(+id);

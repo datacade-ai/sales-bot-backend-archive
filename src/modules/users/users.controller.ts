@@ -16,6 +16,8 @@ import { User } from 'src/decorators/user.decorator';
 import { UserOrganization } from 'src/decorators/userOrganization.decorator';
 import { UserOrganizations } from '../roles/entities/userOrganization.entity';
 import { Users } from './entities/user.entity';
+import { Role } from 'src/guards/role.decorator';
+import { Roles } from 'src/seed/roles.enum';
 
 @ApiTags('users')
 @Controller('users')
@@ -33,6 +35,7 @@ export class UsersController {
     return this.usersService.createUser(createUserDto );
   }
 
+  @Role([Roles.SUPER_USER, Roles.ORGANIZATION_OWNER])
   @Post('admin')
   @ApiOperation({ summary: 'Admin Create User' })
   @ApiResponse({ status: 201, description: 'User Created', type: UserDto })
@@ -45,6 +48,7 @@ export class UsersController {
     return this.usersService.adminCreateUser(createUserDto, user.id, userOrganization.id);
   }
 
+  @Role([Roles.SUPER_USER, Roles.ORGANIZATION_OWNER])
   @Get()
   @ApiOperation({ summary: 'Get All Users' })
   @ApiResponse({ status: 200, description: 'Users Found', type: [UserDto] })
@@ -54,6 +58,7 @@ export class UsersController {
     return this.usersService.findAll(userOrganization.id);
   }
 
+  @Role([Roles.SUPER_USER, Roles.ORGANIZATION_OWNER])
   @Get('/me')
   @ApiOperation({ summary: 'Get User By Id' })
   @ApiResponse({ status: 200, description: 'User Found', type: UserDto })
@@ -71,6 +76,7 @@ export class UsersController {
     return returnData;
   }
 
+  @Role([Roles.SUPER_USER, Roles.ORGANIZATION_OWNER])
   @Patch(':id')
   @ApiOperation({ summary: 'Update User By Id' })
   @ApiResponse({
@@ -78,6 +84,8 @@ export class UsersController {
     description: 'User Updated',
     type: UpdateUserDto,
   })
+  
+  @Role([Roles.SUPER_USER, Roles.ORGANIZATION_OWNER])
   @ApiResponse({ description: 'Not Found', status: 404 })
   @ApiResponse({ description: 'Bad Request', status: 400 })
   @ApiResponse({ description: 'Unauthorized', status: 401 })
@@ -88,6 +96,7 @@ export class UsersController {
     return this.usersService.update(+id, updateUserDto);
   }
 
+  @Role([Roles.SUPER_USER, Roles.ORGANIZATION_OWNER])
   @Delete(':id')
   @ApiOperation({ summary: 'Delete User By Id' })
   @ApiResponse({ status: 200, description: 'User Deleted' })

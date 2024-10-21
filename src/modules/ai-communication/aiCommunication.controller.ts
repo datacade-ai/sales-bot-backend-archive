@@ -1,6 +1,8 @@
 import { Controller, Post, Body, Get } from "@nestjs/common";
 import { GenerateEmailService } from "./generateEmail.service";
 import { GenerateEmailDto } from "./dto/generate-email.dto";
+import { Role } from "src/guards/role.decorator";
+import { Roles } from "src/seed/roles.enum";
 
 @Controller('ai')
 export class AiCommunicationController {
@@ -9,11 +11,13 @@ export class AiCommunicationController {
         private readonly generateEmailService: GenerateEmailService,
     ) {}
 
+    @Role([Roles.SUPER_USER, Roles.ORGANIZATION_OWNER])
     @Post('generate-email')
     async generateEmail(@Body() generateEmailDto: GenerateEmailDto) {
         return this.generateEmailService.generateEmail(generateEmailDto);
     }
 
+    @Role([Roles.SUPER_USER, Roles.ORGANIZATION_OWNER])
     @Get('approaches')
     async getApproaches() {
         return this.generateEmailService.getApproaches();

@@ -5,6 +5,8 @@ import { ApiOperation, ApiTags } from "@nestjs/swagger";
 import { UserOrganization } from "src/decorators/userOrganization.decorator";
 import { UserOrganizations } from "../roles/entities/userOrganization.entity";
 import { CampaignsV2Service } from "./campaignsv2.service";
+import { Role } from "src/guards/role.decorator";
+import { Roles } from "src/seed/roles.enum";
 
 @ApiTags('campaigns')
 @Controller('campaigns')
@@ -14,6 +16,7 @@ export class CampaignController {
     private readonly campaignV2Service:CampaignsV2Service,
   ) {}
 
+  @Role([Roles.SUPER_USER, Roles.ORGANIZATION_OWNER])
   @Post()
   @ApiOperation({summary:'Create Campaign'})
   @UsePipes(new ValidationPipe({ transform: true }))
@@ -25,6 +28,7 @@ export class CampaignController {
     return this.campaignV2Service.createCampaign(mainCampaignDto)
   }
 
+  @Role([Roles.SUPER_USER, Roles.ORGANIZATION_OWNER])
   @Get()
   async getCampaigns(@UserOrganization() userOrganization:UserOrganizations) {
     return this.campaignV2Service.getCampaignsForOrganization(userOrganization.id)

@@ -81,8 +81,6 @@ export class UsersService {
       roleId: role.id
     }
 
-    console.log(roleDto)
-
     await this.userOrganizationService.create(roleDto,userId)
 
     return savedUser

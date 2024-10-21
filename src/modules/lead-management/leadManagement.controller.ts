@@ -4,6 +4,8 @@ import { Organization } from "src/decorators/organization.decorator";
 import { Organizations } from "../organization/entities/organization.entity";
 import { RequestLeadDiscardDto, RequestLeadUnDiscardDto } from "./dto/leadDiscard.dto";
 import { Paginate, PaginateQuery } from "nestjs-paginate";
+import { Roles } from "src/seed/roles.enum";
+import { Role } from "src/guards/role.decorator";
 
 @Controller("leads")
 export class LeadManagementController {
@@ -12,6 +14,7 @@ export class LeadManagementController {
         private readonly leadManagementService: LeadManagementService
     ) {}
 
+    @Role([Roles.SUPER_USER, Roles.ORGANIZATION_OWNER])
     @Get()
     async getLeads(
         @Organization() organization:Organizations,
@@ -27,11 +30,13 @@ export class LeadManagementController {
 
     }
 
+    @Role([Roles.SUPER_USER, Roles.ORGANIZATION_OWNER])    
     @Post("discard")
     async discardLead(@Organization() organization:Organizations,@Body() leadDiscardDto:RequestLeadDiscardDto){
         return this.leadManagementService.discardLead(organization,leadDiscardDto);
     }
 
+    @Role([Roles.SUPER_USER, Roles.ORGANIZATION_OWNER])
     @Post("un-discard")
     async unDiscardLead(@Organization() organization:Organizations,@Body() leadUnDiscardDto:RequestLeadUnDiscardDto){
         return this.leadManagementService.unDiscardLead(organization,leadUnDiscardDto);
