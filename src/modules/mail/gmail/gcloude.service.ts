@@ -120,7 +120,7 @@ export class GCloudProvider{
                 return;
               }
             });
-            this.logger.debug('History received:', historyInfo);
+            this.logger.debug('History received');
           }
         } catch (error) {
           this.logger.error(`Error processing message: ${error.message}`);

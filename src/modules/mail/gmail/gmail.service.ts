@@ -184,7 +184,7 @@ export class GmailService implements IEmailServerAPI {
           labelFilterBehavior: 'include',
         },
       },
-      (err, res) => {
+      (err) => {
         if (err) {
           this.logger.error(err);
           return;
@@ -215,6 +215,7 @@ export class GmailService implements IEmailServerAPI {
       const response = await gmail.users.messages.get({
         userId: 'REDACTED',
         id: messageId,
+        format: 'full'
       });
 
       return response.data;
@@ -230,7 +231,7 @@ export class GmailService implements IEmailServerAPI {
         if (historyItem.messagesAdded) {
             for (const messageAdded of historyItem.messagesAdded) {
                 let messageDetails: gmail_v1.Schema$Message;
-                try{
+                try {
                   messageDetails = await this.getMessageDetails(messageAdded.message.id);
                 } catch {
                   this.logger.error(`Error fetching message details for message with id ${messageAdded.message.id}`);
@@ -242,11 +243,28 @@ export class GmailService implements IEmailServerAPI {
                 const subject = headers.find(header => header.name === 'Subject')?.value;
                 const from = headers.find(header => header.name === 'From')?.value;
                 const to = headers.find(header => header.name === 'To')?.value;
-                let  body = messageDetails.payload.parts?.find(part => part.mimeType === 'text/html')?.body.data;
+
+                // New body extraction logic, keeping base64 data
+                let body: string | undefined;
+                if (messageDetails.payload.parts) {
+                  // Check for HTML part first
+                  const htmlPart = messageDetails.payload.parts.find(part => part.mimeType === 'text/html');
+                  if (htmlPart && htmlPart.body.data) {
+                    body = htmlPart.body.data;
+                  } else {
+                    // If no HTML, try plain text
+                    const plainPart = messageDetails.payload.parts.find(part => part.mimeType === 'text/plain');
+                    if (plainPart && plainPart.body.data) {
+                      body = plainPart.body.data;
+                    }
+                  }
+                } else if (messageDetails.payload.body && messageDetails.payload.body.data) {
+                  // If no parts, use the main body
+                  body = messageDetails.payload.body.data;
+                }
 
                 if (!body) {
-                  this.logger.warn(`No HTML body found for message with id ${messageAdded.message.id}, trying to get plain text body`);
-                  body = messageDetails.payload.parts?.find(part => part.mimeType === 'text/plain')?.body.data;
+                  this.logger.warn(`No body found for message with id ${messageAdded.message.id}`);
                 }
 
                 messageAdded.message["subject"] = subject;
@@ -310,7 +328,7 @@ export class GmailService implements IEmailServerAPI {
         const messageAdded = [];
         return messageAdded
       }
-      this.logger.debug('History received: ',res.data);
+      this.logger.debug('History received: ');
       const augmentedHistory = await this.augmentMessages(res.data);
       
       return augmentedHistory;
