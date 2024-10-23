@@ -14,5 +14,5 @@ export const Organization = createParamDecorator<unknown, ExecutionContext, Prom
     });
     
     return organization;
-  },
+  }
 );

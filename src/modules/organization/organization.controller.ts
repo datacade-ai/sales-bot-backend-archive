@@ -5,13 +5,13 @@ import {
   Body,
   Patch,
   Param,
-  Delete
+  Delete,
 } from '@nestjs/common';
 import { OrganizationService } from './organization.service';
 import { CreateOrganizationDto } from './dto/create-organization.dto';
 import { UpdateOrganizationDto } from './dto/update-organization.dto';
 import { ApiTags } from '@nestjs/swagger';
-import { SkipOrganization, SkipPermission } from 'src/guards/skip.decorator';
+import {  SkipOrganization, SkipPermission } from 'src/guards/skip.decorator';
 import { User } from 'src/decorators/user.decorator';
 import { Users } from '../home/redacted/user.entity';
 import { Organization } from 'src/decorators/organization.decorator';
@@ -21,6 +21,7 @@ import { Roles } from 'src/seed/roles.enum';
 
 @ApiTags('organization')
 @Controller('organization')
+// @UseGuards(AuthGuard)
 export class OrganizationController {
   constructor(private readonly organizationService: OrganizationService) {}
 
@@ -38,6 +39,11 @@ export class OrganizationController {
   @Get()
   findAll(@Organization() organization:Organizations){
     return this.organizationService.findAll([organization.id]);
+  }
+  
+  @Get('stats') 
+  async getOrganizationStats(@Organization() organization:Organizations) {
+    return this.organizationService.getOrganizationStats(organization.id);
   }
 
   @Role([Roles.SUPER_USER, Roles.ORGANIZATION_OWNER])
@@ -61,4 +67,5 @@ export class OrganizationController {
   remove(@Param('id') id: string) {
     return this.organizationService.remove(+id);
   }
+  
 }

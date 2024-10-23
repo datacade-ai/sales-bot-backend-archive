@@ -13,6 +13,7 @@ import { EventEmitter2 } from '@nestjs/event-emitter';
 import { GeneratedMessageService } from 'src/modules/generated-email-management/generatedMessage.service';
 import { Events } from 'src/events/events.enum';
 import { EmailThreads } from '../meassage-storage/entities/emailThread.entity';
+import { LeadRepliedDto } from 'src/modules/lead-management/dto/lead-replied.dto';
 
 @Injectable()
 export class GCloudProvider{
@@ -112,11 +113,18 @@ export class GCloudProvider{
                   body: history.message.body,
                   isIncoming: true
                 };
-                this.logger.debug(`Email received from ${history.message.from}`);
+                this.logger.debug(`Email received from ${history.message.from}`); 
                 const sentRec = await this.emailStorage.createSentRec(emailSentRec);
                 this.logger.debug(sentRec);
                 const thread = await this.emailStorage.getThread(emailSentRec.threadId);
-                this.eventEmitter.emit(Events.CANCEL_FOLLOWUP, thread.generatedMessage.id);
+                this.eventEmitter.emit(Events.CANCEL_FOLLOWUP, thread.generatedMessage.id); 
+
+                const payload:LeadRepliedDto = {
+                  generatedMessageId: thread.generatedMessage.id,
+                  subject: history.message.subject
+                }
+
+                this.eventEmitter.emit(Events.RECIEVED_NOTIFICATION, payload );
                 return;
               }
             });

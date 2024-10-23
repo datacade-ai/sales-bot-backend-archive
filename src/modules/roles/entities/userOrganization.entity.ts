@@ -2,12 +2,14 @@ import {
   Entity,
   JoinColumn,
   ManyToOne,
-  Column
+  Column,
+  OneToMany
 } from 'typeorm';
 import { Users } from 'src/modules/home/redacted/user.entity';
 import { BaseEntity } from 'src/entity-base/base.entity';
 import { Organizations } from 'src/modules/organization/entities/organization.entity';
 import { Role } from './roles.entity';
+import { Campaign } from 'src/modules/campaign-v2/entities/campaigns.entity';
 
 @Entity({ name: 'user_organization' })
 export class UserOrganizations extends BaseEntity{
@@ -29,4 +31,7 @@ export class UserOrganizations extends BaseEntity{
   @ManyToOne(()=> Role)
   @JoinColumn({ name: 'role_id', foreignKeyConstraintName: 'role-userOrganization' })
   role: Role;
+
+  @OneToMany(()=>Campaign,campaign=>campaign.userOrganization)
+  campaigns:Campaign[];
 }

@@ -10,9 +10,11 @@ import { OrganizationLeadDto } from "./dto/organization-lead.dto";
 import { CreateLeadCommunicationDto } from "./dto/lead-communication.dto";
 import { InjectRepository } from "@nestjs/typeorm";
 import { LeadCommunication } from "./entities/leadCommunication.entity";
-import { OnEvent } from "@nestjs/event-emitter";
+import { EventEmitter2, OnEvent } from "@nestjs/event-emitter";
 import { Events } from "src/events/events.enum";
 import { LeadStatus } from "./enum/lead-status.enum";
+import { NotificationDto } from "../events/dto/notification.dto";
+import { LeadRepliedDto } from "./dto/lead-replied.dto";
 
 @Injectable()
 export class LeadListenerService {
@@ -27,7 +29,9 @@ export class LeadListenerService {
     private readonly leadCommunicationRepository: Repository<LeadCommunication>,
 
     @InjectRepository(OrganizationLead)
-    private readonly organizationLeadRepository: Repository<OrganizationLead>
+    private readonly organizationLeadRepository: Repository<OrganizationLead>,
+    
+    private readonly eventEmitter: EventEmitter2
   ) {}
 
   async createLeadEmploymentHistory(data:EventLeadHistoryDto) {
@@ -97,14 +101,62 @@ export class LeadListenerService {
     await this.leadCommunicationRepository.save(leadCommunication);
     this.logger.log(`Lead communication created with id ${leadCommunication.id}`);
 
-    await this.organizationLeadRepository.update(
-      {
-        id: data.organizationLeadId
-      },
-      {
-        lastContactedAt: new Date(),
-        leadStatus: LeadStatus.CONTACTED
-      }
-    );
+    const organizationLead = await this.organizationLeadRepository.findOne({where: {id: data.organizationLeadId}});
+      await this.organizationLeadRepository.update(
+        { id: data.organizationLeadId },
+        {
+          lastContactedAt: new Date(),
+          ...(organizationLead.leadStatus === LeadStatus.NOT_CONTACTED && {leadStatus: LeadStatus.CONTACTED})
+        }
+      );
+    
   }
+
+  @OnEvent(Events.RECIEVED_NOTIFICATION)
+  async updateLeadStatusToReplied( payload:LeadRepliedDto ) {
+    const { generatedMessageId, subject } = payload;
+    const organizationLead = await this.organizationLeadRepository
+      .findOne({
+        where: {
+          lead: {
+            generateMessages: {
+              id: generatedMessageId
+            }
+          }
+        },
+        relations:{
+          lead:{
+            generateMessages:true
+          },
+          campaign:{
+            userOrganization:true
+          }
+        }
+      })
+    
+    if( organizationLead && organizationLead.leadStatus !== LeadStatus.REPLIED ) {
+      await this.organizationLeadRepository.update({id:organizationLead.id},{leadStatus:LeadStatus.REPLIED})
+    }
+
+    const { photoURL, firstName, lastName } = organizationLead.lead
+    const { userId} = organizationLead.campaign.userOrganization
+    
+    const data = {
+      subject,
+      name: lastName ? `${firstName} ${lastName}`.trim() : firstName,
+      photoURL
+    }
+
+    const notificationDto:NotificationDto = {
+      userId: userId,
+      data:{
+        type: "lead-replied",
+        message: "lead replied successfully",
+        data
+      }
+    }
+    
+
+    this.eventEmitter.emit( Events.SEND_NOTIFICATION, notificationDto )
+  } 
 }

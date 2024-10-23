@@ -16,7 +16,7 @@ export class Campaign extends BaseEntity {
     @Column({unique:false})
     name: string; 
 
-    @ManyToOne(()=>UserOrganizations)
+    @ManyToOne(()=>UserOrganizations,userOrganization=>userOrganization.campaigns)
     @JoinColumn({name:'user_organization_id',foreignKeyConstraintName:'userOrganization-campaign'})
     userOrganization: UserOrganizations;
     

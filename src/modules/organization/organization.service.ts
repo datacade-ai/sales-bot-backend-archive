@@ -9,6 +9,8 @@ import { RoleService } from 'src/modules/roles/role.service';
 import { CreateRoleDto } from 'src/modules/roles/dto/create-role.dto';
 import { UserOrganizationService } from 'src/modules/roles/userOrganization.service';
 import { Roles } from 'src/seed/roles.enum';
+import { OrganizationStatsDto } from './dto/organization-stats.dto';
+import { LeadStatus } from '../lead-management/enum/lead-status.enum';
 
 @Injectable()
 export class OrganizationService {
@@ -95,5 +97,31 @@ export class OrganizationService {
   async remove(id: number) {
     await this.organizationRepository.update(id, { isDeleted: true });
     return { message: 'Organization deleted successfully' };
+  }
+
+  async getOrganizationStats(organizationId: number): Promise<OrganizationStatsDto> {
+    const stats = await this.organizationRepository
+      .createQueryBuilder('org')
+      .leftJoin('org.users', 'userOrg','userOrg.isDeleted = false')
+      .leftJoin('userOrg.campaigns', 'campaigns','campaigns.isDeleted = false and campaigns.isActive = true')
+      .leftJoin('campaigns.organizationLeads', 'orgLead','orgLead.isDeleted = false ')
+      .where('org.id = :organizationId', { organizationId } 
+        
+      )
+      .andWhere('org.isDeleted = false')
+      .select([
+        'COUNT(DISTINCT campaigns.id) as campaignsCount',
+        'COUNT(DISTINCT orgLead.leadId) as uniqueLeadsCount',
+        'COUNT(DISTINCT CASE WHEN orgLead.lastContactedAt IS NOT NULL THEN orgLead.leadId END) as contactedLeadsCount',
+        'COUNT(DISTINCT CASE WHEN orgLead.leadStatus = :repliedStatus THEN orgLead.leadId END) as repliedLeadsCount'
+      ])
+      .setParameter('repliedStatus', LeadStatus.REPLIED)
+      .getRawOne();
+    return {
+      campaignscount: parseInt(stats.campaignscount) || 0,
+      uniqueleadscount: parseInt(stats.uniqueleadscount) || 0,
+      contactedleadscount: parseInt(stats.contactedleadscount) || 0,
+      repliedleadscount: parseInt(stats.repliedleadscount) || 0
+    };
   }
 }
