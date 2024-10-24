@@ -41,7 +41,7 @@ export class UserInvite extends BaseEntity {
   @Column({ name: 'company_size', nullable: true, type: 'int' })
   companySize: number;
 
-  @Column({ name: 'revenue', nullable: true, type: 'decimal', precision: 10, scale: 2 })
+  @Column({ name: 'revenue', nullable: true, type: 'decimal', precision: 15, scale: 2 })
   revenue: number | null;
 
   @Column({ name: 'email', type: 'text' })
