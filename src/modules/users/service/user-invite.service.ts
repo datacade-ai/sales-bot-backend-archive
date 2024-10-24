@@ -82,7 +82,7 @@ export class UserInviteService {
     } as InviteEmailDto);
   }
 
-  async  validateInviteToken(token:string){
+  async validateInviteToken(token:string){
     try {
       return await this.jwtService.verifyInviteToken(token);
     } catch (error) {
