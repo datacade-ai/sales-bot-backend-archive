@@ -117,7 +117,7 @@ export class UsersService {
   }
 
   async findAll(organizationId:number): Promise<Users[] | NotFoundException> {
-    const usersIdList:number[] = await this.userOrganizationService.getAllOrganizationUsers(organizationId) 
+    const usersIdList:number[] = await this.userOrganizationService.getAllOrganizationUsersids(organizationId) 
     
     const users: Users[] = await this.userRepository.find({
       where: { 
@@ -186,7 +186,7 @@ export class UsersService {
   }
 
   async isInOrganization(userId:number,organizationId:number):Promise<boolean> {
-    const usersIdList:number[] = await this.userOrganizationService.getAllOrganizationUsers(organizationId)
+    const usersIdList:number[] = await this.userOrganizationService.getAllOrganizationUsersids(organizationId)
     
     if (!usersIdList.includes(userId)) {
       return false;

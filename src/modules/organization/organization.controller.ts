@@ -39,6 +39,12 @@ export class OrganizationController {
   }
 
   @Role([Roles.SUPER_USER, Roles.ORGANIZATION_OWNER])
+  @Get('users-and-invites')
+  getAllOrganizationUsersAndInvites(@Organization() organization:Organizations) {
+    return this.organizationService.getAllOrganizationUsersAndInvites(organization.id)
+  }
+
+  @Role([Roles.SUPER_USER, Roles.ORGANIZATION_OWNER])
   @Get()
   findAll(@Organization() organization:Organizations){
     return this.organizationService.findAll([organization.id]);
@@ -70,5 +76,4 @@ export class OrganizationController {
   remove(@Param('id') id: string) {
     return this.organizationService.remove(+id);
   }
-  
 }

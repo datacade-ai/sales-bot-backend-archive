@@ -103,7 +103,6 @@ export class UsersController {
   @ApiResponse({ description: 'Not Found', status: 404 })
   @ApiResponse({ description: 'Unauthorized', status: 401 })
   remove(@Param('id') id: string, @UserOrganization() userOrganization: UserOrganizations) {
-
     return this.usersService.remove(+id, userOrganization.id);
   }
 }

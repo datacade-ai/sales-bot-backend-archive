@@ -23,6 +23,13 @@ export class UserInviteRepository {
     });
   }
 
+
+  async findUserInvitesByWhereClause(whereClause: Partial<UserInvite>): Promise<UserInvite[] | undefined> {
+    return this.userInviteRepository.find({ where:whereClause , relations:{ role: true } }).catch((error) => {
+      throw new BadRequestException(error);
+    });
+  }
+
   async removeUserInviteByInviteToken(inviteToken: string) {
     return this.userInviteRepository.delete({ inviteToken }).catch((error) => {
       throw new BadRequestException(error);

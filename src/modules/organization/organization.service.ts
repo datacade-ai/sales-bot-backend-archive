@@ -5,13 +5,13 @@ import { Organizations } from './entities/organization.entity';
 import { In, Repository, UpdateResult } from 'typeorm';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Inject } from '@nestjs/common';
-import { RoleService } from 'src/modules/roles/role.service';
 import { CreateRoleDto } from 'src/modules/roles/dto/create-role.dto';
 import { UserOrganizationService } from 'src/modules/roles/userOrganization.service';
 import { OrganizationStatsDto } from './dto/organization-stats.dto';
 import { LeadStatus } from '../lead-management/enum/lead-status.enum';
 import { UserInviteService } from '../home/redacted/user-invite.service';
 import { Roles } from 'src/common/db/seeds/utils/enums';
+import { OrganizationUsersAndInviteDto } from './dto/organization-users-and-invite.dto';
 
 @Injectable()
 export class OrganizationService {
@@ -19,13 +19,10 @@ export class OrganizationService {
     @InjectRepository(Organizations)
     private organizationRepository: Repository<Organizations>,
 
-    @Inject(forwardRef(() => RoleService))
-    private rolesService: RoleService,
-
     @Inject(forwardRef(() => UserOrganizationService))
     private userOrganizationService: UserOrganizationService,
 
-    private readonly userInviteService: UserInviteService
+    private readonly userInviteService: UserInviteService,
   ) {}
 
   async create(
@@ -132,5 +129,32 @@ export class OrganizationService {
       contactedleadscount: parseInt(stats.contactedleadscount) || 0,
       repliedleadscount: parseInt(stats.repliedleadscount) || 0
     };
+  }
+
+  async getAllOrganizationUsersAndInvites(organizationId: number){
+    const userOrganizations = await this.userOrganizationService.getAllOrganizationUsers( organizationId );
+    const invites = await this.userInviteService.findUserInvitesByOrganizationId(organizationId)
+
+    const usersDto = userOrganizations.map((userOrganization)=>{
+      const { user: { name,email }, role: { name:roleName } } = userOrganization
+      const userOrganizationDto:OrganizationUsersAndInviteDto = {
+        name,
+        email,
+        role:roleName
+      }
+      return userOrganizationDto
+    })
+
+    const invitesDto = invites.map((invite)=>{
+      const { email,firstName } = invite
+      const inviteDto:OrganizationUsersAndInviteDto = {
+        name:firstName,
+        email,
+        role:"invited"
+      }
+      return inviteDto
+    })
+
+    return [...usersDto, ...invitesDto]
   }
 }
