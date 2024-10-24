@@ -2,7 +2,7 @@ import { Controller, Post, Body, Get } from "@nestjs/common";
 import { GenerateEmailService } from "./generateEmail.service";
 import { GenerateEmailDto } from "./dto/generate-email.dto";
 import { Role } from "src/guards/role.decorator";
-import { Roles } from "src/seed/roles.enum";
+import { Roles } from "src/common/db/seeds/utils/enums";
 
 @Controller('ai')
 export class AiCommunicationController {
@@ -22,6 +22,5 @@ export class AiCommunicationController {
     async getApproaches() {
         return this.generateEmailService.getApproaches();
     }
-
 }
 

@@ -15,6 +15,6 @@ import { CampaignV2Module } from '../campaign-v2/campaigns.module';
     ],
     controllers: [AiCommunicationController],
     providers: [AiCommunicationService,GenerateEmailService],
-    exports: [],
+    exports: [ AiCommunicationService ],
 })
 export class AiCommunicationModule {}

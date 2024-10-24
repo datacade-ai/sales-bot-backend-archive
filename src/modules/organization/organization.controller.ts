@@ -6,18 +6,20 @@ import {
   Patch,
   Param,
   Delete,
+  UsePipes,
+  ValidationPipe
 } from '@nestjs/common';
 import { OrganizationService } from './organization.service';
 import { CreateOrganizationDto } from './dto/create-organization.dto';
 import { UpdateOrganizationDto } from './dto/update-organization.dto';
 import { ApiTags } from '@nestjs/swagger';
-import {  SkipOrganization, SkipPermission } from 'src/guards/skip.decorator';
+import { SkipAuth, SkipOrganization, SkipPermission } from 'src/guards/skip.decorator';
 import { User } from 'src/decorators/user.decorator';
 import { Users } from '../home/redacted/user.entity';
 import { Organization } from 'src/decorators/organization.decorator';
 import { Organizations } from './entities/organization.entity';
 import { Role } from 'src/guards/role.decorator';
-import { Roles } from 'src/seed/roles.enum';
+import { Roles } from 'src/common/db/seeds/utils/enums';
 
 @ApiTags('organization')
 @Controller('organization')
@@ -27,12 +29,13 @@ export class OrganizationController {
 
   @SkipOrganization()
   @SkipPermission()
+  @SkipAuth()
+  @UsePipes(new ValidationPipe({ transform: true }))
   @Post()
   create(
-    @Body() createOrganizationDto: CreateOrganizationDto,
-    @User() user:Users
+    @Body() createOrganizationDto: CreateOrganizationDto
   ) {
-    return this.organizationService.create(createOrganizationDto, user.id);
+    return this.organizationService.create(createOrganizationDto);
   }
 
   @Role([Roles.SUPER_USER, Roles.ORGANIZATION_OWNER])

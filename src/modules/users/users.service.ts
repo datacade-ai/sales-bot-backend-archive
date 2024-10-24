@@ -12,6 +12,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { UserOrganizationService } from 'src/modules/roles/userOrganization.service';
 import { CreateRoleDto } from 'src/modules/roles/dto/create-role.dto';
 import {RoleService} from 'src/modules/roles/role.service'
+import { UserInviteService } from './service/user-invite.service';
 
 @Injectable()
 export class UsersService {
@@ -19,11 +20,29 @@ export class UsersService {
     @InjectRepository(Users)
     private readonly userRepository: Repository<Users>,
     private readonly userOrganizationService: UserOrganizationService,
-    private readonly roleService: RoleService
+    private readonly roleService: RoleService,
+    private readonly userInviteService: UserInviteService
   ) {}
 
+  private async associateUserWithOrganization( userId: number, organizationId: number, roleName: string , inviteToken: string): Promise<void> {
+
+    if ( ! organizationId || ! roleName ) {
+      return;
+    }
+
+    const role = await this.roleService.getRoleByName( roleName );
+    const roleDto: CreateRoleDto = {
+      userId: userId,
+      organizationId: organizationId,
+      roleId: role.id
+    };
+
+    await this.userOrganizationService.create(roleDto, userId);
+    await this.userInviteService.removeUserInviteByInviteToken(inviteToken);
+  }
+
   async createUser(userDto: UserDto): Promise<Users | BadRequestException> {
-    const password: string = await PasswordHashingService.hashPassword(userDto.password);
+    const { inviteToken } = userDto;
 
     const userEmail = await this.userRepository.findOne({
       where: { email: userDto.email, isDeleted: false},
@@ -32,6 +51,14 @@ export class UsersService {
     if (userEmail) {
       throw new BadRequestException(`User with email ${userEmail.email} already exist`);
     }
+
+    const payload = await this.userInviteService.validateInviteToken(inviteToken);
+
+    if (payload.email !== userDto.email) {
+      throw new BadRequestException('Invalid invite token');
+    }
+
+    const password: string = await PasswordHashingService.hashPassword(userDto.password);
 
     const createUserDto: Partial<Users> = {
       name: userDto.name,
@@ -45,8 +72,11 @@ export class UsersService {
 
     const user = this.userRepository.create(createUserDto);
     const savedUser: Users = await this.userRepository.save(user);
-    savedUser.createdBy = savedUser.id;
-    await this.userRepository.save(savedUser);
+
+    const { organizationId , role } = await this.userInviteService.findUserInviteByWhereClause({ email: payload.email, inviteToken });
+    
+    await this.associateUserWithOrganization(savedUser.id, organizationId, role.name, inviteToken);
+
     return savedUser;
   }
 
@@ -163,5 +193,13 @@ export class UsersService {
     } else {
       return true;
     }
+  }
+
+  async findUserByEmail(email:string):Promise<Users>{
+    return this.userRepository.findOne({
+      where:{ email }
+    }).catch((error)=>{
+      throw new BadRequestException(error);
+    })
   }
 }

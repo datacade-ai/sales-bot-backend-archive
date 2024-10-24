@@ -6,7 +6,7 @@ import { UserOrganization } from "src/decorators/userOrganization.decorator";
 import { UserOrganizations } from "../roles/entities/userOrganization.entity";
 import { CampaignsV2Service } from "./campaignsv2.service";
 import { Role } from "src/guards/role.decorator";
-import { Roles } from "src/seed/roles.enum";
+import { Roles } from "src/common/db/seeds/utils/enums";
 
 @ApiTags('campaigns')
 @Controller('campaigns')

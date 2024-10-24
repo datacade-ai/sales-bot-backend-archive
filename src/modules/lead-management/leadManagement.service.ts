@@ -1,4 +1,4 @@
-import {Injectable, Inject, NotFoundException} from "@nestjs/common";
+import {Injectable, Inject, NotFoundException, forwardRef} from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
 import { OrganizationLead } from "./entities/organizationLeads.entity";
 import { Repository } from "typeorm";
@@ -20,7 +20,8 @@ export class LeadManagementService {
         @InjectRepository(LeadCommunication)
         private readonly leadCommunicationRepository: Repository<LeadCommunication>,
 
-        @Inject(GeneratedMessageService)
+       
+        @Inject(forwardRef(()=>GeneratedMessageService))
         private readonly generateMessageService: GeneratedMessageService
     ) {}
 

@@ -8,6 +8,10 @@ import { MeassageStorageModule } from '../meassage-storage/meassage-storage.modu
 @Module({
     providers: [GraphProvider, MicrosoftStrategy],
     exports: [GraphProvider, MicrosoftStrategy],
-    imports: [forwardRef(() => MailModule),CampaignV2Module,MeassageStorageModule]
+    imports: [
+        forwardRef(() => MailModule),
+        CampaignV2Module,
+        forwardRef(() => MeassageStorageModule)
+    ]
 })
 export class OutlookModule {}

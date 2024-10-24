@@ -8,6 +8,8 @@ import { instanceToPlain } from "class-transformer";
 import { ConfigService } from "@nestjs/config";
 import { URL } from "url";
 import { EmailPollDto } from "./dto/email-poll.dto";
+import { UserSignupDto } from "./dto/user-signup.dto";
+import { CommonUtils } from "src/utils/common-utils";
 
 @Injectable()
 export class AiCommunicationService {
@@ -98,6 +100,27 @@ export class AiCommunicationService {
             this.logger.log('Emails polled successfully');
         } else {
             this.logger.error('Failed to poll emails');
+            this.logger.error(response.data);
+        }
+    }
+
+    async getDataForInvitedUser( email:string ){
+        const url = this.url.href + 'v2/signup_info';
+        const data = { email }
+
+        const response:AxiosResponse = await axios.post(url,  data , {
+            validateStatus: () => {
+                return true;
+            }
+        })
+
+        if(response.status === 200){
+            this.logger.log('Data for invited user fetched successfully');
+            const dataInCamelCase = CommonUtils.toCamelCase(response.data);
+            return dataInCamelCase as UserSignupDto;
+
+        } else {
+            this.logger.error('Failed to fetch data for invited user');
             this.logger.error(response.data);
         }
     }

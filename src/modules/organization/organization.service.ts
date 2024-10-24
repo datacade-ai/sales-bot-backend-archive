@@ -8,9 +8,10 @@ import { Inject } from '@nestjs/common';
 import { RoleService } from 'src/modules/roles/role.service';
 import { CreateRoleDto } from 'src/modules/roles/dto/create-role.dto';
 import { UserOrganizationService } from 'src/modules/roles/userOrganization.service';
-import { Roles } from 'src/seed/roles.enum';
 import { OrganizationStatsDto } from './dto/organization-stats.dto';
 import { LeadStatus } from '../lead-management/enum/lead-status.enum';
+import { UserInviteService } from '../home/redacted/user-invite.service';
+import { Roles } from 'src/common/db/seeds/utils/enums';
 
 @Injectable()
 export class OrganizationService {
@@ -24,19 +25,26 @@ export class OrganizationService {
     @Inject(forwardRef(() => UserOrganizationService))
     private userOrganizationService: UserOrganizationService,
 
+    private readonly userInviteService: UserInviteService
   ) {}
 
   async create(
-    createOrganizationDto: Partial<CreateOrganizationDto>,
-    userId: number,
+    createOrganizationDto: Partial<CreateOrganizationDto>
   ) {
-    
-    const role = await this.rolesService.getRoleByName(Roles.ORGANIZATION_OWNER);
+    const { userId , inviteToken } = createOrganizationDto;
 
-    if (!role) {
-      throw new ForbiddenException('Role not found');
+    const userInvite = await this.userInviteService.findUserInviteByWhereClause({ inviteToken });
+
+    if(!userInvite){
+      throw new ForbiddenException('User invite does not exist');
     }
 
+    const { role } = userInvite;
+
+    if ( userInvite.role.name !== Roles.ORGANIZATION_OWNER) {
+      throw new ForbiddenException('User invite does not have role to create organization');
+    }
+    
     const existingOrg = await this.organizationRepository.findOne({ where: [
       { createdBy: userId },
       { currentOwner: userId}
@@ -63,6 +71,7 @@ export class OrganizationService {
 
     await this.userOrganizationService.create(assignOrganizationPayload, userId);
 
+    await this.userInviteService.removeUserInviteByInviteToken(inviteToken);
     return organizationPresisted;
   }
 

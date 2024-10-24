@@ -17,7 +17,7 @@ import { Users } from '../home/redacted/user.entity';
 import { UserOrganization } from 'src/decorators/userOrganization.decorator';
 import { UserOrganizations } from './entities/userOrganization.entity';
 import { Role } from 'src/guards/role.decorator';
-import { Roles } from 'src/seed/roles.enum';
+import { Roles } from 'src/common/db/seeds/utils/enums';
 
 @ApiTags('roles')
 @Controller('roles')

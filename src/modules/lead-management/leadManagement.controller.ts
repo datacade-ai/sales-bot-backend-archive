@@ -4,8 +4,8 @@ import { Organization } from "src/decorators/organization.decorator";
 import { Organizations } from "../organization/entities/organization.entity";
 import { RequestLeadDiscardDto, RequestLeadUnDiscardDto } from "./dto/leadDiscard.dto";
 import { Paginate, PaginateQuery } from "nestjs-paginate";
-import { Roles } from "src/seed/roles.enum";
 import { Role } from "src/guards/role.decorator";
+import { Roles } from "src/common/db/seeds/utils/enums";
 
 @Controller("leads")
 export class LeadManagementController {

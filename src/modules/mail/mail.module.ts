@@ -14,13 +14,14 @@ import { UsersModule } from '../home/redacted';
 import { EnrichmentService } from './emailEnrichment.service';
 import { GeneratedEmailManagementModule } from '../generated-email-management/generatedMessageManagement.module';
 import { MeassageStorageModule } from './meassage-storage/meassage-storage.module';
+import { SendGridService } from './send-grid/services/send-grid.service';
 
 @Module({
   imports:[
     TypeOrmModule.forFeature([MailboxAccount,Users]),
     AuthModule,
     RolesModule,
-    UsersModule,
+    forwardRef(()=>UsersModule),
     forwardRef(()=>GmailModule),
     forwardRef(()=>OutlookModule),
     forwardRef(()=>GeneratedEmailManagementModule),
@@ -30,7 +31,8 @@ import { MeassageStorageModule } from './meassage-storage/meassage-storage.modul
   providers: [
     MailService,
     EmailService,
-    EnrichmentService
+    EnrichmentService,
+    SendGridService
   ],
   exports: [
     MailService,

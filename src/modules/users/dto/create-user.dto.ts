@@ -36,4 +36,9 @@ export class UserDto {
   @IsNotEmpty()
   @IsString()
   phone: string;
+
+  @ApiProperty()
+  @IsNotEmpty()
+  @IsString()
+  inviteToken: string;
 }

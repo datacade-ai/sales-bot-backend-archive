@@ -1,0 +1,139 @@
+import { BadRequestException, forwardRef, Inject, Injectable } from '@nestjs/common';
+import { UserInviteRepository } from '../repository/user-invite.repository';
+import { UserInvite } from '../entities/user-invite.entity';
+import { UserInviteDto } from '../dto/user-invite.dto';
+import { AiCommunicationService } from 'src/modules/ai-communication/aiCommunication.service';
+import RoleService from 'src/modules/roles/role.service';
+import { CustomJwtService } from 'src/modules/auth/jwt/jwt.service';
+import { ValidatedInviteDto } from '../dto/validated-invite.dto';
+import { Roles } from 'src/common/db/seeds/utils/enums';
+import { EventEmitter2 } from '@nestjs/event-emitter';
+import { Events } from 'src/events/events.enum';
+import { InviteEmailDto } from 'src/modules/mail/send-grid/dtos/invite-email.dto';
+import { UsersService } from '../users.service';
+
+@Injectable()
+export class UserInviteService {
+  constructor(
+    private readonly userInviteRepository: UserInviteRepository,
+    private readonly aiCommunicationService: AiCommunicationService,
+    private readonly roleService: RoleService,
+    private readonly jwtService: CustomJwtService,
+    private readonly eventEmitter: EventEmitter2,
+    @Inject(forwardRef(() => UsersService))
+    private readonly userService: UsersService
+) {}
+
+  async createUserInvite(createUserInviteDto: UserInviteDto) {
+    const { email,role, organizationId } = createUserInviteDto;
+
+    const userRole = await this.roleService.getRoleByName(role);
+
+    if (!userRole) {
+        throw new BadRequestException('Role does not exist');
+    }
+
+    const userInviteExists = await this.userInviteRepository.findUserInviteByWhereClause({ email });
+
+    if(userInviteExists){
+        throw new BadRequestException('User invite already exists');
+    }
+
+    const userExists = await this.userService.findUserByEmail(email);
+
+    if ( userExists ) {
+      throw new BadRequestException('User already exists');
+    }
+
+    if ( role !== Roles.ORGANIZATION_OWNER && ! organizationId ) {
+        throw new BadRequestException('Organization id is required');
+    }
+    
+    const inviteToken = await this.jwtService.generateInviteToken(email);
+    const userSignupDto = await this.aiCommunicationService.getDataForInvitedUser(createUserInviteDto.email);
+
+    const { personInfo: personalInfo, organizationInfo} = userSignupDto
+
+    const newUserInvite: Partial<UserInvite> = {
+        firstName: personalInfo.firstName,
+        userLinkedinUrl: personalInfo.linkedinUrl,
+        designation: personalInfo.designation,
+        phone: personalInfo.phone,
+        organizationName: organizationInfo.name,
+        domain: organizationInfo.domain,
+        country: organizationInfo.country,
+        zipCode: organizationInfo.zipCode,
+        description: organizationInfo.description,
+        organizationLinkedinUrl: organizationInfo.linkedin,
+        companySize: organizationInfo.companySize,
+        revenue: organizationInfo.revenue,
+        email: createUserInviteDto.email,
+        roleId: userRole.id,
+        organizationId: organizationId ?? null,
+        inviteToken,
+        userPhotoUrl: personalInfo.photoUrl
+    };
+
+    await this.userInviteRepository.createAndInsertUserInvite(newUserInvite);
+
+    this.eventEmitter.emit(Events.SEND_INVITE_EMAIL, {
+      to: createUserInviteDto.email,
+      inviteToken: inviteToken
+    } as InviteEmailDto);
+  }
+
+  async  validateInviteToken(token:string){
+    try {
+      return await this.jwtService.verifyInviteToken(token);
+    } catch (error) {
+      if (error.message === 'Token has expired') {
+        await this.removeUserInviteByInviteToken(token);
+        throw new BadRequestException('Invite token has expired');
+      }
+      throw new BadRequestException('Invalid invite token');
+    }
+  }
+
+  async fetchDetailsByInviteToken(token: string) {
+    const payload = await this.validateInviteToken(token);
+    const userInvite = await this.userInviteRepository.findUserInviteByWhereClause({ email: payload.email, inviteToken: token });
+
+    if(!userInvite){
+      throw new BadRequestException('User invite does not exist');
+    }
+
+    const userSignupDto: ValidatedInviteDto = {
+        organizationInfo: {
+          name: userInvite.organizationName,
+          domain: userInvite.domain,
+          country: userInvite.country,
+          zipCode: userInvite.zipCode,
+          description: userInvite.description,
+          linkedin: userInvite.organizationLinkedinUrl,
+          companySize: userInvite.companySize,
+          revenue: userInvite.revenue,
+        },
+        personInfo: {
+          firstName: userInvite.firstName,
+          linkedinUrl: userInvite.userLinkedinUrl,
+          designation: userInvite.designation,
+          phone: userInvite.phone,
+          email: userInvite.email,
+          photoUrl: userInvite.userPhotoUrl
+        },
+        role: userInvite.role.name as Roles
+    };
+  
+    return userSignupDto;
+  }
+
+  async findUserInviteByWhereClause(whereClause: Partial<UserInvite>) {
+    return this.userInviteRepository.findUserInviteByWhereClause(whereClause);
+  }
+
+  async removeUserInviteByInviteToken(inviteToken: string) {
+    await this.userInviteRepository.removeUserInviteByInviteToken(inviteToken);
+  }
+}
+
+

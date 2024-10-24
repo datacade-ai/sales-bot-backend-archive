@@ -12,7 +12,7 @@ import { GmailModule } from '../gmail/gmail.module';
 @Module({
     imports: [
         TypeOrmModule.forFeature([EmailThreadCommunication,EmailThreads]),
-        UsersModule,
+        forwardRef(() => UsersModule),
         forwardRef(() => MailModule),
         forwardRef(() => LeadManagementModule),
         forwardRef(() => GmailModule)

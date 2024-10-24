@@ -15,7 +15,7 @@ import { GenerateMessage } from '../generated-email-management/entities/generate
 import { SetMailboxActiveDto } from './dto/mailbox-active.dto';
 import { ReplyEmailDto } from './dto/reply-email.dto';
 import { Role } from 'src/guards/role.decorator';
-import { Roles } from 'src/seed/roles.enum';
+import { Roles } from 'src/common/db/seeds/utils/enums';
 
 @Controller('mail')
 export class MailController {

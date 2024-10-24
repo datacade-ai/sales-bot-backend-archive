@@ -8,6 +8,7 @@ import { UserOrganizations } from '../../modules/roles/entities/userOrganization
 import { AuthModule } from '../auth/auth.module';
 import { AuthGuard } from 'src/guards/auth.guard';
 import { RolesModule } from 'src/modules/roles/roles.module';
+import { UsersModule } from '../home/redacted';
 
 @Module({
   controllers: [OrganizationController],
@@ -16,7 +17,8 @@ import { RolesModule } from 'src/modules/roles/roles.module';
   imports: [
     TypeOrmModule.forFeature([Organizations, Users, UserOrganizations]),
     forwardRef(() => AuthModule),
-    forwardRef(() => RolesModule)
+    forwardRef(() => RolesModule),
+    forwardRef(() => UsersModule)
   ],
 })
 export class OrganizationModule {}

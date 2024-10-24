@@ -6,6 +6,7 @@ import {
 } from 'typeorm';
 import { UserOrganizations } from 'src/modules/roles/entities/userOrganization.entity';
 import { MailboxAccount } from 'src/modules/mail/entities/mailboxAccount.entity';
+import { UserInvite } from 'src/modules/home/redacted/user-invite.entity';
 @Entity({name:'organization'})
 export class Organizations extends BaseEntity{
   @Column()
@@ -40,6 +41,9 @@ export class Organizations extends BaseEntity{
 
   @OneToMany(() => UserOrganizations, (userOrganization) => userOrganization.organization)
   users: UserOrganizations[];
+
+  @OneToMany(() => UserInvite, (userInvite) => userInvite.organization)
+  userInvites: UserInvite[];
 
   @OneToMany(()=>MailboxAccount,mailbox=>mailbox.organization)
   mailboxes:MailboxAccount[];
