@@ -40,7 +40,7 @@ export class UserInviteController {
   async validateInviteToken(
     @Param('token') token: string
   ) {
-    return this.userInviteService.validateInviteToken(token);
+    return this.userInviteService.fetchDetailsByInviteToken(token);
   }
 }
 
