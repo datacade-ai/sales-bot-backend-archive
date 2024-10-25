@@ -6,10 +6,13 @@ import { RecipientCompany } from 'src/modules/recipient-company/entities/recipie
 import { Campaign } from 'src/modules/campaign-v2/entities/campaigns.entity';
 import { Persona } from 'src/modules/campaign-v2/entities/personas.entity';
 import { LeadStatus } from '../enum/lead-status.enum';
+import { BaseEmbeddedEntity } from 'src/entity-base/base-embedded.entity';
 
 @Entity('organization_leads')
 @Unique(['organization', 'lead', 'recipientCompany'])
 export class OrganizationLead extends BaseEntity {
+  @Column(() => BaseEmbeddedEntity, { prefix: '' } )
+  baseColumn: BaseEmbeddedEntity
 
   @ManyToOne(() => Organizations)
   @JoinColumn({ name: 'organization_id', foreignKeyConstraintName: 'organization-OrganizationLead' })

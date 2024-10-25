@@ -11,13 +11,13 @@ export class AiCommunicationController {
         private readonly generateEmailService: GenerateEmailService,
     ) {}
 
-    @Role([Roles.SUPER_USER, Roles.ORGANIZATION_OWNER])
+    @Role([ Roles.SUPER_USER, Roles.ORGANIZATION_OWNER, Roles.ORGANIZATION_MEMBER ])
     @Post('generate-email')
     async generateEmail(@Body() generateEmailDto: GenerateEmailDto) {
         return this.generateEmailService.generateEmail(generateEmailDto);
     }
 
-    @Role([Roles.SUPER_USER, Roles.ORGANIZATION_OWNER])
+    @Role([ Roles.SUPER_USER, Roles.ORGANIZATION_OWNER, Roles.ORGANIZATION_MEMBER ])
     @Get('approaches')
     async getApproaches() {
         return this.generateEmailService.getApproaches();

@@ -1,9 +1,13 @@
 import { BaseEntity } from 'src/entity-base/base.entity';
 import {Entity, Column, JoinColumn, ManyToOne} from 'typeorm';
 import { EmailThreads } from './emailThread.entity';
+import { BaseEmbeddedEntity } from 'src/entity-base/base-embedded.entity';
 
 @Entity({name: 'email_thread_communications'})
 export class EmailThreadCommunication extends BaseEntity {
+    @Column(() => BaseEmbeddedEntity, { prefix: false } )
+    baseColumn: BaseEmbeddedEntity
+
     @Column({name: 'message_id'})
     messageId: string;
 

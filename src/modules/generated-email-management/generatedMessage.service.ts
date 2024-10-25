@@ -4,13 +4,13 @@ import { Repository } from "typeorm";
 import { InjectRepository } from "@nestjs/typeorm";
 import { LeadManagementService } from "../lead-management/leadManagement.service";
 import { EmailStatus } from "./dto/statuses.enum";
-import { CampaignsService } from "../campaign-v2/campaigns.service";
 import { RequestUpdateMessageDto } from "./dto/request-update-message.dto";
 import { Followups } from "./entities/followup.entity";
-import { UserOrganizations } from "../roles/entities/userOrganization.entity";
 import { CustomQueryRunner } from "src/db-transaction-manager/queryRunner.service";
 import { FollowupStatus } from "./dto/followup-status .enum";
 import { GenerateMessageDto } from "./dto/create-generated-message.dto";
+import { CampaignsV2Service } from "../campaign-v2/campaignsv2.service";
+import { CommonUtils } from "src/utils/common-utils";
 
 @Injectable()
 export class GeneratedMessageService {
@@ -24,32 +24,22 @@ export class GeneratedMessageService {
         @Inject(forwardRef(()=>LeadManagementService))
         private readonly leadManagementService: LeadManagementService,
 
-        @Inject(CampaignsService)
-        private readonly campaignsService: CampaignsService,
+        private readonly campaignsService: CampaignsV2Service,
 
         @InjectRepository(Followups)
         private readonly followupRepository: Repository<Followups>
     ) {}
 
-    async getPendingGeneratedMessages(userOrganization:UserOrganizations,page:number,recordsOnPage:number){
-        const campaigns = await this.campaignsService.getCampaignsForOrganization(userOrganization.id);
-
-        if (!campaigns || campaigns.length === 0) {
-            throw new NotFoundException("No campaigns found for the organization");
-        } else if (!userOrganization) {
-            throw new NotFoundException("No campaigns found for the organization");
-        }
+    async getPendingGeneratedMessages(userOrganizationIds:number[],organizationId:number,page:number,recordsOnPage:number){
 
         recordsOnPage = recordsOnPage || 10;
         page = page || 1;
-        let campaignIds = campaigns.map(camp => camp.id);
 
         const query = this.generatedMessageRepository
             .createQueryBuilder("generateMessage")
-            .leftJoin("generateMessage.campaign","campaign")
             .leftJoin("generateMessage.lead","lead")
             .leftJoin("lead.recipientCompany","recipientCompany")
-            .where("campaign.id IN (:...campaignIds)",{campaignIds})
+            .where("generateMessage.baseColumn.userOrganizationId IN (:...userOrganizationIds)",{ userOrganizationIds })
             .andWhere("generateMessage.status = :status",{status:EmailStatus.PENDING})
             .andWhere("generateMessage.isCurrent = :current",{current:true})
             .andWhere("generateMessage.isDeleted = :deleted",{deleted:false})
@@ -91,7 +81,7 @@ export class GeneratedMessageService {
                 select:["id","body","subject","followupNumber"]
             });
             
-            const organizationLead = await this.leadManagementService.getTalkingPointsForLead(userOrganization.organizationId,p.leadId);
+            const organizationLead = await this.leadManagementService.getTalkingPointsForLead(organizationId,p.leadId);
 
             p.talkingPoints = organizationLead.talkingPoints
             p.followups = followups;
@@ -114,7 +104,7 @@ export class GeneratedMessageService {
                     'campaign',
                     'campaign.campaignSettings',
                     'lead',
-                    'campaign.userOrganization.organization',
+                    'campaign.baseColumn.userOrganization.organization',
                     'followups'
                 ]
             });
@@ -126,7 +116,7 @@ export class GeneratedMessageService {
                 'campaign',
                 'campaign.campaignSettings',
                 'lead',
-                'campaign.userOrganization.organization',
+                'campaign.baseColumn.userOrganization.organization',
                 'followups'
             ]
         });
@@ -244,7 +234,8 @@ export class GeneratedMessageService {
 
     async createGeneratedMessage(generatedMessageDto:GenerateMessageDto){
         const newGeneratedMessage = this.generatedMessageRepository.create(generatedMessageDto);
-        return this.generatedMessageRepository.save(newGeneratedMessage);
+        const newGeneratedMessageWithUserOrganization = CommonUtils.addUserOrganizationId(newGeneratedMessage,generatedMessageDto.userOrganizationId);
+        return this.generatedMessageRepository.save( newGeneratedMessageWithUserOrganization );
     }
     
     async approveMessage(id:number){

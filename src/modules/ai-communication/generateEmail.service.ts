@@ -87,7 +87,6 @@ export class GenerateEmailService {
 
     @OnEvent(Events.LEAD_CREATED)
     async generateEmailForLead(input) {
-    
         const response = await axios.post(this.url.href + 'v2/write_email', input,{
             validateStatus: () => {
                 return true; 
@@ -105,7 +104,8 @@ export class GenerateEmailService {
                 leadId: input.context.leadId,
                 body: mainBody,
                 subject: mainSubject,
-                campaignId:input.context.campaignId
+                campaignId:input.context.campaignId,
+                userOrganizationId: input.context.userOrganizationId
             }
             const generatedMessage = await this.generatedMessageService.createGeneratedMessage(generateMessageDto);
 

@@ -1,6 +1,7 @@
 import { BaseEntity } from "src/entity-base/base.entity";
 import { Column, Entity, JoinColumn, OneToOne } from "typeorm";
 import { Campaign } from "./campaigns.entity";
+import { BaseEmbeddedEntity } from "src/entity-base/base-embedded.entity";
 
 class EmployeeRange {
     minimum: number;
@@ -9,6 +10,9 @@ class EmployeeRange {
 
 @Entity("campaigns_search_params")
 export class SearchParameters extends BaseEntity {
+    @Column(() => BaseEmbeddedEntity , { prefix: ''})
+    baseColumn: BaseEmbeddedEntity
+
     @OneToOne(() => Campaign, campaign => campaign.searchParameters)
     @JoinColumn({ name: "campaign_id",foreignKeyConstraintName: 'campaign-searchParams'})
     campaign: Campaign;

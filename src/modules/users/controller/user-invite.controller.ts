@@ -5,6 +5,7 @@ import { UserOrganizations } from 'src/modules/roles/entities/userOrganization.e
 import { UserInviteService } from '../service/user-invite.service';
 import { SkipAuth, SkipPermission } from 'src/guards/skip.decorator';
 import { Roles } from 'src/common/db/seeds/utils/enums';
+import { Role } from 'src/guards/role.decorator';
 
 @Controller('user-invite')
 export class UserInviteController {
@@ -12,6 +13,7 @@ export class UserInviteController {
     private readonly userInviteService: UserInviteService
 ) {}
 
+  @Role([ Roles.SUPER_USER ])
   @UsePipes(new ValidationPipe({ transform: true }))
   @Post("owner")
   async createOwnerInvite( @Body() ownerInviteDto: BaseInviteDto ) {
@@ -19,6 +21,7 @@ export class UserInviteController {
     return this.userInviteService.createUserInvite(ownerInviteDto);
   }
 
+  @Role([ Roles.SUPER_USER, Roles.ORGANIZATION_OWNER ])
   @UsePipes(new ValidationPipe({ transform: true }))
   @Post("with-organization")
   async createUserInvite(

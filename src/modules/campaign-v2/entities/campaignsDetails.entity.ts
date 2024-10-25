@@ -3,6 +3,7 @@ import { Campaign } from "./campaigns.entity"; // Corrected import path
 import { BaseEntity } from "src/entity-base/base.entity";
 import { Persona } from "./personas.entity";
 import { Approch } from "../dto/approch.enum";
+import { BaseEmbeddedEntity } from "src/entity-base/base-embedded.entity";
 
 export enum ProductService{
     PRODUCT = "product",
@@ -11,6 +12,10 @@ export enum ProductService{
 
 @Entity()
 export class CampaignDetails extends BaseEntity{
+
+    @Column(() => BaseEmbeddedEntity, { prefix: false } )
+    baseColumn: BaseEmbeddedEntity
+
     @OneToOne(() => Campaign, campaign => campaign.campaignDetails)
     @JoinColumn({ name: "campaign_id",foreignKeyConstraintName: 'campaign-campaignDetails'})
     campaign: Campaign;

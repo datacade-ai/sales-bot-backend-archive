@@ -10,9 +10,12 @@ import { BaseEntity } from 'src/entity-base/base.entity';
 import { Organizations } from 'src/modules/organization/entities/organization.entity';
 import { Role } from './roles.entity';
 import { Campaign } from 'src/modules/campaign-v2/entities/campaigns.entity';
+import { BaseEmbeddedEntity } from 'src/entity-base/base-embedded.entity';
 
 @Entity({ name: 'user_organization' })
 export class UserOrganizations extends BaseEntity{
+  @Column(() => BaseEmbeddedEntity, { prefix: false } )
+  baseColumn: BaseEmbeddedEntity
 
   @ManyToOne(() => Users, (user) => user.organizations)
   @JoinColumn({ name: 'user_id' ,foreignKeyConstraintName: 'user-userOrganization' })
@@ -32,6 +35,6 @@ export class UserOrganizations extends BaseEntity{
   @JoinColumn({ name: 'role_id', foreignKeyConstraintName: 'role-userOrganization' })
   role: Role;
 
-  @OneToMany(()=>Campaign,campaign=>campaign.userOrganization)
+  @OneToMany(()=>Campaign,campaign=>campaign.baseColumn.userOrganization)
   campaigns:Campaign[];
 }

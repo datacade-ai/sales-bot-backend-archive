@@ -8,7 +8,6 @@ import { CampaignSettings } from './entities/campaignSetting.entity';
 import { SearchParameters } from './entities/campaignsSearchParams.entity';
 import { LeadTransaction } from './lead-transaction/leadTransaction';
 import { LeadManagementModule } from '../lead-management/leadManagement.module';
-import { CampaignsService } from './campaigns.service';
 import { GeneratedEmailManagementModule } from '../generated-email-management/generatedMessageManagement.module';
 import { CampaignsV2Service } from './campaignsv2.service';
 import { Persona } from './entities/personas.entity';
@@ -16,7 +15,6 @@ import { CampaignListenerService } from './listners/campagin.listner';
 
 @Module({
     providers: [
-        CampaignsService, 
         LeadTransaction,
         CampaignsV2Service,
         CampaignListenerService
@@ -27,9 +25,9 @@ import { CampaignListenerService } from './listners/campagin.listner';
     ],
     imports: [
         TypeOrmModule.forFeature([Campaign,CampaignDetails,CampaignSettings,SearchParameters,Persona]),
-        LeadManagementModule,
+        forwardRef(()=>LeadManagementModule),
         forwardRef(()=>GeneratedEmailManagementModule)
     ],
-    exports: [CampaignsService,CampaignsV2Service],
+    exports: [ CampaignsV2Service ],
 })
 export class CampaignV2Module {}

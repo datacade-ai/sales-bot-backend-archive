@@ -39,7 +39,7 @@ export class LeadTransaction {
                 relations:['lead','organization','recipientCompany','campaign','persona','campaign.approach']
             });
 
-            const { lead } = organizationLeadWithRelations
+            const { lead  } = organizationLeadWithRelations
             const random = this.selectRandomFromArray(organizationLeadWithRelations.persona.painPoints.length);
             const randomProofPoint = this.selectRandomFromArray(organizationLeadWithRelations.campaign.proofPoints.length);
             const generateEmailPayload = {
@@ -47,7 +47,8 @@ export class LeadTransaction {
                     instructions: organizationLeadWithRelations.campaign.approachInstructions,
                     leadId: organizationLeadWithRelations.lead.id,
                     campaignId: organizationLeadWithRelations.campaign.id,
-                    lead
+                    lead,
+                    userOrganizationId: organizationLeadWithRelations.baseColumn.userOrganizationId
                 },
                 organization_name: organizationLeadWithRelations.organization.name,
                 recipient_employee_name: organizationLeadWithRelations.lead.firstName + " " + organizationLeadWithRelations.lead.lastName,
@@ -115,7 +116,6 @@ export class LeadTransaction {
     }
 
     async createLead(response:MainResponseDto, queryRunner:CustomQueryRunner) {
-        console.log("creating lead")
         const recipientCompany = await this.createRecipientCompany(response,queryRunner);
         const phonrNumbers = response.recipient_employee_apollo.phone_numbers ? response.recipient_employee_apollo.phone_numbers.map(phone => phone.sanitized_number) : [];
         const leadDto:LeadDto={
@@ -135,12 +135,12 @@ export class LeadTransaction {
             phoneNumbers: phonrNumbers,
             referenceId: response.recipient_employee_apollo.id
         }
-        console.log("leadDto",leadDto)
+
         const lead = await queryRunner.getOrCreate<Lead>(Lead,{
             referenceId: response.recipient_employee_apollo.id
         },leadDto);
 
-        console.log("lead creating lead history")
+
         const data:EventLeadHistoryDto = {
             lead: lead,
             response: response,
@@ -159,7 +159,7 @@ export class LeadTransaction {
             queryRunner: queryRunner,
             personaId: response.recipient_employee_apollo.persona_id
         }
-        console.log("organizationLeadDto")
+        
         return this.leadListenerService.createOrganizationLead(organizationLeadDto);
     }
 }

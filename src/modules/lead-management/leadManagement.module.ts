@@ -11,6 +11,7 @@ import { LeadManagementService } from './leadManagement.service';
 import { LeadManagementController } from './leadManagement.controller';
 import { LeadCommunication } from './entities/leadCommunication.entity';
 import { GeneratedEmailManagementModule } from '../generated-email-management/generatedMessageManagement.module';
+import { CampaignV2Module } from '../campaign-v2/campaigns.module';
 
 @Module({
     imports: [
@@ -23,7 +24,8 @@ import { GeneratedEmailManagementModule } from '../generated-email-management/ge
             OrganizationLead,
             LeadCommunication
         ]),
-        forwardRef(()=>GeneratedEmailManagementModule)
+        forwardRef(()=>GeneratedEmailManagementModule),
+        forwardRef(()=>CampaignV2Module)
     ],
     controllers: [LeadManagementController],
     providers: [LeadListenerService,LeadManagementService],

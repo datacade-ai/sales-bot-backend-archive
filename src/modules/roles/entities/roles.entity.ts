@@ -5,9 +5,13 @@ import {
   Column,
   OneToMany
 } from 'typeorm';
+import { BaseEmbeddedEntity } from 'src/entity-base/base-embedded.entity';
 
 @Entity({ name: 'roles' })
 export class Role extends BaseEntity{
+  @Column(() => BaseEmbeddedEntity, { prefix: false } )
+  baseColumn: BaseEmbeddedEntity
+
   @Column()
   name: string;
 

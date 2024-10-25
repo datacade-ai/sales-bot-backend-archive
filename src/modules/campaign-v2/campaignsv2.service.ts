@@ -1,6 +1,6 @@
-import { Injectable, Logger} from "@nestjs/common";
+import { BadRequestException, Injectable, Logger} from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
-import { DeepPartial, Repository } from "typeorm";
+import { DeepPartial, FindOptionsRelations, In, Repository } from "typeorm";
 import { Campaign } from "./entities/campaigns.entity";
 import { MainCampaignDto } from "./dto/main.dto";
 import { Persona } from "./entities/personas.entity";
@@ -10,6 +10,9 @@ import { Events } from "src/events/events.enum";
 import { EmailInstructions } from "./entities/campaign.enum";
 import { Cron, CronExpression } from "@nestjs/schedule";
 import { EmailPollDto } from "../ai-communication/dto/email-poll.dto";
+import { CommonUtils } from "src/utils/common-utils";
+import { NotificationDto } from "../events/dto/notification.dto";
+import { LeadNotificationDto } from "./dto/user-notification.dto";
 
 @Injectable()
 export class CampaignsV2Service {
@@ -19,14 +22,21 @@ export class CampaignsV2Service {
     constructor(
         @InjectRepository(Campaign)
         private readonly campaignRepository: Repository<Campaign>,
-
-        @InjectRepository(Persona)
-        private readonly personaRepository: Repository<Persona>,
-
         private readonly eventEmitter:EventEmitter2
     ) {}
 
-    async createCampaign(dto:MainCampaignDto){
+    private async findCampaginById(campaignId:number , relations:FindOptionsRelations<Campaign>){
+        return this.campaignRepository.findOne({
+          where:{
+            id:campaignId
+          },
+          relations
+        }).catch((error)=>{
+          throw new BadRequestException(error)
+        })
+    }
+
+    async createCampaign( userOrganizationId:number, dto:MainCampaignDto ){
 
         const queryRunner = new CustomQueryRunner()
 
@@ -41,10 +51,13 @@ export class CampaignsV2Service {
             ...dto.campaignDetails,
             ...dto.campaignSettings,
             ...dto.searchParameters
-        };
+        } as unknown as Partial<Campaign>;
+
+        const campaignWithUserOrganizationId = CommonUtils.addUserOrganizationId(campaign,userOrganizationId)
+
         try {
             await queryRunner.startTransaction()
-            const newCampaign = await queryRunner.create<Campaign>(Campaign,campaign);
+            const newCampaign = await queryRunner.create<Campaign>(Campaign,campaignWithUserOrganizationId);
 
             const persona = personaDto.map(persona => ({
                 ...persona,
@@ -56,17 +69,18 @@ export class CampaignsV2Service {
             const createdCampaign = await this.campaignRepository.findOne({
                 where:{id:newCampaign.id},
                 relations:{
-                    userOrganization: {
-                      organization: true
-                    },
+                    baseColumn:{
+                      userOrganization: {
+                        organization: true
+                    }},
                     personas: true
                 }
             })
 
             const payloadForAi = {
             ...createdCampaign,
-            orgId:createdCampaign.userOrganization.organization.id,
-            companyName:createdCampaign.userOrganization.organization.name
+            orgId:createdCampaign.baseColumn.userOrganization.organization.id,
+            companyName:createdCampaign.baseColumn.userOrganization.organization.name
             }
 
             this.eventEmitter.emit(Events.CREATED_CAMPAIGN,payloadForAi);
@@ -90,11 +104,17 @@ export class CampaignsV2Service {
         return this.campaignRepository.save(campaign)
     }
 
-    async getCampaignsForOrganization(userOrganizationId:number){
+    async getCampaignsForOrganization(userOrganizationIds:number[]){
+
         const campaigns = await this.campaignRepository.find({
             where: {
-              userOrganization:{id:userOrganizationId},
+              baseColumn:{
+                userOrganizationId: In(userOrganizationIds)
+              },
               isDeleted: false
+            },
+            order:{
+                createdAt: "DESC"
             }
           });
           return campaigns;
@@ -102,7 +122,12 @@ export class CampaignsV2Service {
 
     async getCampaignById(campaignId: number) {
         return this.campaignRepository.findOne({
-            where: { id: campaignId }
+            where: { id: campaignId },
+            relations:{
+                baseColumn:{
+                    userOrganization: true
+                }
+            }
         });
     }
 
@@ -115,7 +140,7 @@ export class CampaignsV2Service {
 
         const unprocessedCampaigns = await this.campaignRepository
             .createQueryBuilder('campaign')
-            .leftJoinAndSelect('campaign.userOrganization', 'userOrganization')
+            .leftJoinAndSelect('campaign.baseColumn.userOrganization', 'userOrganization')
             .where('DATE(campaign.lastProcessedAt) < DATE(:threshold)', { threshold: new Date().toISOString().split('T')[0] })
             .andWhere('campaign.isActive = :isActive', { isActive: true })
             .getOne();
@@ -123,7 +148,7 @@ export class CampaignsV2Service {
         if (unprocessedCampaigns) {
             const pollDto:EmailPollDto = {
                 campaignId: unprocessedCampaigns.id,
-                organizationId: unprocessedCampaigns.userOrganization.organizationId
+                organizationId: unprocessedCampaigns.baseColumn.userOrganization.organizationId
             }
             console.log("pollDto",pollDto)
             this.eventEmitter.emit(Events.PROCESS_CAMPAIGNS, pollDto);
@@ -135,12 +160,42 @@ export class CampaignsV2Service {
     async startProcess(){
         const unprocessedCampaigns = await this.campaignRepository
             .createQueryBuilder('campaign')
-            .leftJoinAndSelect('campaign.userOrganization', 'userOrganization')
+            .leftJoinAndSelect('campaign.baseColumn.userOrganization', 'userOrganization')
             .where('DATE(campaign.lastProcessedAt) < DATE(:threshold)', { threshold: new Date().toISOString().split('T')[0] })
             .getOne();
             
         if (unprocessedCampaigns) {
-            this.eventEmitter.emit(Events.PROCESS_CAMPAIGNS, {campaignId: unprocessedCampaigns.id,organizationId: unprocessedCampaigns.userOrganization.organizationId});
+            this.eventEmitter.emit(Events.PROCESS_CAMPAIGNS, {campaignId: unprocessedCampaigns.id,organizationId: unprocessedCampaigns.baseColumn.userOrganization.organizationId});
         }
     }
+
+    async notifyUserForLeadCreation(payload: LeadNotificationDto){
+        const { campaignId , type , message , lead , generatedMesssage} = payload
+        const { firstName , lastName, photoURL } = lead
+        const relations:FindOptionsRelations<Campaign> = {
+          baseColumn:{
+            userOrganization:true
+          }
+        }
+        
+        const { baseColumn , name } = await this.findCampaginById( campaignId , relations)
+        const { userId } = baseColumn.userOrganization 
+    
+        const notificationDto:NotificationDto = {
+          userId,
+          data:{
+            type,
+            message,
+            data: {
+              campaignId,
+              campaignName: name,
+              generatedMesssage,
+              leadName: lastName ? `${firstName} ${lastName}`.trim() : firstName,
+              photoURL
+            }
+          }
+        }
+        
+        this.eventEmitter.emit(Events.SEND_NOTIFICATION,notificationDto)
+      }
 }

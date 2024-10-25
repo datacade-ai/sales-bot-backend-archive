@@ -4,9 +4,13 @@ import { Organizations } from "src/modules/organization/entities/organization.en
 import { BaseEntity } from "src/entity-base/base.entity";
 import { History } from "../gmail/entities/history.entity";
 import { MailboxStatus } from "../dto/mailbox-status.dto";
+import { BaseEmbeddedEntity } from "src/entity-base/base-embedded.entity";
 
 @Entity({name:"mailbox_account"})
 export class MailboxAccount extends BaseEntity {
+    @Column(() => BaseEmbeddedEntity, { prefix: '' } )
+    baseColumn: BaseEmbeddedEntity
+
     @Column()
     email: string;
 

@@ -16,9 +16,10 @@ import { CreateScheduleDto } from "./dto/create-schedule.dto";
 import { ScheduleStatus } from "./dto/scheduleStatus.enum";
 import { ScheduledMessages } from "./entities/scheduledMessages.entity";
 import { InjectRepository } from "@nestjs/typeorm";
-import { Repository } from "typeorm";
+import { In, Repository } from "typeorm";
 import { EmailStatus } from "./dto/statuses.enum";
 import { RequestUpdateMessageDto } from "./dto/request-update-message.dto";
+import { CommonUtils } from "src/utils/common-utils";
 @Injectable()
 export class SchedulingService {
     logger = new Logger('SchedulingService');
@@ -83,14 +84,14 @@ export class SchedulingService {
             status: ScheduleStatus.SCHEDULED,
             sendingFrom: from,
             sendingTo: to,
-            organizationId: generatedMessage.campaign.userOrganization.organization.id
-        }
+            organizationId: generatedMessage.campaign.baseColumn.userOrganization.organization.id
+        } 
 
         await this.generatedMessageService.approveMessage(generatedMessage.id);
-
         const scheduledMessage = this.scheduledMessagesRepository.create(scheduleDto);
-        
-        return this.scheduledMessagesRepository.save(scheduledMessage);
+        const scheduledMessageWithUserOrganization = CommonUtils.addUserOrganizationId(scheduledMessage,generatedMessage.baseColumn.userOrganizationId);
+
+        return this.scheduledMessagesRepository.save(scheduledMessageWithUserOrganization);
     }
 
     timeStringFromDate(date:Date):string{
@@ -103,11 +104,27 @@ export class SchedulingService {
         return timeString;
     }
 
-    getScheduledMessages(organizationId?:number):Promise<ScheduledMessages[]>{
-        const messages = this.scheduledMessagesRepository.find({
+    async getScheduledMessagesByUserOrganizationIds(userOrganizationIds:number[] ):Promise<ScheduledMessages[]>{ 
+        return this.scheduledMessagesRepository.find({
             where: {
                 status: ScheduleStatus.SCHEDULED,
-                organization: {id: organizationId}
+                baseColumn:{
+                    userOrganizationId: In(userOrganizationIds)
+                }
+            },
+            relations: {
+                generatedMessage: true,
+                organization: true
+            }
+        }).catch((error)=>{
+            throw new BadRequestException(error)
+        })
+    }
+
+    getScheduledMessages():Promise<ScheduledMessages[]>{
+        const messages = this.scheduledMessagesRepository.find({
+            where: {
+                status: ScheduleStatus.SCHEDULED
             },
             relations: ['generatedMessage','organization']
         })

@@ -3,9 +3,12 @@ import { BaseEntity } from 'src/entity-base/base.entity';
 import { CampaignDetails } from './campaignsDetails.entity';
 import { Campaign } from './campaigns.entity';
 import { OrganizationLead } from 'src/modules/lead-management/entities/organizationLeads.entity';
+import { BaseEmbeddedEntity } from 'src/entity-base/base-embedded.entity';
 
 @Entity('persona')
 export class Persona extends BaseEntity{
+  @Column(() => BaseEmbeddedEntity, { prefix: false } )
+  baseColumn: BaseEmbeddedEntity
 
   @ManyToOne(() => CampaignDetails, campaign => campaign.personas)
   @JoinColumn({ name: 'campaign_details_id',foreignKeyConstraintName: 'campaignDetails-persona'})

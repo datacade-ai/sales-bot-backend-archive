@@ -14,7 +14,7 @@ import { Roles } from 'src/common/db/seeds/utils/enums';
 export class CommonController {
   constructor(private readonly apolloService: ApolloService) {}
 
-  @Role([Roles.SUPER_USER, Roles.ORGANIZATION_OWNER])
+  @Role([Roles.SUPER_USER, Roles.ORGANIZATION_OWNER,Roles.ORGANIZATION_MEMBER])
   @Get('count')
   getCompaniesCount(@Query() params: GetCompaniesCountDto) {
     return this.apolloService.getNumberOfCompanies(params);

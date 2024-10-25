@@ -3,12 +3,13 @@ import { MailboxAccount } from './entities/mailboxAccount.entity';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { MailboxAccountDto } from './dto/mail.dto';
-import { Users } from '../home/redacted/user.entity';
 import { Hosts } from './entities/mailHosts.enum';
 import { ThreadManagerService } from './meassage-storage/threadManager.service';
 import { Organizations } from '../organization/entities/organization.entity';
 import { SetMailboxActiveDto } from './dto/mailbox-active.dto';
 import { MailboxStatus } from './dto/mailbox-status.dto';
+import { CommonUtils } from 'src/utils/common-utils';
+import { MailboxAccountRepository } from './services/mail-account.repository';
 
 @Injectable()
 export class MailService {
@@ -17,18 +18,21 @@ export class MailService {
         @InjectRepository(MailboxAccount)
         private readonly mailboxAccountRepository: Repository<MailboxAccount>,
 
-        @InjectRepository(Users)
-        private readonly userRepository: Repository<Users>,
-
         @Inject(forwardRef(() => ThreadManagerService))
         private readonly threadManagerService: ThreadManagerService,
+
+        private readonly mailboxAccountRepositoryService: MailboxAccountRepository
     ) {}
 
     async createMailbox(mailboxAccountDto: MailboxAccountDto): Promise<MailboxAccount> {
+        const { userOrganizationId } = mailboxAccountDto
+
         const existingMailbox = await this.mailboxAccountRepository.findOne({ where: { email: mailboxAccountDto.email,host:mailboxAccountDto.host } });
         if (!existingMailbox) {
             const mailboxAccount = this.mailboxAccountRepository.create(mailboxAccountDto);
-            return this.mailboxAccountRepository.save(mailboxAccount);
+            const mailBoxWithUserOrganizationId = CommonUtils.addUserOrganizationId(mailboxAccount,userOrganizationId)
+
+            return this.mailboxAccountRepository.save(mailBoxWithUserOrganizationId)
         } else {
             await this.mailboxAccountRepository.update(existingMailbox.id, mailboxAccountDto);
             return this.mailboxAccountRepository.findOne({where: {id:existingMailbox.id}});
@@ -51,6 +55,10 @@ export class MailService {
         const existingMailbox = await this.mailboxAccountRepository.findOne({ where: { id: mailboxAccount.id } });
         const newMailbox = this.mailboxAccountRepository.merge(mailboxAccount, existingMailbox); 
         return this.mailboxAccountRepository.save(newMailbox);
+    }
+
+    async getMailboxesByUserOrganizationIdsAndOrganization( userOrganizationIds:number[], organizationId:number ): Promise<MailboxAccount[]> {
+        return this.mailboxAccountRepositoryService.findByUserOrganizationIdsAndOrganization(userOrganizationIds,organizationId)
     }
 
     async getMailboxes(organizationId:number): Promise<MailboxAccount[]> {

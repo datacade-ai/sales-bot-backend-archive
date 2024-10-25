@@ -39,7 +39,7 @@ export class FollowupService {
             .leftJoin("followup.generatedMessage","generatedMessage")
             .leftJoin("generatedMessage.lead","lead")
             .leftJoin("generatedMessage.campaign","campaign")
-            .leftJoin("campaign.userOrganization","userOrganization")
+            .leftJoin("campaign.baseColumn.userOrganization","userOrganization")
             .where("userOrganization.organizationId = :organizationId",{organizationId})
             .andWhere("followup.status = :status",{status:FollowupStatus.SCHEDULED})
             .select([
@@ -136,7 +136,7 @@ export class FollowupService {
         )
     }
 
-    @Cron(CronExpression.EVERY_5_MINUTES)
+    @Cron( CronExpression.EVERY_5_MINUTES )
     async sendFollowUp(_followupId:number){
         this.logger.debug('sending followup');
         const activeFollowups = await this.followupRepository.find(
@@ -150,7 +150,7 @@ export class FollowupService {
                     "generatedMessage",
                     "generatedMessage.campaign",
                     "generatedMessage.campaign.campaignSettings",
-                    "generatedMessage.campaign.userOrganization.organization",
+                    "generatedMessage.campaign.baseColumn.userOrganization.organization",
                     "generatedMessage.thread",
                     "generatedMessage.lead",
                 ]

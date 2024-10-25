@@ -5,10 +5,9 @@ import { RequestUpdateMessageDto } from "./dto/request-update-message.dto";
 import { FollowupService } from "./followup.service";
 import { Organization } from "src/decorators/organization.decorator";
 import { Organizations } from "../organization/entities/organization.entity";
-import { UserOrganization } from "src/decorators/userOrganization.decorator";
-import { UserOrganizations } from "../roles/entities/userOrganization.entity";
 import { Role } from "src/guards/role.decorator";
 import { Roles } from "src/common/db/seeds/utils/enums";
+import { UserOrganizationsPermissions } from "src/common/decorators/permission.decorator";
 
 @Controller('messages')
 export class GeneratedMessageController {
@@ -23,31 +22,35 @@ export class GeneratedMessageController {
         private readonly followupService: FollowupService
     ) {}
 
-    @Role([Roles.SUPER_USER, Roles.ORGANIZATION_OWNER])
+    @Role([ Roles.SUPER_USER, Roles.ORGANIZATION_OWNER, Roles.ORGANIZATION_MEMBER ])
     @Get('pending')
-    getPendingGeneratedMessages(@UserOrganization() userOrganization:UserOrganizations,@Query('page') page:number,@Query('recordsOnPage') recordsOnPage:number){
-        return this.generatedMessageService.getPendingGeneratedMessages(userOrganization,page,recordsOnPage);
+    getPendingGeneratedMessages(
+        @Query('page') page:number,@Query('recordsOnPage') recordsOnPage:number,
+        @UserOrganizationsPermissions() userOrganizationPermissions:number[],
+        @Organization() organization:Organizations
+    ){
+        return this.generatedMessageService.getPendingGeneratedMessages(userOrganizationPermissions,organization.id,page,recordsOnPage);
     }
 
-    @Role([Roles.SUPER_USER, Roles.ORGANIZATION_OWNER])
+    @Role([ Roles.SUPER_USER, Roles.ORGANIZATION_OWNER, Roles.ORGANIZATION_MEMBER ])
     @Post('schedule')
     createSchedule(@Body() body:RequestUpdateMessageDto){
         return this.schedulingService.createSchedule(body);
     }
 
-    @Role([Roles.SUPER_USER, Roles.ORGANIZATION_OWNER])
+    @Role([ Roles.SUPER_USER, Roles.ORGANIZATION_OWNER, Roles.ORGANIZATION_MEMBER ])
     @Get('scheduled')
-    getScheduledMessages(@Organization() organization:Organizations){
-        return this.schedulingService.getScheduledMessages(organization.id);
+    getScheduledMessages( @UserOrganizationsPermissions() userOrganizationPermissions:number[] ){
+        return this.schedulingService.getScheduledMessagesByUserOrganizationIds(userOrganizationPermissions);
     }
 
-    @Role([Roles.SUPER_USER, Roles.ORGANIZATION_OWNER])
+    @Role([ Roles.SUPER_USER, Roles.ORGANIZATION_OWNER, Roles.ORGANIZATION_MEMBER ])
     @Get('followup')
     getFollowupMessages(@Organization() organization:Organizations){
         return this.followupService.getFollowupMessages(organization.id);
     }
 
-    @Role([Roles.SUPER_USER, Roles.ORGANIZATION_OWNER])
+    @Role([ Roles.SUPER_USER, Roles.ORGANIZATION_OWNER, Roles.ORGANIZATION_MEMBER ])
     @Post('update')
     @UsePipes(new ValidationPipe({transform:true}))
     updateMessage(@Body() body:RequestUpdateMessageDto){

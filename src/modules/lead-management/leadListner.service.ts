@@ -15,6 +15,8 @@ import { Events } from "src/events/events.enum";
 import { LeadStatus } from "./enum/lead-status.enum";
 import { NotificationDto } from "../events/dto/notification.dto";
 import { LeadRepliedDto } from "./dto/lead-replied.dto";
+import { CampaignsV2Service } from "../campaign-v2/campaignsv2.service";
+import { CommonUtils } from "src/utils/common-utils";
 
 @Injectable()
 export class LeadListenerService {
@@ -31,7 +33,9 @@ export class LeadListenerService {
     @InjectRepository(OrganizationLead)
     private readonly organizationLeadRepository: Repository<OrganizationLead>,
     
-    private readonly eventEmitter: EventEmitter2
+    private readonly eventEmitter: EventEmitter2,
+
+    private readonly campaignsV2Service: CampaignsV2Service
   ) {}
 
   async createLeadEmploymentHistory(data:EventLeadHistoryDto) {
@@ -69,7 +73,10 @@ export class LeadListenerService {
   async createOrganizationLead(data:EventLeadHistoryDto) {
     try {
       const organization = await this.organizationRepository.findOne(data.response.organization_id);
-      
+      const campaign = await this.campaignsV2Service.getCampaignById(data.response.campaign_id)
+      const { baseColumn } = campaign
+      const { userOrganizationId } = baseColumn
+
       const organizationLead:OrganizationLeadDto = {
           lead:data.lead,
           organization:organization,
@@ -77,15 +84,17 @@ export class LeadListenerService {
           recipientCompany:data.recipientCompany,
           talkingPoints:data.response.research,
           campaignId:data.response.campaign_id
-      }
+      } 
+
+      const organizationLeadWithUserOrganizationId = CommonUtils.addUserOrganizationId( organizationLead,userOrganizationId )
       
       const where:FindOptionsWhere<OrganizationLead> = {
           leadId:data.lead.id,
           organizationId:organization.id,
           recipientCompanyId:data.recipientCompany.id
       }
-
-      const newOrganizationLead = await data.queryRunner.updateOrCreate<OrganizationLead>(OrganizationLead,where,organizationLead)
+      
+      const newOrganizationLead = await data.queryRunner.updateOrCreate<OrganizationLead>(OrganizationLead,where,organizationLeadWithUserOrganizationId)
 
       return newOrganizationLead
     } catch (error) {
@@ -129,7 +138,9 @@ export class LeadListenerService {
             generateMessages:true
           },
           campaign:{
-            userOrganization:true
+            baseColumn:{
+              userOrganization:true
+            }
           }
         }
       })
@@ -139,7 +150,7 @@ export class LeadListenerService {
     }
 
     const { photoURL, firstName, lastName } = organizationLead.lead
-    const { userId} = organizationLead.campaign.userOrganization
+    const { userId} = organizationLead.campaign.baseColumn.userOrganization
     
     const data = {
       subject,

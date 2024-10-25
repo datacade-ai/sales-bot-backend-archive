@@ -6,6 +6,7 @@ import { RequestLeadDiscardDto, RequestLeadUnDiscardDto } from "./dto/leadDiscar
 import { Paginate, PaginateQuery } from "nestjs-paginate";
 import { Role } from "src/guards/role.decorator";
 import { Roles } from "src/common/db/seeds/utils/enums";
+import { UserOrganizationsPermissions } from "src/common/decorators/permission.decorator";
 
 @Controller("leads")
 export class LeadManagementController {
@@ -14,29 +15,30 @@ export class LeadManagementController {
         private readonly leadManagementService: LeadManagementService
     ) {}
 
-    @Role([Roles.SUPER_USER, Roles.ORGANIZATION_OWNER])
+    @Role([Roles.SUPER_USER, Roles.ORGANIZATION_OWNER, Roles.ORGANIZATION_MEMBER ])
     @Get()
     async getLeads(
         @Organization() organization:Organizations,
         @Paginate() paginate:PaginateQuery,
-        @Query("leadId") leadId:number
+        @Query("leadId") leadId:number,
+        @UserOrganizationsPermissions() userOrganizationPermissions:number[]
     ) {
         // TODO: make seprate api for by id and by paginate
 
         if (leadId) {
             return this.leadManagementService.getLeadDetails(organization.id,leadId);
         }
-        return this.leadManagementService.allowedLeadsForOrganization(paginate,organization.id);
+        return this.leadManagementService.allowedLeadsForOrganization(userOrganizationPermissions,paginate,organization.id);
 
     }
 
-    @Role([Roles.SUPER_USER, Roles.ORGANIZATION_OWNER])    
+    @Role([Roles.SUPER_USER, Roles.ORGANIZATION_OWNER, Roles.ORGANIZATION_MEMBER ])    
     @Post("discard")
     async discardLead(@Organization() organization:Organizations,@Body() leadDiscardDto:RequestLeadDiscardDto){
         return this.leadManagementService.discardLead(organization,leadDiscardDto);
     }
 
-    @Role([Roles.SUPER_USER, Roles.ORGANIZATION_OWNER])
+    @Role([Roles.SUPER_USER, Roles.ORGANIZATION_OWNER, Roles.ORGANIZATION_MEMBER ])
     @Post("un-discard")
     async unDiscardLead(@Organization() organization:Organizations,@Body() leadUnDiscardDto:RequestLeadUnDiscardDto){
         return this.leadManagementService.unDiscardLead(organization,leadUnDiscardDto);

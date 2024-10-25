@@ -20,5 +20,17 @@ export class CommonUtils {
       group.toUpperCase().replace('-', '').replace('_', '')
     );
   }
-}
 
+  static addUserOrganizationId<T extends { baseColumn?: { userOrganizationId?: number } }>(
+    entity: T,
+    userOrganizationId: number
+): T {
+    return {
+        ...entity,
+        baseColumn: {
+            ...entity.baseColumn,
+            userOrganizationId
+        }
+    };
+}
+}

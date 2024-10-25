@@ -3,9 +3,12 @@ import { Entity,Column, JoinColumn, ManyToOne } from "typeorm";
 import { GenerateMessage } from "./generateMessage.entity";
 import { ScheduleStatus } from "../dto/scheduleStatus.enum";
 import { Organizations } from "src/modules/organization/entities/organization.entity";
+import { BaseEmbeddedEntity } from "src/entity-base/base-embedded.entity";
 
 @Entity("scheduled_messages")
 export class ScheduledMessages extends BaseEntity {
+    @Column(() => BaseEmbeddedEntity, { prefix: false } )
+    baseColumn: BaseEmbeddedEntity
 
     @Column({name:"to"})
     to:string;

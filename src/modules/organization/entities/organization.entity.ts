@@ -7,8 +7,13 @@ import {
 import { UserOrganizations } from 'src/modules/roles/entities/userOrganization.entity';
 import { MailboxAccount } from 'src/modules/mail/entities/mailboxAccount.entity';
 import { UserInvite } from 'src/modules/home/redacted/user-invite.entity';
+import { BaseEmbeddedEntity } from 'src/entity-base/base-embedded.entity';
+
 @Entity({name:'organization'})
 export class Organizations extends BaseEntity{
+  @Column(() => BaseEmbeddedEntity, { prefix: false } )
+  baseColumn: BaseEmbeddedEntity
+
   @Column()
   name: string;
 

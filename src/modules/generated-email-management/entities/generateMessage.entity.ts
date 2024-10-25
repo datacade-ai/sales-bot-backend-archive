@@ -6,9 +6,12 @@ import { Campaign } from "src/modules/campaign-v2/entities/campaigns.entity";
 import { ScheduledMessages } from "./scheduledMessages.entity";
 import { Followups } from "./followup.entity";
 import { EmailThreads } from "src/modules/mail/meassage-storage/entities/emailThread.entity";
+import { BaseEmbeddedEntity } from "src/entity-base/base-embedded.entity";
 
 @Entity("generate_message")
 export class GenerateMessage  extends BaseEntity{
+    @Column(() => BaseEmbeddedEntity, { prefix: false } )
+    baseColumn: BaseEmbeddedEntity
 
     @ManyToOne(() => Lead)
     @JoinColumn({name: "lead_id", foreignKeyConstraintName: "lead-generatedMessage"})

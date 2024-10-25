@@ -2,9 +2,12 @@ import { BaseEntity } from "src/entity-base/base.entity";
 import { GenerateMessage } from "src/modules/generated-email-management/entities/generateMessage.entity";
 import { Column,Entity,JoinColumn, OneToOne, ManyToOne } from "typeorm";
 import { MailboxAccount } from "../../entities/mailboxAccount.entity";
+import { BaseEmbeddedEntity } from "src/entity-base/base-embedded.entity";
 
 @Entity({name: 'email_threads'})
 export class EmailThreads extends BaseEntity{
+    @Column(() => BaseEmbeddedEntity, { prefix: false } )
+    baseColumn: BaseEmbeddedEntity
 
     @JoinColumn({name: 'generated_message_id',foreignKeyConstraintName:"generatedMessage-EmailThreads"})
     @OneToOne(()=>GenerateMessage)

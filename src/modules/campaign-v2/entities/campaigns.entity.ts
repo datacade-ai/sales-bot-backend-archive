@@ -4,21 +4,20 @@ import { CampaignSettings } from "./campaignSetting.entity";
 import { CampaignStatus } from "src/constants/CampaignConstant";
 import { BaseEntity } from "src/entity-base/base.entity";
 import { SearchParameters } from "./campaignsSearchParams.entity";
-import { UserOrganizations } from "src/modules/roles/entities/userOrganization.entity";
 import { Approch } from "src/modules/ai-communication/entities/approch.entity";
 import { Persona } from "./personas.entity";
 import { ProductService,FollowupObject,DayOfWeek,EmployeeRange,EmailInstructions } from "./campaign.enum";
 import { OrganizationLead } from "src/modules/lead-management/entities/organizationLeads.entity";
+import { BaseEmbeddedEntity } from "src/entity-base/base-embedded.entity";
 
 @Entity()
 @Index(["name"])
 export class Campaign extends BaseEntity {
+    @Column(() => BaseEmbeddedEntity, { prefix: false } )
+    baseColumn: BaseEmbeddedEntity
+
     @Column({unique:false})
     name: string; 
-
-    @ManyToOne(()=>UserOrganizations,userOrganization=>userOrganization.campaigns)
-    @JoinColumn({name:'user_organization_id',foreignKeyConstraintName:'userOrganization-campaign'})
-    userOrganization: UserOrganizations;
     
     @Column({
         type: 'varchar',

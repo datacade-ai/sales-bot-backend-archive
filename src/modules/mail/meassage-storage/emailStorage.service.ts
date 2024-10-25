@@ -13,6 +13,7 @@ import { EventEmitter2 } from "@nestjs/event-emitter";
 import { ChannelsEnum} from "src/modules/lead-management/entities/leadCommunication.entity";
 import { CreateLeadCommunicationDto } from "src/modules/lead-management/dto/lead-communication.dto";
 import { LeadManagementService } from "src/modules/lead-management/leadManagement.service";
+import { CommonUtils } from "src/utils/common-utils";
 @Injectable()
 export class EmailStorage{
 
@@ -34,8 +35,11 @@ export class EmailStorage{
 
     @OnEvent(Events.EMAIL_SENT)
     async createThread(threadDto: EmailThreadDto): Promise<EmailThreads>{
+        const { baseColumn:{ userOrganizationId} } = threadDto.generatedMessage
         const thread = this.emailThreadRepository.create(threadDto);
-        const savedThread = await this.emailThreadRepository.save(thread);
+        const threadWithUserOrganization = CommonUtils.addUserOrganizationId(thread, userOrganizationId);
+
+        const savedThread = await this.emailThreadRepository.save(threadWithUserOrganization);
 
         this.eventEmitter.emit(Events.SCHEDULE_FOLLOWUP, threadDto.generatedMessage.id);
         return savedThread;

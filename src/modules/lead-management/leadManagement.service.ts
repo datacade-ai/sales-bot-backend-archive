@@ -1,4 +1,4 @@
-import {Injectable, Inject, NotFoundException, forwardRef} from "@nestjs/common";
+import {Injectable, Inject, NotFoundException, BadRequestException, forwardRef} from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
 import { OrganizationLead } from "./entities/organizationLeads.entity";
 import { Repository } from "typeorm";
@@ -45,13 +45,16 @@ export class LeadManagementService {
         return result;
       }
 
-    async allowedLeadsForOrganization(query:PaginateQuery,organizationId:number) {
+    async allowedLeadsForOrganization(userOrganizationPermissions:number[],query:PaginateQuery,organizationId:number) {
+        const queryBuilder = this.organizationLeadRepository.createQueryBuilder('organizationLead')
+        .leftJoinAndSelect('organizationLead.lead', 'lead')
+        .leftJoinAndSelect('organizationLead.recipientCompany', 'recipientCompany')
+        .leftJoinAndSelect('organizationLead.campaign', 'campaign')
+        .where('organizationLead.organizationId = :organizationId', { organizationId })
+        .andWhere('organizationLead.isDiscarded = :isDiscarded', { isDiscarded: false })
+        .andWhere('organizationLead.baseColumn.userOrganizationId IN (:...userOrganizationPermissions)', { userOrganizationPermissions });
 
-        const paginated = await paginate(query, this.organizationLeadRepository, {
-            where: {
-                organization: {id: organizationId},
-                isDiscarded:false
-            },
+        const paginated = await paginate(query,queryBuilder, {
             sortableColumns: [
                 'lead.firstName',
                 'lead.lastName',
@@ -82,14 +85,12 @@ export class LeadManagementService {
                 'recipientCompany.companyName': [ FilterOperator.ILIKE ],
                 'lastContactedAt': [FilterOperator.GT, FilterOperator.LT, FilterOperator.BTW],
                 'leadStatus': [FilterOperator.EQ]
-            },
-            relations: {
-                lead:true,
-                recipientCompany:true,
-                campaign:true
             }
-        });
+        }).catch((error)=>{
+            throw new BadRequestException(error)
+        })
         
+
         const organizationLeadIds = paginated.data.map(item => item.id)
 
         if( organizationLeadIds.length === 0){

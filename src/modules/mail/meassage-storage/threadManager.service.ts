@@ -1,5 +1,4 @@
 import { BadRequestException, forwardRef, Inject, Injectable, Logger, NotFoundException } from "@nestjs/common";
-import { UsersService } from "../../home/redacted";
 import { MailService } from "../mail.service";
 import { EmailThreads } from "./entities/emailThread.entity";
 import { IsNull,MoreThanOrEqual, Not, Repository } from "typeorm";
@@ -21,10 +20,7 @@ export class ThreadManagerService {
 
     logger = new Logger(ThreadManagerService.name);
 
-    constructor(
-        @Inject(UsersService)
-        private userService:UsersService,
-        
+    constructor(        
         @Inject(forwardRef(() => MailService))
         private mailService: MailService,
 
@@ -41,14 +37,13 @@ export class ThreadManagerService {
         private emailThreadCommunicationRepository: Repository<EmailThreadCommunication>,
     ) {}
 
-    async getThreadForUser(organizationId:number) {
+    async getThreadForUser( userOrganizationIds:number[] ) {
         const threads = this.threadRepository
             .createQueryBuilder('emailThreads')
             .leftJoin('emailThreads.generatedMessage', 'generatedMessage')
             .leftJoin('generatedMessage.lead', 'lead')
             .leftJoin('generatedMessage.campaign', 'campaign')
-            .leftJoin('campaign.userOrganization', 'userOrganization')
-            .where('userOrganization.organizationId = :organizationId', {organizationId: organizationId})
+            .where('emailThreads.baseColumn.userOrganizationId IN (:...userOrganizationIds)', {userOrganizationIds} )
             .select(
                 [
                     "emailThreads.threadId",

@@ -3,9 +3,12 @@ import { Column, Entity, JoinColumn, ManyToOne } from "typeorm";
 import { GenerateMessage } from "./generateMessage.entity";
 import { FollowupStatus } from "../dto/followup-status .enum";
 import { MailboxAccount } from "src/modules/mail/entities/mailboxAccount.entity";
+import { BaseEmbeddedEntity } from "src/entity-base/base-embedded.entity";
 
 @Entity({name:"followups"})
-export class Followups extends BaseEntity {
+export class Followups extends BaseEntity {     
+    @Column(() => BaseEmbeddedEntity, { prefix: false } )
+    baseColumn: BaseEmbeddedEntity
 
     @ManyToOne(()=>GenerateMessage,generatedMessages=>generatedMessages.followups)
     @JoinColumn({name: "generated_message_id",foreignKeyConstraintName:"generatedMessage-Followups"})

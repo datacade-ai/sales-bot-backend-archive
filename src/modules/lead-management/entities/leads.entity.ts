@@ -12,6 +12,7 @@ import { LeadEducationHistory } from './leadEducationHistory.entity';
 import { LeadEmploymentHistory } from './leadEmploymentHistory.entity';
 import { GenerateMessage } from 'src/modules/generated-email-management/entities/generateMessage.entity';
 import { OrganizationLead } from './organizationLeads.entity';
+import { BaseEmbeddedEntity } from 'src/entity-base/base-embedded.entity';
 
 export enum LeadSource {
     CSV = 'CSV',
@@ -20,6 +21,9 @@ export enum LeadSource {
 
 @Entity("leads")
 export class Lead extends BaseEntity {
+    @Column(() => BaseEmbeddedEntity, { prefix: false } )
+    baseColumn: BaseEmbeddedEntity
+
     @Column({ type: 'varchar',name:'reference_id',unique:true})
     referenceId: string;
     

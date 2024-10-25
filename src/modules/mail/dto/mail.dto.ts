@@ -47,4 +47,8 @@ export class MailboxAccountDto {
     @IsEnum(MailboxStatus)
     @IsNotEmpty()
     status: MailboxStatus;
+
+    @IsNumber()
+    @IsOptional()
+    userOrganizationId?: number;
 }

@@ -1,5 +1,4 @@
 import { Controller, Post, Body, Get, UsePipes, ValidationPipe } from "@nestjs/common";
-import { CampaignsService } from "./campaigns.service";
 import { MainCampaignDto } from "./dto/main.dto";
 import { ApiOperation, ApiTags } from "@nestjs/swagger";
 import { UserOrganization } from "src/decorators/userOrganization.decorator";
@@ -7,16 +6,16 @@ import { UserOrganizations } from "../roles/entities/userOrganization.entity";
 import { CampaignsV2Service } from "./campaignsv2.service";
 import { Role } from "src/guards/role.decorator";
 import { Roles } from "src/common/db/seeds/utils/enums";
+import { UserOrganizationsPermissions } from "src/common/decorators/permission.decorator";
 
 @ApiTags('campaigns')
 @Controller('campaigns')
 export class CampaignController {
   constructor(
-    private readonly campaignService:CampaignsService,
     private readonly campaignV2Service:CampaignsV2Service,
   ) {}
 
-  @Role([Roles.SUPER_USER, Roles.ORGANIZATION_OWNER])
+  @Role([ Roles.SUPER_USER, Roles.ORGANIZATION_OWNER, Roles.ORGANIZATION_MEMBER ])
   @Post()
   @ApiOperation({summary:'Create Campaign'})
   @UsePipes(new ValidationPipe({ transform: true }))
@@ -24,14 +23,12 @@ export class CampaignController {
     @UserOrganization() userOrganization:UserOrganizations,
     @Body() mainCampaignDto: MainCampaignDto
   ) {
-    mainCampaignDto.campaign.userOrganization = userOrganization;
-    return this.campaignV2Service.createCampaign(mainCampaignDto)
+    return this.campaignV2Service.createCampaign(userOrganization.id,mainCampaignDto)
   }
 
-  @Role([Roles.SUPER_USER, Roles.ORGANIZATION_OWNER])
+  @Role([ Roles.SUPER_USER, Roles.ORGANIZATION_OWNER, Roles.ORGANIZATION_MEMBER ])
   @Get()
-  async getCampaigns(@UserOrganization() userOrganization:UserOrganizations) {
-    return this.campaignV2Service.getCampaignsForOrganization(userOrganization.id)
+  async getCampaigns(@UserOrganizationsPermissions() userOrganizationIds:number[] ) {
+    return this.campaignV2Service.getCampaignsForOrganization( userOrganizationIds )
   }
-
 }
