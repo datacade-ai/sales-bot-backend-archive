@@ -13,6 +13,9 @@ export class EmailThreads extends BaseEntity{
     @OneToOne(()=>GenerateMessage)
     generatedMessage: GenerateMessage;
 
+    @Column({name: 'generated_message_id'})
+    generatedMessageId: number;
+
     @Column({name: 'thread_id',unique:true})
     threadId: string;
 
