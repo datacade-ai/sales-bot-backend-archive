@@ -188,8 +188,8 @@ export class SchedulingService {
         let sent = 0;
         for(const message of hydratedMessages){
             this.logger.log(`Sending message ${message.generatedMessage.id} to ${message.to}`);
-
-            const mailbox = await this.threadManagerService.getNextMailbox(message.organization.id)
+            
+            const mailbox = await this.threadManagerService.getNextMailbox( message.baseColumn.userOrganizationId )
             
             if(!mailbox){
                 this.logger.error('No available mailboxes found for organization. skipping message. retrying again soon');

@@ -131,8 +131,8 @@ export class ThreadManagerService {
         return availableMailboxIds;
     }
 
-    async getValidMailboxes(organizationId:number) {
-        const mailboxes = await this.mailService.getMailboxes(organizationId);
+    async getValidMailboxes(userOrganizationId:number) {
+        const mailboxes = await this.mailService.getMailboxesByUserOrganizationId(userOrganizationId);
         return mailboxes.filter(mailbox => mailbox.isActive)
         .filter(mailbox => mailbox.dailyCapacity > 0)
         .filter(mailbox => mailbox.status === MailboxStatus.ACTIVE);
@@ -145,12 +145,12 @@ export class ThreadManagerService {
         }
     }
 
-    async getNextMailbox(organizationId: number):Promise<MailboxAccount> {
-        let mailboxes = await this.getValidMailboxes(organizationId);
+    async getNextMailbox(userOrganizationId: number):Promise<MailboxAccount> {
+        let mailboxes = await this.getValidMailboxes(userOrganizationId);
         
         this.check(mailboxes,"No available mailboxes! please add new mailboxes or activate existing ones!");
 
-        const recentlyUsedMailboxes = await this.recentlyUsedMailboxes(organizationId);
+        const recentlyUsedMailboxes = await this.recentlyUsedMailboxes(userOrganizationId);
         mailboxes = mailboxes.filter(mailbox => !recentlyUsedMailboxes.includes(mailbox.id));
         
         this.logger.log("recently used mailboxes: ",recentlyUsedMailboxes.length)
@@ -190,7 +190,7 @@ export class ThreadManagerService {
         return capacityUsed.map(mailbox => mailbox.mailboxId);
     }
 
-    async recentlyUsedMailboxes(organizationId:number) {
+    async recentlyUsedMailboxes(userOrganizationId:number) {
         const currentTime = new Date();
         const minutes = 5
         const compareDate = format(new Date(currentTime.getTime() - minutes * 60000),'yyyy-MM-dd HH:mm:ss.SSSSSS')
@@ -198,9 +198,8 @@ export class ThreadManagerService {
         const recentlyUsedQuery = this.threadRepository
             .createQueryBuilder('emailThreads')
             .leftJoin('emailThreads.mailboxAccount', 'mailboxAccount')
-            .leftJoin('mailboxAccount.organization', 'organization')
             .select("mailboxAccount.id", "mailboxId")
-            .where('organization.id = :organizationId', {organizationId})
+            .where('mailboxAccount.baseColumn.userOrganizationId = :userOrganizationId', { userOrganizationId })
             .andWhere('emailThreads.createdAt > :date', {date: compareDate} )
             .groupBy('mailboxAccount.id')
         

@@ -61,6 +61,10 @@ export class MailService {
         return this.mailboxAccountRepositoryService.findByUserOrganizationIdsAndOrganization(userOrganizationIds,organizationId)
     }
 
+    async getMailboxesByUserOrganizationId(userOrganizationId:number): Promise<MailboxAccount[]> {
+        return this.mailboxAccountRepositoryService.findByUserOrganizationId(userOrganizationId)
+    }
+
     async getMailboxes(organizationId:number): Promise<MailboxAccount[]> {
         const mailboxes = await this.mailboxAccountRepository.createQueryBuilder("mailbox")
         .leftJoinAndSelect("mailbox.organization","organization")

@@ -22,5 +22,18 @@ export class MailboxAccountRepository {
         throw new BadRequestException(error)
     })
   }
+
+  async findByUserOrganizationId(userOrganizationId:number) {
+    return this.mailAccountRepository.find({
+        where: {
+            baseColumn: {
+                userOrganizationId
+            }
+        },
+        relations:{
+            organization: true
+        }
+    })
+  }
 }
 

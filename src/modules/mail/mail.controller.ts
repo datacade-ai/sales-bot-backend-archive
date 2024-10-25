@@ -17,6 +17,8 @@ import { ReplyEmailDto } from './dto/reply-email.dto';
 import { Role } from 'src/guards/role.decorator';
 import { Roles } from 'src/common/db/seeds/utils/enums';
 import { UserOrganizationsPermissions } from 'src/common/decorators/permission.decorator';
+import { UserOrganization } from 'src/decorators/userOrganization.decorator';
+import { UserOrganizations } from '../roles/entities/userOrganization.entity';
 
 @Controller('mail')
 export class MailController {
@@ -67,11 +69,11 @@ export class MailController {
   @Role([Roles.SUPER_USER, Roles.ORGANIZATION_OWNER, Roles.ORGANIZATION_MEMBER])
   @Post('send-email')
   async sendEmail(
-    @Organization() organization:Organizations,
+    @UserOrganization() userOrganization:UserOrganizations,
     @Body() requestEmailDto:RequestUpdateMessageDto,
   ) {
     let generatedMessage:GenerateMessage;
-    const mailbox = await this.threadManagerService.getNextMailbox(organization.id);
+    const mailbox = await this.threadManagerService.getNextMailbox(userOrganization.id);
 
     if (!requestEmailDto.generatedMessageId){
         throw new BadRequestException('generatedMessageId is required');
