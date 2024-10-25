@@ -71,7 +71,8 @@ export class UserInviteService {
         roleId: userRole.id,
         organizationId: organizationId ?? null,
         inviteToken,
-        userPhotoUrl: personalInfo.photoUrl
+        userPhotoUrl: personalInfo.photoUrl,
+        organizationLogoUrl: organizationInfo.logoUrl
     };
 
     await this.userInviteRepository.createAndInsertUserInvite(newUserInvite);
@@ -112,6 +113,7 @@ export class UserInviteService {
           linkedin: userInvite.organizationLinkedinUrl,
           companySize: userInvite.companySize,
           revenue: userInvite.revenue,
+          logoUrl: userInvite.organizationLogoUrl
         },
         personInfo: {
           firstName: userInvite.firstName,

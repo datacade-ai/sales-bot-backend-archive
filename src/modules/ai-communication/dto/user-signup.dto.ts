@@ -12,6 +12,7 @@ export class OrganizationInfoDto {
     linkedin: string;
     companySize: number;
     revenue: number | null;
+    logoUrl: string;
 }
 
 export class PersonInfoDto {

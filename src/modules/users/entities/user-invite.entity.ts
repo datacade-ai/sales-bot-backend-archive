@@ -23,6 +23,9 @@ export class UserInvite extends BaseEntity {
   @Column({ name: 'organization_name', nullable: true, type: 'text' })
   organizationName: string;
 
+  @Column({ name: 'organization_logo_url', nullable: true, type: 'text' })
+  organizationLogoUrl: string;
+
   @Column({ name: 'domain', nullable: true, type: 'text' })
   domain: string;
 
