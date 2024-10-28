@@ -116,6 +116,7 @@ export class LeadTransaction {
     }
 
     async createLead(response:MainResponseDto, queryRunner:CustomQueryRunner) {
+        console.log("creating lead")
         const recipientCompany = await this.createRecipientCompany(response,queryRunner);
         const phonrNumbers = response.recipient_employee_apollo.phone_numbers ? response.recipient_employee_apollo.phone_numbers.map(phone => phone.sanitized_number) : [];
         const leadDto:LeadDto={
