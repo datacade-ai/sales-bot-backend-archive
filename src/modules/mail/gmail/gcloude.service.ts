@@ -93,30 +93,38 @@ export class GCloudProvider{
                 return;
               }
 
+              const threadId = thread.threadId;
+              
               if(history.message.labelIds.includes('SENT')){
+                
                 const emailSentRec:EmailSentRecDto = {
                   messageId: history.message.id,
-                  threadId: history.message.threadId,
+                  threadId: threadId,
                   s3Location: null,
                   body: history.message.body,
                   isIncoming: false
                 };
+                
                 const sentRec = await this.emailStorage.createSentRec(emailSentRec);
+                
                 this.logger.debug(sentRec);
                 this.logger.debug(`Email sent to ${history.message.to}`);
+                
                 return;
+
               } else if (history.message.labelIds.includes('INBOX')) {
+                
                 const emailSentRec:EmailSentRecDto = {
                   messageId: history.message.id,
-                  threadId: history.message.threadId,
+                  threadId: threadId,
                   s3Location: null,
                   body: history.message.body,
                   isIncoming: true
                 };
+                
                 this.logger.debug(`Email received from ${history.message.from}`); 
                 const sentRec = await this.emailStorage.createSentRec(emailSentRec);
                 this.logger.debug(sentRec);
-                const thread = await this.emailStorage.getThread(emailSentRec.threadId);
                 this.eventEmitter.emit(Events.CANCEL_FOLLOWUP, thread.generatedMessage.id); 
 
                 const payload:LeadRepliedDto = {
