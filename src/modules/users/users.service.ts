@@ -13,6 +13,11 @@ import { UserOrganizationService } from 'src/modules/roles/userOrganization.serv
 import { CreateRoleDto } from 'src/modules/roles/dto/create-role.dto';
 import {RoleService} from 'src/modules/roles/role.service'
 import { UserInviteService } from './service/user-invite.service';
+import { Roles } from 'src/common/db/seeds/utils/enums';
+import { CreateOwnerDto } from './dto/create-owner.dto';
+import { CreateOrganizationDto } from '../organization/dto/create-organization.dto';
+import { CustomQueryRunner } from 'src/db-transaction-manager/queryRunner.service';
+import { Role } from '../roles/entities/roles.entity';
 
 @Injectable()
 export class UsersService {
@@ -41,22 +46,36 @@ export class UsersService {
     await this.userInviteService.removeUserInviteByInviteToken(inviteToken);
   }
 
-  async createUser(userDto: UserDto): Promise<Users | BadRequestException> {
-    const { inviteToken } = userDto;
+  async findUserByEmail(email:string):Promise<Users>{
+    return this.userRepository.findOne({
+      where:{ email }
+    }).catch((error)=>{
+      throw new BadRequestException(error);
+    })
+  }
 
-    const userEmail = await this.userRepository.findOne({
-      where: { email: userDto.email, isDeleted: false},
-    });
+  private async checkUserEmail(email:string){
+    const userEmail = await this.findUserByEmail(email);
 
     if (userEmail) {
       throw new BadRequestException(`User with email ${userEmail.email} already exist`);
     }
+  }
 
+  private async checkInviteToken(inviteToken:string,email:string){
     const payload = await this.userInviteService.validateInviteToken(inviteToken);
 
-    if (payload.email !== userDto.email) {
+    if (payload.email !== email) {
       throw new BadRequestException('Invalid invite token');
     }
+    return payload;
+  }
+
+  async createUser(userDto: UserDto): Promise<Users | BadRequestException> {
+    const { inviteToken , email } = userDto;
+
+    await this.checkUserEmail(email);
+    const payload = await this.checkInviteToken(inviteToken,email);
 
     const password: string = await PasswordHashingService.hashPassword(userDto.password);
 
@@ -78,6 +97,58 @@ export class UsersService {
     await this.associateUserWithOrganization(savedUser.id, organizationId, role.name, inviteToken);
 
     return savedUser;
+  }
+
+  private async userOrganizationTransaction(userDto:UserDto, organizationDto:CreateOrganizationDto, role:Role){
+    const password: string = await PasswordHashingService.hashPassword(userDto.password);
+    const createUserDto: Partial<Users> = {
+      name: userDto.name,
+      email: userDto.email,
+      password: password,
+      designation: userDto.designation,
+      department: userDto.department,
+      linkedin: userDto.linkedIn,
+      phone: userDto.phone,
+    };
+
+    const queryRunner = new CustomQueryRunner();
+    await queryRunner.startTransaction("READ COMMITTED");
+    try {
+      
+      const user = await queryRunner.create<Users>(Users,createUserDto);
+      await this.userOrganizationService.createUserOrganization(queryRunner,user.id,role,organizationDto);
+      await queryRunner.commitTransaction();
+
+    } catch (error) {
+      
+      await queryRunner.rollbackTransaction();
+      throw new BadRequestException(error);
+
+    } finally {
+      await queryRunner.release();
+    }
+  }
+
+  async createOwner(createOwnerDto: CreateOwnerDto){
+    const { user , organization  } = createOwnerDto;
+    
+    const { email , inviteToken } = user;
+    const userInvite = await this.userInviteService.findUserInviteByWhereClause({ email , inviteToken });
+
+    if (! userInvite ) {
+      throw new BadRequestException('Invalid invite token');
+    }
+
+    const { role } = userInvite;
+
+    if ( role.name != Roles.ORGANIZATION_OWNER) {
+      throw new BadRequestException('invalid role');
+    }
+
+    await this.checkUserEmail(email);
+    await this.checkInviteToken(inviteToken,email);
+    await this.userOrganizationTransaction(user,organization, role);
+    await this.userInviteService.removeUserInviteByInviteToken(inviteToken);
   }
 
   async adminCreateUser(userDto: UserDto,userId: number,organizationId:number): Promise<Users | BadRequestException> {
@@ -193,13 +264,5 @@ export class UsersService {
     } else {
       return true;
     }
-  }
-
-  async findUserByEmail(email:string):Promise<Users>{
-    return this.userRepository.findOne({
-      where:{ email }
-    }).catch((error)=>{
-      throw new BadRequestException(error);
-    })
   }
 }

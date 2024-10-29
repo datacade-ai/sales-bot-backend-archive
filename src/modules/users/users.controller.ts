@@ -6,6 +6,8 @@ import {
   Patch,
   Param,
   Delete,
+  UsePipes,
+  ValidationPipe,
 } from '@nestjs/common';
 import { UsersService } from './users.service';
 import { UserDto } from './dto/create-user.dto';
@@ -18,6 +20,7 @@ import { UserOrganizations } from '../roles/entities/userOrganization.entity';
 import { Users } from './entities/user.entity';
 import { Role } from 'src/guards/role.decorator';
 import { Roles } from 'src/common/db/seeds/utils/enums';
+import { CreateOwnerDto } from './dto/create-owner.dto';
 
 @ApiTags('users')
 @Controller('users')
@@ -35,6 +38,18 @@ export class UsersController {
     return this.usersService.createUser(createUserDto );
   }
 
+  @Post('owner')
+  @SkipAuth()
+  @SkipOrganization()
+  @SkipPermission()
+  @ApiOperation({ summary: 'Create User' })
+  @ApiResponse({ status: 201, description: 'User Created', type: UserDto })
+  @ApiResponse({ status: 400, description: 'Bad Request' })
+  @UsePipes(new ValidationPipe({ transform: true }))
+  createOwner(@Body() createUserDto: CreateOwnerDto) {
+    return this.usersService.createOwner(createUserDto );
+  }
+  
   @Role([Roles.SUPER_USER, Roles.ORGANIZATION_OWNER, Roles.ORGANIZATION_MEMBER])
   @Post('admin')
   @ApiOperation({ summary: 'Admin Create User' })

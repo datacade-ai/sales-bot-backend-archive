@@ -64,4 +64,7 @@ export class OrganizationLead extends BaseEntity {
 
   @Column({name:'lead_status',type:'text',default:LeadStatus.NOT_CONTACTED})
   leadStatus:LeadStatus;
+
+  @Column({name:'user_organization_id',nullable:true})
+  userOrganizationId:number; // For pagination package
 }

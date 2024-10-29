@@ -9,6 +9,8 @@ import { UsersService } from 'src/modules/home/redacted';
 import { NotFoundError } from 'rxjs';
 import { forwardRef } from '@nestjs/common';
 import { Role } from './entities/roles.entity';
+import { CustomQueryRunner } from 'src/db-transaction-manager/queryRunner.service';
+import { CreateOrganizationDto } from '../organization/dto/create-organization.dto';
 
 @Injectable()
 export class UserOrganizationService {
@@ -164,5 +166,15 @@ export class UserOrganizationService {
       })
       return users;
     }
+  }
+
+  async createUserOrganization(queryRunner:CustomQueryRunner, userId:number, role:Role, organizationDto:CreateOrganizationDto){
+    const organization = await this.organizationService.createOrganization(queryRunner,organizationDto, userId);
+    const userOrganizationDto = {
+      organization:organization,
+      userId:userId,
+      role:role
+    }
+    await queryRunner.create<UserOrganizations>(UserOrganizations,userOrganizationDto);
   }
 }

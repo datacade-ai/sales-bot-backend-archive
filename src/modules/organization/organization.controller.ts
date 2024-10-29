@@ -1,19 +1,14 @@
 import {
   Controller,
   Get,
-  Post,
   Body,
   Patch,
   Param,
   Delete,
-  UsePipes,
-  ValidationPipe
 } from '@nestjs/common';
 import { OrganizationService } from './organization.service';
-import { CreateOrganizationDto } from './dto/create-organization.dto';
 import { UpdateOrganizationDto } from './dto/update-organization.dto';
 import { ApiTags } from '@nestjs/swagger';
-import { SkipAuth, SkipOrganization, SkipPermission } from 'src/guards/skip.decorator';
 import { User } from 'src/decorators/user.decorator';
 import { Users } from '../home/redacted/user.entity';
 import { Organization } from 'src/decorators/organization.decorator';
@@ -26,17 +21,6 @@ import { Roles } from 'src/common/db/seeds/utils/enums';
 // @UseGuards(AuthGuard)
 export class OrganizationController {
   constructor(private readonly organizationService: OrganizationService) {}
-
-  @SkipOrganization()
-  @SkipPermission()
-  @SkipAuth()
-  @UsePipes(new ValidationPipe({ transform: true }))
-  @Post()
-  create(
-    @Body() createOrganizationDto: CreateOrganizationDto
-  ) {
-    return this.organizationService.create(createOrganizationDto);
-  }
 
   @Role([Roles.SUPER_USER, Roles.ORGANIZATION_OWNER])
   @Get('users-and-invites')

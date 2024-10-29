@@ -1,17 +1,16 @@
-import { ForbiddenException, Injectable, forwardRef } from '@nestjs/common';
+import { Injectable, forwardRef } from '@nestjs/common';
 import { CreateOrganizationDto } from './dto/create-organization.dto';
 import { UpdateOrganizationDto } from './dto/update-organization.dto';
 import { Organizations } from './entities/organization.entity';
 import { In, Repository, UpdateResult } from 'typeorm';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Inject } from '@nestjs/common';
-import { CreateRoleDto } from 'src/modules/roles/dto/create-role.dto';
 import { UserOrganizationService } from 'src/modules/roles/userOrganization.service';
 import { OrganizationStatsDto } from './dto/organization-stats.dto';
 import { LeadStatus } from '../lead-management/enum/lead-status.enum';
 import { UserInviteService } from '../home/redacted/user-invite.service';
-import { Roles } from 'src/common/db/seeds/utils/enums';
 import { OrganizationUsersAndInviteDto } from './dto/organization-users-and-invite.dto';
+import { CustomQueryRunner } from 'src/db-transaction-manager/queryRunner.service';
 
 @Injectable()
 export class OrganizationService {
@@ -25,51 +24,10 @@ export class OrganizationService {
     private readonly userInviteService: UserInviteService,
   ) {}
 
-  async create(
-    createOrganizationDto: Partial<CreateOrganizationDto>
-  ) {
-    const { userId , inviteToken } = createOrganizationDto;
 
-    const userInvite = await this.userInviteService.findUserInviteByWhereClause({ inviteToken });
-
-    if(!userInvite){
-      throw new ForbiddenException('User invite does not exist');
-    }
-
-    const { role } = userInvite;
-
-    if ( userInvite.role.name !== Roles.ORGANIZATION_OWNER) {
-      throw new ForbiddenException('User invite does not have role to create organization');
-    }
-    
-    const existingOrg = await this.organizationRepository.findOne({ where: [
-      { createdBy: userId },
-      { currentOwner: userId}
-    ] })
-
-    if (existingOrg) {
-      throw new ForbiddenException('User already has an organization');
-    }
-
-    const organizationEntity: Organizations = this.organizationRepository.create(
-      createOrganizationDto as CreateOrganizationDto,
-    );
-    const organizationPresisted = await this.organizationRepository.save({
-      ...organizationEntity,
-      createdBy: userId,
-      currentOwner: userId,
-    });
-
-    const assignOrganizationPayload:CreateRoleDto = {
-      organizationId: organizationPresisted.id,
-      userId: userId,
-      roleId: role.id
-    };
-
-    await this.userOrganizationService.create(assignOrganizationPayload, userId);
-
-    await this.userInviteService.removeUserInviteByInviteToken(inviteToken);
-    return organizationPresisted;
+  async createOrganization(queryRunner:CustomQueryRunner, createOrganizationDto:CreateOrganizationDto, userId:number ){
+    const organization = this.organizationRepository.create({...createOrganizationDto, currentOwner:userId });
+    return queryRunner.create<Organizations>(Organizations,organization)
   }
 
   async findAll(organizationIds:number[]) {

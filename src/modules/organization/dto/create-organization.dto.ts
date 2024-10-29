@@ -1,4 +1,4 @@
-import { IsNotEmpty, IsNumber, IsString } from 'class-validator';
+import { IsNotEmpty, IsString } from 'class-validator';
 
 export class CreateOrganizationDto {
   @IsString()
@@ -36,12 +36,4 @@ export class CreateOrganizationDto {
   @IsNotEmpty()
   @IsString()
   revenue: string;
-
-  @IsNotEmpty()
-  @IsString()
-  inviteToken: string;
-
-  @IsNotEmpty()
-  @IsNumber()
-  userId: number;
 }
