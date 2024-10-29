@@ -36,7 +36,18 @@ export class LeadTransaction {
                 where:{
                     id:organizationLead.id
                 },
-                relations:['lead','organization','recipientCompany','campaign','persona','campaign.approach']
+                relations:{
+                    lead:true,
+                    organization:true,
+                    recipientCompany:true,
+                    persona:true,
+                    campaign:{
+                        approach:true,
+                        tone:true,
+                        personality:true,
+                        language:true
+                    }
+                }
             });
 
             const { lead  } = organizationLeadWithRelations
@@ -61,10 +72,9 @@ export class LeadTransaction {
                 proof_point: organizationLeadWithRelations.campaign.proofPoints[randomProofPoint],
                 research: JSON.stringify(organizationLeadWithRelations.talkingPoints),
                 approach: {
-                    tone: organizationLeadWithRelations.campaign.approach.tone,
-                    language: organizationLeadWithRelations.campaign.approach.language,
-                    formality: organizationLeadWithRelations.campaign.approach.formality,
-                    word_choice: organizationLeadWithRelations.campaign.approach.wordChoice
+                    tone: organizationLeadWithRelations.campaign.tone.prompt,
+                    personality: organizationLeadWithRelations.campaign.personality.prompt,
+                    language: organizationLeadWithRelations.campaign.language.language
                 },
             };
 

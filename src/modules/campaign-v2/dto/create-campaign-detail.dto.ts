@@ -1,9 +1,10 @@
 import { Type } from 'class-transformer';
-import { IsString, IsNotEmpty, IsOptional, IsNumber,IsArray, IsEnum, ValidateNested } from 'class-validator';
+import { IsString, IsNotEmpty,IsNumber,IsArray, IsEnum, ValidateNested } from 'class-validator';
 import { Campaign } from '../entities/campaigns.entity';
 import { ApiProperty } from '@nestjs/swagger';
 import { CreatePersonaDto } from './create-persona.dto';
 import { ProductService } from '../entities/campaignsDetails.entity';
+import { EmailInstructions } from '../entities/campaign.enum';
 
 export class CampaignDetailsDto {
     campaign?: Campaign;
@@ -14,11 +15,6 @@ export class CampaignDetailsDto {
     personas?: CreatePersonaDto[];
 
     createdBy?: number;
-
-    @ApiProperty()
-    @IsOptional()
-    @IsNumber()
-    approachId: number;
 
     @ApiProperty()
     @IsNotEmpty()
@@ -54,4 +50,24 @@ export class CampaignDetailsDto {
     @IsArray()
     @IsString({ each: true })
     jobTitles: string[];
+
+    @ApiProperty()
+    @IsNotEmpty()
+    @IsNumber()
+    toneId: number;
+
+    @ApiProperty()
+    @IsNotEmpty()
+    @IsNumber()
+    personalityId: number;
+
+    @ApiProperty()
+    @IsNotEmpty()
+    @IsNumber()
+    languageId: number;
+
+    @ApiProperty()
+    @IsArray()
+    @ValidateNested({each: true})
+    instructions: EmailInstructions[];
 }

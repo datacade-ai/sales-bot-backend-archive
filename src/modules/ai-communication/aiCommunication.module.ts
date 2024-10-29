@@ -6,15 +6,38 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { Approch } from './entities/approch.entity';
 import { AiCommunicationController } from './aiCommunication.controller';
 import { CampaignV2Module } from '../campaign-v2/campaigns.module';
+import { ToneEntity } from './entities/tone.entity';
+import { PersonalityEntity } from './entities/personality.entity';
+import { PersonalityRepository } from './repository/personality.repository';
+import { ToneRepository } from './repository/tone.repository';
+import { PersonalityService } from './service/personality.service';
+import { ToneService } from './service/tone.service';
+import { LanguageEntity } from './entities/language.entity';
+import { LanguageRepository } from './repository/language.repository';
+import { LanguageService } from './service/language.service';
 
 @Module({
     imports: [
         GeneratedEmailManagementModule,
-        TypeOrmModule.forFeature([Approch]),
+        TypeOrmModule.forFeature([
+            Approch,
+            ToneEntity,
+            PersonalityEntity,
+            LanguageEntity
+        ]),
         forwardRef(()=>CampaignV2Module)
     ],
     controllers: [AiCommunicationController],
-    providers: [AiCommunicationService,GenerateEmailService],
+    providers: [
+        AiCommunicationService,
+        GenerateEmailService,
+        ToneService,
+        PersonalityService,
+        LanguageService,
+        PersonalityRepository,
+        ToneRepository,
+        LanguageRepository,
+    ],
     exports: [ AiCommunicationService ],
 })
 export class AiCommunicationModule {}

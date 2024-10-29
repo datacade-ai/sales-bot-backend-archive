@@ -7,7 +7,6 @@ import { Persona } from "./entities/personas.entity";
 import { CustomQueryRunner } from "src/db-transaction-manager/queryRunner.service";
 import { EventEmitter2 } from "@nestjs/event-emitter";
 import { Events } from "src/events/events.enum";
-import { EmailInstructions } from "./entities/campaign.enum";
 import { Cron, CronExpression } from "@nestjs/schedule";
 import { EmailPollDto } from "../ai-communication/dto/email-poll.dto";
 import { CommonUtils } from "src/utils/common-utils";
@@ -50,7 +49,8 @@ export class CampaignsV2Service {
             ...dto.campaign,
             ...dto.campaignDetails,
             ...dto.campaignSettings,
-            ...dto.searchParameters
+            ...dto.searchParameters,
+            approachInstructions: dto.campaignDetails.instructions
         } as unknown as Partial<Campaign>;
 
         const campaignWithUserOrganizationId = CommonUtils.addUserOrganizationId(campaign,userOrganizationId)
@@ -73,7 +73,9 @@ export class CampaignsV2Service {
                       userOrganization: {
                         organization: true
                     }},
-                    personas: true
+                    personas: true,
+                    tone: true,
+                    personality: true
                 }
             })
 
@@ -95,13 +97,6 @@ export class CampaignsV2Service {
         } finally {
             await queryRunner.release()
         }
-    }
-
-    async saveCampaignApproach(campaignId: number, approachId: number, instructions: EmailInstructions[]) {
-        const campaign = await this.campaignRepository.findOne({where: {id: campaignId}})
-        campaign.approchId = approachId
-        campaign.approachInstructions = instructions
-        return this.campaignRepository.save(campaign)
     }
 
     async getCampaignsForOrganization(userOrganizationIds:number[]){

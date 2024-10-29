@@ -27,7 +27,7 @@ export class AiCommunicationService {
         this.logger.log('Sending campaign to AI');
         const structureData = {
             campaignDetails: {
-                approach: campaign.approach,
+                approach:"personalized",
                 productServiceDescription: campaign.productServiceDescription,
                 purpose: campaign.purpose,
                 productServiceName: campaign.productServiceName,

@@ -9,6 +9,9 @@ import { Persona } from "./personas.entity";
 import { ProductService,FollowupObject,DayOfWeek,EmployeeRange,EmailInstructions } from "./campaign.enum";
 import { OrganizationLead } from "src/modules/lead-management/entities/organizationLeads.entity";
 import { BaseEmbeddedEntity } from "src/entity-base/base-embedded.entity";
+import { ToneEntity } from "src/modules/ai-communication/entities/tone.entity";
+import { PersonalityEntity } from "src/modules/ai-communication/entities/personality.entity";
+import { LanguageEntity } from "src/modules/ai-communication/entities/language.entity";
 
 @Entity()
 @Index(["name"])
@@ -115,4 +118,25 @@ export class Campaign extends BaseEntity {
 
     @OneToMany(()=>OrganizationLead,organizationLead=>organizationLead.campaign)
     organizationLeads:OrganizationLead[]
+
+    @ManyToOne(()=>ToneEntity)
+    @JoinColumn({name:'tone_id',foreignKeyConstraintName:'Fk_campaign_tone' })
+    tone: ToneEntity;
+
+    @Column({ name:'tone_id', nullable:true })
+    toneId:number;
+
+    @ManyToOne(()=>PersonalityEntity)
+    @JoinColumn({name:'personality_id',foreignKeyConstraintName:'Fk_campaign_personality' })
+    personality: PersonalityEntity;
+
+    @Column({ name:'personality_id', nullable:true })
+    personalityId:number;
+
+    @ManyToOne(()=>LanguageEntity)
+    @JoinColumn({name:'language_id',foreignKeyConstraintName:'Fk_campaign_language' })
+    language: LanguageEntity;
+
+    @Column({ name:'language_id', nullable:true })
+    languageId:number;
 }

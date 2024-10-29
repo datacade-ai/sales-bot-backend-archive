@@ -1,11 +1,10 @@
-import { forwardRef, Inject, Injectable } from "@nestjs/common";
+import { Inject, Injectable } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
 import { Repository } from "typeorm";
 import { Approch } from "./entities/approch.entity";
 import { GenerateEmailDto } from "./dto/generate-email.dto";
 import { ConfigService } from "@nestjs/config";
 import axios from "axios";
-import { CampaignsV2Service } from "../campaign-v2/campaignsv2.service";
 import { Events } from "src/events/events.enum";
 import { EventEmitter2, OnEvent } from "@nestjs/event-emitter";
 import { GeneratedMessageService } from "../generated-email-management/generatedMessage.service";
@@ -13,37 +12,35 @@ import { FollowupService } from "../generated-email-management/followup.service"
 import { GenerateMessageDto } from "../generated-email-management/dto/create-generated-message.dto";
 import { RequestCreateFollowupDto } from "../generated-email-management/dto/create-followup.dto";
 import { NotificationMessage, NotificationType } from "src/common/enum/user-notification.enum";
+import { ToneService } from "./service/tone.service";
+import { PersonalityService } from "./service/personality.service";
+import { LanguageService } from "./service/language.service";
 
 @Injectable()
 export class GenerateEmailService {
     url: URL;
     constructor(
         private configService: ConfigService,
-
         @InjectRepository(Approch)
         private readonly approchRepository: Repository<Approch>,
-
-        @Inject(forwardRef(()=>CampaignsV2Service))
-        private readonly campaignV2Service: CampaignsV2Service,
-
         @Inject(GeneratedMessageService)
         private readonly generatedMessageService: GeneratedMessageService,
-
         @Inject(FollowupService)
         private readonly followupService: FollowupService,
-
-        private readonly eventEmitter: EventEmitter2
+        private readonly eventEmitter: EventEmitter2,
+        private readonly toneService: ToneService,
+        private readonly personalityService: PersonalityService,
+        private readonly languageService: LanguageService
     ) {
         this.url = new URL(configService.get('BASE_URL_APOLO'))
     }
 
     async generateEmail(generateEmailDto: GenerateEmailDto) {
-        const approch = await this.approchRepository.findOne({where: {name: generateEmailDto.name}})
-
-        if (generateEmailDto.saveCheckpoint === true && generateEmailDto.campaignId) {
-            await this.campaignV2Service.saveCampaignApproach(generateEmailDto.campaignId, approch.id, generateEmailDto.instructions)
-            return {message: "Campaign approach saved successfully"}
-        }
+        const [tone, personality, language] = await Promise.all([
+            this.toneService.getToneById(generateEmailDto.toneId),
+            this.personalityService.getPersonalityById(generateEmailDto.personalityId),
+            this.languageService.getLanguageById(generateEmailDto.languageId)
+        ])
 
         const sampleInput = {
             context: {
@@ -60,18 +57,18 @@ export class GenerateEmailService {
             proof_point: generateEmailDto.proof_point,
             research: "Global Manufacturing Inc. has been at the forefront of adopting cutting-edge technologies in their production processes. They have recently invested heavily in AI and machine learning solutions to optimize their manufacturing operations. Their COO, Jane Doe, has been vocal about the company's commitment to digital transformation, particularly in areas of predictive maintenance and quality control. Global Manufacturing Inc. has seen a 15% reduction in unplanned downtime and a 20% increase in overall equipment effectiveness (OEE) since implementing AI-driven systems. They are currently exploring advanced robotics and IoT integration to further streamline their supply chain and improve real-time decision-making capabilities.",
             approach: {
-                tone: approch.tone,
-                language: approch.language,
-                formality: approch.formality,
-                word_choice: approch.wordChoice
-            },
-        };
+                tone: tone.prompt,
+                personality: personality.prompt,
+                language: language.language
+            }
+        }
 
         const response = await axios.post(this.url.href + 'v2/write_email', sampleInput,{
             validateStatus: () => {
                 return true; 
             },
         });
+    
         if(response.status === 200){
             return {content: response.data};
         }else{
