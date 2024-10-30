@@ -2,6 +2,7 @@ import { IsDate, IsNotEmpty,IsNumber,IsOptional,IsString,IsEnum } from "class-va
 import { Hosts } from "../entities/mailHosts.enum";
 import { Organizations } from "src/modules/organization/entities/organization.entity";
 import { MailboxStatus } from "./mailbox-status.dto";
+import { BaseEmbeddedEntity } from "src/entity-base/base-embedded.entity";
 
 export class MailboxAccountDto {
     @IsNotEmpty()
@@ -50,5 +51,5 @@ export class MailboxAccountDto {
 
     @IsNumber()
     @IsOptional()
-    userOrganizationId?: number;
+    baseColumn?: BaseEmbeddedEntity;
 }

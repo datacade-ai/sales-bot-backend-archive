@@ -8,7 +8,6 @@ import { ThreadManagerService } from './meassage-storage/threadManager.service';
 import { Organizations } from '../organization/entities/organization.entity';
 import { SetMailboxActiveDto } from './dto/mailbox-active.dto';
 import { MailboxStatus } from './dto/mailbox-status.dto';
-import { CommonUtils } from 'src/utils/common-utils';
 import { MailboxAccountRepository } from './services/mail-account.repository';
 
 @Injectable()
@@ -25,19 +24,16 @@ export class MailService {
     ) {}
 
     async createMailbox(mailboxAccountDto: MailboxAccountDto): Promise<MailboxAccount> {
-        const { userOrganizationId } = mailboxAccountDto
-
         const existingMailbox = await this.mailboxAccountRepository.findOne({ where: { email: mailboxAccountDto.email,host:mailboxAccountDto.host } });
         if (!existingMailbox) {
             const mailboxAccount = this.mailboxAccountRepository.create(mailboxAccountDto);
-            const mailBoxWithUserOrganizationId = CommonUtils.addUserOrganizationId(mailboxAccount,userOrganizationId)
-
-            return this.mailboxAccountRepository.save(mailBoxWithUserOrganizationId)
+    
+            return this.mailboxAccountRepository.save(mailboxAccount)
         } else {
             await this.mailboxAccountRepository.update(existingMailbox.id, mailboxAccountDto);
             return this.mailboxAccountRepository.findOne({where: {id:existingMailbox.id}});
         }
-      }
+    }
 
     async findMailboxByEmail(email: string,host?:Hosts): Promise<MailboxAccount> {
         return this.mailboxAccountRepository.findOne({
