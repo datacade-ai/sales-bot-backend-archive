@@ -47,7 +47,9 @@ export class GoogleStrategy extends PassportStrategy(Strategy, 'google') {
             createdBy: user.userId,
             organizationId: user.organizationId,
             status: MailboxStatus.ACTIVE,
-            userOrganizationId: user.userOrganizationId
+            baseColumn:{
+                userOrganizationId:user.userOrganizationId
+            }
         }
         const newMailBox = await this.mailService.createMailbox(mailboxAccount);
         return newMailBox;

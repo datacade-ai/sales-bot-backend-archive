@@ -67,7 +67,9 @@ export class MicrosoftStrategy {
             createdBy: user.userId,
             organizationId: user.organizationId,
             status: MailboxStatus.ACTIVE,
-            userOrganizationId: user.userOrganizationId
+            baseColumn:{
+                userOrganizationId:user.userOrganizationId
+            }
         }
       const newMailBox = await this.mailService.createMailbox(mailboxAccount);
       this.logger.debug(`Mailbox created for ${newMailBox.email}`)
