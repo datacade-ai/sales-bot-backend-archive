@@ -22,7 +22,7 @@ export class GeneratedMessageController {
         private readonly followupService: FollowupService
     ) {}
 
-    @Role([ Roles.SUPER_USER, Roles.ORGANIZATION_OWNER, Roles.ORGANIZATION_MEMBER ])
+    @Role([ Roles.SUPER_USER, Roles.ORGANIZATION_OWNER, Roles.ORGANIZATION_MEMBER, Roles.ORGANIZATION_ADMIN ])
     @Get('pending')
     getPendingGeneratedMessages(
         @Query('page') page:number,@Query('recordsOnPage') recordsOnPage:number,
@@ -32,25 +32,25 @@ export class GeneratedMessageController {
         return this.generatedMessageService.getPendingGeneratedMessages(userOrganizationPermissions,organization.id,page,recordsOnPage);
     }
 
-    @Role([ Roles.SUPER_USER, Roles.ORGANIZATION_OWNER, Roles.ORGANIZATION_MEMBER ])
+    @Role([ Roles.SUPER_USER, Roles.ORGANIZATION_OWNER, Roles.ORGANIZATION_MEMBER, Roles.ORGANIZATION_ADMIN ])
     @Post('schedule')
     createSchedule(@Body() body:RequestUpdateMessageDto){
         return this.schedulingService.createSchedule(body);
     }
 
-    @Role([ Roles.SUPER_USER, Roles.ORGANIZATION_OWNER, Roles.ORGANIZATION_MEMBER ])
+    @Role([ Roles.SUPER_USER, Roles.ORGANIZATION_OWNER, Roles.ORGANIZATION_MEMBER, Roles.ORGANIZATION_ADMIN ])
     @Get('scheduled')
     getScheduledMessages( @UserOrganizationsPermissions() userOrganizationPermissions:number[] ){
         return this.schedulingService.getScheduledMessagesByUserOrganizationIds(userOrganizationPermissions);
     }
 
-    @Role([ Roles.SUPER_USER, Roles.ORGANIZATION_OWNER, Roles.ORGANIZATION_MEMBER ])
+    @Role([ Roles.SUPER_USER, Roles.ORGANIZATION_OWNER, Roles.ORGANIZATION_MEMBER, Roles.ORGANIZATION_ADMIN ])
     @Get('followup')
     getFollowupMessages(@Organization() organization:Organizations){
         return this.followupService.getFollowupMessages(organization.id);
     }
 
-    @Role([ Roles.SUPER_USER, Roles.ORGANIZATION_OWNER, Roles.ORGANIZATION_MEMBER ])
+    @Role([ Roles.SUPER_USER, Roles.ORGANIZATION_OWNER, Roles.ORGANIZATION_MEMBER, Roles.ORGANIZATION_ADMIN ])    
     @Post('update')
     @UsePipes(new ValidationPipe({transform:true}))
     updateMessage(@Body() body:RequestUpdateMessageDto){

@@ -1,4 +1,4 @@
-import { BadRequestException, forwardRef, Inject, Injectable } from '@nestjs/common';
+import { BadRequestException, forwardRef, Inject, Injectable, UnauthorizedException } from '@nestjs/common';
 import { UserInviteRepository } from '../repository/user-invite.repository';
 import { UserInvite } from '../entities/user-invite.entity';
 import { UserInviteDto } from '../dto/user-invite.dto';
@@ -11,6 +11,8 @@ import { EventEmitter2 } from '@nestjs/event-emitter';
 import { Events } from 'src/events/events.enum';
 import { InviteEmailDto } from 'src/modules/mail/send-grid/dtos/invite-email.dto';
 import { UsersService } from '../users.service';
+import { RoleHierarchyService } from '../../roles/service/role-hierarchy.service';
+import { UserContext } from 'src/common/interfaces/context.interface';
 
 @Injectable()
 export class UserInviteService {
@@ -21,11 +23,14 @@ export class UserInviteService {
     private readonly jwtService: CustomJwtService,
     private readonly eventEmitter: EventEmitter2,
     @Inject(forwardRef(() => UsersService))
-    private readonly userService: UsersService
+    private readonly userService: UsersService,
+    private readonly roleHierarchyService: RoleHierarchyService
 ) {}
 
-  async createUserInvite(createUserInviteDto: UserInviteDto) {
+  async createUserInvite(contextRole:Roles,createUserInviteDto: UserInviteDto) {
     const { email,role, organizationId } = createUserInviteDto;
+
+    this.roleHierarchyService.canManageRole(contextRole,role);
 
     const userRole = await this.roleService.getRoleByName(role);
 
@@ -76,7 +81,6 @@ export class UserInviteService {
     };
 
     await this.userInviteRepository.createAndInsertUserInvite(newUserInvite);
-
     this.eventEmitter.emit(Events.SEND_INVITE_EMAIL, {
       to: createUserInviteDto.email,
       inviteToken: inviteToken
@@ -139,6 +143,24 @@ export class UserInviteService {
 
   async removeUserInviteByInviteToken(inviteToken: string) {
     await this.userInviteRepository.removeUserInviteByInviteToken(inviteToken);
+  }
+
+  async deleteUserInvite(userContext:UserContext,id: number) {
+    const { contextRole, contextOrganizationId } = userContext;
+
+    const userInvite = await this.userInviteRepository.findUserInviteById(id);
+
+    if(!userInvite){
+      throw new BadRequestException('User invite does not exist');
+    }
+
+    if( userInvite?.organizationId !== contextOrganizationId ){
+      throw new UnauthorizedException('You are not authorized to delete this user invite');
+    }
+
+    this.roleHierarchyService.canManageRole(contextRole,userInvite.role.name );
+
+    await this.userInviteRepository.deleteUserInviteById(id);
   }
 }
 

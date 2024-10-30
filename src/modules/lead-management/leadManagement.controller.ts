@@ -15,7 +15,7 @@ export class LeadManagementController {
         private readonly leadManagementService: LeadManagementService
     ) {}
 
-    @Role([Roles.SUPER_USER, Roles.ORGANIZATION_OWNER, Roles.ORGANIZATION_MEMBER ])
+    @Role([Roles.SUPER_USER, Roles.ORGANIZATION_OWNER, Roles.ORGANIZATION_MEMBER, Roles.ORGANIZATION_ADMIN ])
     @Get()
     async getLeads(
         @Organization() organization:Organizations,
@@ -32,13 +32,13 @@ export class LeadManagementController {
 
     }
 
-    @Role([Roles.SUPER_USER, Roles.ORGANIZATION_OWNER, Roles.ORGANIZATION_MEMBER ])    
+    @Role([Roles.SUPER_USER, Roles.ORGANIZATION_OWNER, Roles.ORGANIZATION_MEMBER, Roles.ORGANIZATION_ADMIN ])    
     @Post("discard")
     async discardLead(@Organization() organization:Organizations,@Body() leadDiscardDto:RequestLeadDiscardDto){
         return this.leadManagementService.discardLead(organization,leadDiscardDto);
     }
 
-    @Role([Roles.SUPER_USER, Roles.ORGANIZATION_OWNER, Roles.ORGANIZATION_MEMBER ])
+    @Role([Roles.SUPER_USER, Roles.ORGANIZATION_OWNER, Roles.ORGANIZATION_MEMBER, Roles.ORGANIZATION_ADMIN ])
     @Post("un-discard")
     async unDiscardLead(@Organization() organization:Organizations,@Body() leadUnDiscardDto:RequestLeadUnDiscardDto){
         return this.leadManagementService.unDiscardLead(organization,leadUnDiscardDto);

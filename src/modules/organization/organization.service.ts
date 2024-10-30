@@ -94,8 +94,9 @@ export class OrganizationService {
     const invites = await this.userInviteService.findUserInvitesByOrganizationId(organizationId)
 
     const usersDto = userOrganizations.map((userOrganization)=>{
-      const { user: { name,email }, role: { name:roleName } } = userOrganization
+      const { user: { name,email }, role: { name:roleName } , id } = userOrganization
       const userOrganizationDto:OrganizationUsersAndInviteDto = {
+        id,
         name,
         email,
         role:roleName
@@ -104,8 +105,9 @@ export class OrganizationService {
     })
 
     const invitesDto = invites.map((invite)=>{
-      const { email,firstName } = invite
+      const { email,firstName,id } = invite
       const inviteDto:OrganizationUsersAndInviteDto = {
+        id,
         name:firstName,
         email,
         role:"invited"

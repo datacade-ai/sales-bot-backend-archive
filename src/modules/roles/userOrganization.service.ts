@@ -1,6 +1,5 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable, NotFoundException, UnauthorizedException } from '@nestjs/common';
 import { CreateRoleDto } from './dto/create-role.dto';
-import { UpdateRoleDto } from './dto/update-role.dto';
 import { InjectRepository } from '@nestjs/typeorm';
 import { UserOrganizations } from './entities/userOrganization.entity';
 import { Repository } from 'typeorm';
@@ -11,21 +10,22 @@ import { forwardRef } from '@nestjs/common';
 import { Role } from './entities/roles.entity';
 import { CustomQueryRunner } from 'src/db-transaction-manager/queryRunner.service';
 import { CreateOrganizationDto } from '../organization/dto/create-organization.dto';
+import { Roles } from 'src/common/db/seeds/utils/enums';
+import { RoleHierarchyService } from './service/role-hierarchy.service';
+import { RoleService } from './role.service';
+import { UserContext } from 'src/common/interfaces/context.interface';
 
 @Injectable()
 export class UserOrganizationService {
   constructor(
     @InjectRepository(UserOrganizations)
     private userOrganizationRepository: Repository<UserOrganizations>,
-
-    @InjectRepository(Role)
-    private roleRepository: Repository<Role>,
-
     @Inject(forwardRef(() => OrganizationService))
     private organizationService: OrganizationService,
-
     @Inject(forwardRef(() => UsersService))
     private userService: UsersService,
+    private readonly roleHierarchyService: RoleHierarchyService,
+    private readonly roleService: RoleService
   ) {}
 
   async create(
@@ -83,31 +83,68 @@ export class UserOrganizationService {
     return role;
   }
 
-  async update(updateRoleDto: UpdateRoleDto, organizationId: number) {
-    const role = await this.roleRepository.findOne({
-      where: { id: updateRoleDto.roleId },
-    })
-
-    const newRole = this.userOrganizationRepository.update(
-      {
-        organization: {id:organizationId},
-        user: {id:updateRoleDto.userId},
-      },
-      { role: role},
-    );
-
-    return newRole;
+  findOneById(userOrganizationId:number): Promise<UserOrganizations> {
+    return this.userOrganizationRepository.findOne({
+      where: {id:userOrganizationId},
+    });
   }
 
-  async remove(organizationId: number, userId: number) {
+  findOneByIdWithRoleAndOrganization(userOrganizationId:number): Promise<UserOrganizations> {
+    return this.userOrganizationRepository.findOne({
+      where: {id:userOrganizationId},
+      relations:{
+        role:true,
+        organization:true
+      }
+    });
+  }
+
+  async update(context:UserContext, roleToUpdate:Roles, userOrganizationId:number) {
+    const { contextRole,contextOrganizationId } = context;
+
+    this.roleHierarchyService.canManageRole(contextRole,roleToUpdate);
+
+    const userOrganization = await this.findOneByIdWithRoleAndOrganization(userOrganizationId);
+
+    if(!userOrganization){
+      throw new NotFoundException('User organization not found');
+    }
+
+    if( userOrganization.organization.id !== contextOrganizationId ){
+      throw new UnauthorizedException('You are not authorized to update this user organization');
+    }
+
+    const role = await this.roleService.getRoleByName(roleToUpdate);
+
+    if(!role){
+      throw new NotFoundException('Role not found');
+    }
+
+    await this.userOrganizationRepository.update(userOrganizationId,{role:role});
+  }
+
+  async toggleStatus(userContext:UserContext, userOrganizationId:number) {
+    const { contextRole:contextRole, contextOrganizationId:contextOrganizationId } = userContext;
+    const userOrganization = await this.findOneByIdWithRoleAndOrganization(userOrganizationId);
+
+    if(!userOrganization){
+      throw new NotFoundException('User organization not found');
+    }
+
+    if( userOrganization.organization.id !== contextOrganizationId ){
+      throw new UnauthorizedException('You are not authorized to update this user organization');
+    }
+
+    const { role } = userOrganization
+    
+    this.roleHierarchyService.canManageRole(contextRole,role.name);
+
     await this.userOrganizationRepository.update(
+      userOrganizationId,
       {
-        organization: {id:organizationId},
-        user: {id:userId},
-      },
-      { isDeleted: true },
-    );
-    return { message: 'Role deleted successfully' };
+        isDeleted: !userOrganization.isDeleted
+      });
+    return { message: 'Role status updated successfully' };
   }
 
   async getUserOrganizationRole(userId: number, organizationId: number) {

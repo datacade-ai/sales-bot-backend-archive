@@ -15,7 +15,7 @@ export class CampaignController {
     private readonly campaignV2Service:CampaignsV2Service,
   ) {}
 
-  @Role([ Roles.SUPER_USER, Roles.ORGANIZATION_OWNER, Roles.ORGANIZATION_MEMBER ])
+  @Role([ Roles.SUPER_USER, Roles.ORGANIZATION_OWNER, Roles.ORGANIZATION_MEMBER, Roles.ORGANIZATION_ADMIN ])
   @Post()
   @ApiOperation({summary:'Create Campaign'})
   @UsePipes(new ValidationPipe({ transform: true }))
@@ -26,7 +26,7 @@ export class CampaignController {
     return this.campaignV2Service.createCampaign(userOrganization.id,mainCampaignDto)
   }
 
-  @Role([ Roles.SUPER_USER, Roles.ORGANIZATION_OWNER, Roles.ORGANIZATION_MEMBER ])
+  @Role([ Roles.SUPER_USER, Roles.ORGANIZATION_OWNER, Roles.ORGANIZATION_MEMBER, Roles.ORGANIZATION_ADMIN ])
   @Get()
   async getCampaigns(@UserOrganizationsPermissions() userOrganizationIds:number[] ) {
     return this.campaignV2Service.getCampaignsForOrganization( userOrganizationIds )

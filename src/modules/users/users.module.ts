@@ -27,7 +27,18 @@ import { AiCommunicationModule } from '../ai-communication/aiCommunication.modul
     AiCommunicationModule
   ],
   controllers: [UsersController,UserInviteController  ],
-  providers: [UsersService, PasswordHashingService, AuthGuard , UserInviteService, UserInviteRepository ],
-  exports: [UsersService, PasswordHashingService,UserInviteService],
+  providers: [
+    UsersService, 
+    PasswordHashingService, 
+    AuthGuard , 
+    UserInviteService, 
+    UserInviteRepository
+  ],
+  exports: [
+    UsersService, 
+    PasswordHashingService,
+    UserInviteService,
+    
+  ],
 })
 export class UsersModule {}

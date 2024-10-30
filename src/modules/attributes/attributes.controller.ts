@@ -24,7 +24,7 @@ import { Roles } from 'src/common/db/seeds/utils/enums';
 export class AttributesController {
   constructor(private readonly attributesService: AttributesService) {}
 
-  @Role([ Roles.SUPER_USER, Roles.ORGANIZATION_OWNER, Roles.ORGANIZATION_MEMBER ])
+  @Role([ Roles.SUPER_USER, Roles.ORGANIZATION_OWNER, Roles.ORGANIZATION_MEMBER, Roles.ORGANIZATION_ADMIN ])
   @ApiOperation({ summary: 'Create Attribute' })
   @ApiResponse({ status: 201, description: 'Attribute Created', type: CreateAttributeDto })
   @Post()
@@ -32,13 +32,13 @@ export class AttributesController {
     return this.attributesService.create(createAttributeDto, user);
   }
 
-  @Role([ Roles.SUPER_USER, Roles.ORGANIZATION_OWNER, Roles.ORGANIZATION_MEMBER ])
+  @Role([ Roles.SUPER_USER, Roles.ORGANIZATION_OWNER, Roles.ORGANIZATION_MEMBER, Roles.ORGANIZATION_ADMIN ])
   @Get()
   findAll() {
     return this.attributesService.findAll();
   }
 
-  @Role([ Roles.SUPER_USER, Roles.ORGANIZATION_OWNER, Roles.ORGANIZATION_MEMBER ])
+  @Role([ Roles.SUPER_USER, Roles.ORGANIZATION_OWNER, Roles.ORGANIZATION_MEMBER, Roles.ORGANIZATION_ADMIN ])
   @ApiOperation({ summary: 'Get Attribute By roleId'})
   @ApiResponse({ status: 200, description: 'Attribute Found'})
   @Get('/me')
@@ -46,7 +46,7 @@ export class AttributesController {
     return this.attributesService.findOne(user.id,organization.id);
   }
 
-  @Role([ Roles.SUPER_USER, Roles.ORGANIZATION_OWNER, Roles.ORGANIZATION_MEMBER ])
+  @Role([ Roles.SUPER_USER, Roles.ORGANIZATION_OWNER, Roles.ORGANIZATION_MEMBER, Roles.ORGANIZATION_ADMIN ])
   @Patch(':id')
   update(
     @Param('id') id: string,
@@ -55,7 +55,7 @@ export class AttributesController {
     return this.attributesService.update(+id, updateAttributeDto);
   }
 
-  @Role([ Roles.SUPER_USER, Roles.ORGANIZATION_OWNER, Roles.ORGANIZATION_MEMBER ])
+  @Role([ Roles.SUPER_USER, Roles.ORGANIZATION_OWNER, Roles.ORGANIZATION_MEMBER, Roles.ORGANIZATION_ADMIN ])
   @Delete(':id')
   remove(@Param('id') id: string) {
     return this.attributesService.remove(+id);

@@ -51,7 +51,7 @@ export class MailController {
   async microsoftAuth() {}
 
   // Microsoft Auth Callback
-  @Role([Roles.SUPER_USER, Roles.ORGANIZATION_OWNER, Roles.ORGANIZATION_MEMBER])
+  @Role([Roles.SUPER_USER, Roles.ORGANIZATION_OWNER, Roles.ORGANIZATION_MEMBER, Roles.ORGANIZATION_ADMIN ])
   @Get('auth/microsoft/callback')
   @UseGuards(MicrosoftGuard)
   async microsoftAuthCallback() {
@@ -59,14 +59,14 @@ export class MailController {
   }
 
   // Google Auth Callback
-  @Role([Roles.SUPER_USER, Roles.ORGANIZATION_OWNER, Roles.ORGANIZATION_MEMBER])
+  @Role([ Roles.SUPER_USER, Roles.ORGANIZATION_OWNER, Roles.ORGANIZATION_MEMBER, Roles.ORGANIZATION_ADMIN ])
   @Get('auth/google/callback')
   @UseGuards(GoogleAuthGuard)
   async googleAuthCallback() {
     return {message: "Mailbox Sucessfully added"}
   }
 
-  @Role([Roles.SUPER_USER, Roles.ORGANIZATION_OWNER, Roles.ORGANIZATION_MEMBER])
+  @Role([ Roles.SUPER_USER, Roles.ORGANIZATION_OWNER, Roles.ORGANIZATION_MEMBER, Roles.ORGANIZATION_ADMIN ])
   @Post('send-email')
   async sendEmail(
     @UserOrganization() userOrganization:UserOrganizations,
@@ -107,7 +107,7 @@ export class MailController {
     }
   }
 
-  @Role([Roles.SUPER_USER, Roles.ORGANIZATION_OWNER, Roles.ORGANIZATION_MEMBER])
+  @Role([ Roles.SUPER_USER, Roles.ORGANIZATION_OWNER, Roles.ORGANIZATION_MEMBER, Roles.ORGANIZATION_ADMIN ])
   @Get('get-mailboxes')
   async getMailboxes(
     @Organization() organization:Organizations,
@@ -116,13 +116,13 @@ export class MailController {
     return this.mailService.getMailboxesByUserOrganizationIdsAndOrganization(userOrganizationIds,organization.id);
   }
 
-  @Role([Roles.SUPER_USER, Roles.ORGANIZATION_OWNER, Roles.ORGANIZATION_MEMBER])
+  @Role([ Roles.SUPER_USER, Roles.ORGANIZATION_OWNER, Roles.ORGANIZATION_MEMBER, Roles.ORGANIZATION_ADMIN ])
   @Post("set-signature")
   setSignature(@Organization() organization:Organizations,@Body() addSignatureDto:AddSignatureDto){
     return this.mailService.setMailboxSignature(organization,addSignatureDto.mailboxId,addSignatureDto.signature);
   }
 
-  @Role([Roles.SUPER_USER, Roles.ORGANIZATION_OWNER, Roles.ORGANIZATION_MEMBER])
+  @Role([ Roles.SUPER_USER, Roles.ORGANIZATION_OWNER, Roles.ORGANIZATION_MEMBER, Roles.ORGANIZATION_ADMIN ])
   @Get('get-threads')
   async getThreads(
     @UserOrganizationsPermissions() userOrganizationIds:number[]
@@ -130,7 +130,7 @@ export class MailController {
     return this.threadManagerService.getThreadForUser( userOrganizationIds );
   }
 
-  @Role([ Roles.SUPER_USER, Roles.ORGANIZATION_OWNER, Roles.ORGANIZATION_MEMBER ])
+  @Role([ Roles.SUPER_USER, Roles.ORGANIZATION_OWNER, Roles.ORGANIZATION_MEMBER, Roles.ORGANIZATION_ADMIN ])
   @Get('get-emails-for-thread')
   async getEmailsForThread(
     @Query("threadId") threadId:string
@@ -138,7 +138,7 @@ export class MailController {
     return this.threadManagerService.getEmailsForThread(threadId);
   }
 
-  @Role([Roles.SUPER_USER, Roles.ORGANIZATION_OWNER, Roles.ORGANIZATION_MEMBER])
+  @Role([ Roles.SUPER_USER, Roles.ORGANIZATION_OWNER, Roles.ORGANIZATION_MEMBER, Roles.ORGANIZATION_ADMIN ])
   @Post('set-mailbox-active')
   @UsePipes(new ValidationPipe({transform: true}))
   async setMailboxActive(
@@ -148,7 +148,7 @@ export class MailController {
     return this.mailService.setMailboxActive(organization,setMailboxActiveDto);
   }
 
-  @Role([Roles.SUPER_USER, Roles.ORGANIZATION_OWNER, Roles.ORGANIZATION_MEMBER])
+  @Role([ Roles.SUPER_USER, Roles.ORGANIZATION_OWNER, Roles.ORGANIZATION_MEMBER, Roles.ORGANIZATION_ADMIN ])
   @Post('reply')
   async replyEmail(
     @Organization() organization:Organizations,
@@ -157,7 +157,7 @@ export class MailController {
     return this.threadManagerService.replyToThread(replyEmailDto);
   }
 
-  @Role([Roles.SUPER_USER, Roles.ORGANIZATION_OWNER, Roles.ORGANIZATION_MEMBER])
+  @Role([ Roles.SUPER_USER, Roles.ORGANIZATION_OWNER, Roles.ORGANIZATION_MEMBER, Roles.ORGANIZATION_ADMIN ])
   @Post('mark-as-read')
   async markAsRead(
     @Query("threadId") threadId: string

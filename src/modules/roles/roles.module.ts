@@ -10,16 +10,25 @@ import { UsersModule } from 'src/modules/home/redacted';
 import { AuthModule } from 'src/modules/auth/auth.module';
 import {RoleService} from './role.service';
 import {Role} from './entities/roles.entity'
+import { RoleHierarchyService } from './service/role-hierarchy.service';
 
 @Module({
   controllers: [RolesController],
-  providers: [UserOrganizationService,RoleService],
+  providers: [
+    UserOrganizationService,
+    RoleService,
+    RoleHierarchyService
+  ],
   imports: [
     TypeOrmModule.forFeature([UserOrganizations, Users, Organizations,Role]),
     forwardRef(() => OrganizationModule),
     forwardRef(() => UsersModule),
     forwardRef(() => AuthModule)
   ],
-  exports: [UserOrganizationService,RoleService],
+  exports: [
+    UserOrganizationService,
+    RoleService,
+    RoleHierarchyService
+  ],
 })
 export class RolesModule {}

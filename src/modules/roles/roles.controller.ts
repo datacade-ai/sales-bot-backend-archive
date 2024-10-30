@@ -4,12 +4,10 @@ import {
   Post,
   Body,
   Patch,
-  Param,
-  Delete,
+  Param
 } from '@nestjs/common';
 import { UserOrganizationService } from './userOrganization.service';
 import { CreateRoleDto } from './dto/create-role.dto';
-import { UpdateRoleDto } from './dto/update-role.dto';
 import { ApiTags } from '@nestjs/swagger';
 import { PayloadDto } from 'src/guards/dto/payload.dto';
 import { User } from 'src/decorators/user.decorator';
@@ -18,25 +16,28 @@ import { UserOrganization } from 'src/decorators/userOrganization.decorator';
 import { UserOrganizations } from './entities/userOrganization.entity';
 import { Role } from 'src/guards/role.decorator';
 import { Roles } from 'src/common/db/seeds/utils/enums';
+import { UserOrganizationRole } from 'src/decorators/user-organization-role.decorator';
+import { Organization } from 'src/decorators/organization.decorator';
+import { Organizations } from '../organization/entities/organization.entity';
 
 @ApiTags('roles')
 @Controller('roles')
 export class RolesController {
   constructor(private readonly rolesService: UserOrganizationService) {}
 
-  @Role([Roles.SUPER_USER, Roles.ORGANIZATION_OWNER, Roles.ORGANIZATION_MEMBER])
+  @Role([Roles.SUPER_USER, Roles.ORGANIZATION_OWNER, Roles.ORGANIZATION_MEMBER, Roles.ORGANIZATION_ADMIN])
   @Post()
   create(@Body() createRoleDto: CreateRoleDto, @User() user:Users) {
     return this.rolesService.create(createRoleDto, user.id);
   }
 
-  @Role([Roles.SUPER_USER, Roles.ORGANIZATION_OWNER, Roles.ORGANIZATION_MEMBER])
+  @Role([Roles.SUPER_USER, Roles.ORGANIZATION_OWNER, Roles.ORGANIZATION_MEMBER, Roles.ORGANIZATION_ADMIN])
   @Get()
   findAll(@UserOrganization() userOrganization:UserOrganizations) {
     return this.rolesService.findAll(userOrganization.id);
   }
 
-  @Role([Roles.SUPER_USER, Roles.ORGANIZATION_OWNER, Roles.ORGANIZATION_MEMBER])
+  @Role([Roles.SUPER_USER, Roles.ORGANIZATION_OWNER, Roles.ORGANIZATION_MEMBER, Roles.ORGANIZATION_ADMIN])
   @Get(':userId')
   findOne(
     @Param('userId') userId: number,
@@ -46,24 +47,32 @@ export class RolesController {
     return this.rolesService.findOne(userOrganization.id, userId);
   }
 
-  @Role([Roles.SUPER_USER, Roles.ORGANIZATION_OWNER, Roles.ORGANIZATION_MEMBER])
-  @Patch()
+  @Role([Roles.SUPER_USER, Roles.ORGANIZATION_OWNER, Roles.ORGANIZATION_ADMIN])
+  @Patch('/user-organization/:userOrganizationId')
   update(
-    updateRoleDto: UpdateRoleDto,
-    @User() user:PayloadDto
+    @Param('userOrganizationId') userOrganizationId: number,
+    @Body() body: { role: Roles },
+    @UserOrganizationRole() contextRole: Roles,
+    @User() user:Users,
+    @Organization() organization:Organizations
   ) {    
-    const userOrganization = user.userOrganizationId[0]; 
-    return this.rolesService.update(updateRoleDto, userOrganization.id);
+
+    return this.rolesService.update(
+      { contextRole:contextRole,contextUserId:user.id,contextOrganizationId:organization.id },
+      body.role,
+      userOrganizationId
+    );
   }
 
-  @Role([Roles.SUPER_USER, Roles.ORGANIZATION_OWNER, Roles.ORGANIZATION_MEMBER])
-  @Delete(':userId')
+  @Role([Roles.SUPER_USER, Roles.ORGANIZATION_OWNER, Roles.ORGANIZATION_ADMIN])
+  @Patch('user-organization/:userOrganizationId/toggle-status')
   remove(
-    @Param('userId') userId: number,
-    @User() user:PayloadDto
+    @Param('userOrganizationId') userOrganizationId: number,
+    @UserOrganizationRole() contextRole: Roles,
+    @Organization() organization:Organizations
   ) {
-    const userOrganization = user.userOrganizationId[0];
-
-    return this.rolesService.remove(userOrganization.id, userId);
+    return this.rolesService.toggleStatus(
+      { contextRole:contextRole,contextOrganizationId:organization.id},
+      userOrganizationId);
   }
 }

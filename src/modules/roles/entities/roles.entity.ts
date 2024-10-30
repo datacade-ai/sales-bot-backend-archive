@@ -6,6 +6,7 @@ import {
   OneToMany
 } from 'typeorm';
 import { BaseEmbeddedEntity } from 'src/entity-base/base-embedded.entity';
+import { Roles } from 'src/common/db/seeds/utils/enums';
 
 @Entity({ name: 'roles' })
 export class Role extends BaseEntity{
@@ -13,7 +14,7 @@ export class Role extends BaseEntity{
   baseColumn: BaseEmbeddedEntity
 
   @Column()
-  name: string;
+  name: Roles;
 
   @OneToMany(() => UserInvite, (userInvite) => userInvite.role)
   usersInvites: UserInvite[];

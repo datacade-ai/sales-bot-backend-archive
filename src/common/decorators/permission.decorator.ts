@@ -15,7 +15,7 @@ export const UserOrganizationsPermissions = createParamDecorator(
 
     const userOrganizationRepository = dataSource.getRepository(UserOrganizations);
 
-    if ( user.role === Roles.ORGANIZATION_OWNER ) {
+    if ( [ Roles.ORGANIZATION_OWNER, Roles.ORGANIZATION_ADMIN ].includes(user.role) ) {
 
       const userOrganizations = await userOrganizationRepository.find({
         where:{

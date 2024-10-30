@@ -17,14 +17,14 @@ export class AiCommunicationController {
         private readonly languageService: LanguageService
     ) {}
 
-    @Role([ Roles.SUPER_USER, Roles.ORGANIZATION_OWNER, Roles.ORGANIZATION_MEMBER ])
+    @Role([ Roles.SUPER_USER, Roles.ORGANIZATION_OWNER, Roles.ORGANIZATION_MEMBER, Roles.ORGANIZATION_ADMIN ])
     @UsePipes(new ValidationPipe({ transform: true }))
     @Post('generate-email')
     async generateEmail(@Body() generateEmailDto: GenerateEmailDto) {
         return this.generateEmailService.generateEmail(generateEmailDto);
     }
 
-    @Role([ Roles.SUPER_USER, Roles.ORGANIZATION_OWNER, Roles.ORGANIZATION_MEMBER ])
+    @Role([ Roles.SUPER_USER, Roles.ORGANIZATION_OWNER, Roles.ORGANIZATION_MEMBER, Roles.ORGANIZATION_ADMIN ])
     @Get('approaches')
     async getApproaches() {
         return this.generateEmailService.getApproaches();

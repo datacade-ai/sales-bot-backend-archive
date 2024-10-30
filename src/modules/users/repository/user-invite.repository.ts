@@ -35,5 +35,20 @@ export class UserInviteRepository {
       throw new BadRequestException(error);
     });
   }
+
+  async deleteUserInviteById(id: number) {
+    return this.userInviteRepository.delete({ id }).catch((error) => {
+      throw new BadRequestException(error);
+    });
+  }
+
+  async findUserInviteById(id: number): Promise<UserInvite | undefined> {
+    return this.userInviteRepository.findOne({
+       where: { id },
+       relations:{ role: true }
+       }).catch((error) => {
+      throw new BadRequestException(error);
+    });
+  }
 }
 

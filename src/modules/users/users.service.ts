@@ -29,7 +29,7 @@ export class UsersService {
     private readonly userInviteService: UserInviteService
   ) {}
 
-  private async associateUserWithOrganization( userId: number, organizationId: number, roleName: string , inviteToken: string): Promise<void> {
+  private async associateUserWithOrganization( userId: number, organizationId: number, roleName: Roles , inviteToken: string): Promise<void> {
 
     if ( ! organizationId || ! roleName ) {
       return;
@@ -175,7 +175,7 @@ export class UsersService {
     
     const user = this.userRepository.create(createUserDto);
     const savedUser = await this.userRepository.save(user);
-    const role = await this.roleService.getRoleByName('OrganizationUser');
+    const role = await this.roleService.getRoleByName(Roles.ORGANIZATION_ADMIN);
     const roleDto:CreateRoleDto = {
       userId: savedUser.id,
       organizationId: organizationId,
