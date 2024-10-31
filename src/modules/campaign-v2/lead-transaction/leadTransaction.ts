@@ -50,6 +50,8 @@ export class LeadTransaction {
                 }
             });
 
+            console.log("organizationLeadWithRelations->",organizationLeadWithRelations);
+            
             const { lead  } = organizationLeadWithRelations
             const random = this.selectRandomFromArray(organizationLeadWithRelations.persona.painPoints.length);
             const randomProofPoint = this.selectRandomFromArray(organizationLeadWithRelations.campaign.proofPoints.length);
