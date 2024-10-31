@@ -1,5 +1,5 @@
 import { Type } from 'class-transformer';
-import { IsString, IsNotEmpty,IsNumber,IsArray, IsEnum, ValidateNested } from 'class-validator';
+import { IsString, IsNotEmpty,IsNumber,IsArray, IsEnum, ValidateNested, ArrayNotEmpty } from 'class-validator';
 import { Campaign } from '../entities/campaigns.entity';
 import { ApiProperty } from '@nestjs/swagger';
 import { CreatePersonaDto } from './create-persona.dto';
@@ -70,4 +70,9 @@ export class CampaignDetailsDto {
     @IsArray()
     @ValidateNested({each: true})
     instructions: EmailInstructions[];
+
+    @ApiProperty({type: String})
+    @IsString({each:true})
+    @ArrayNotEmpty()    
+    proofPoints: string[];
 }
