@@ -10,6 +10,7 @@ import { URL } from "url";
 import { EmailPollDto } from "./dto/email-poll.dto";
 import { UserSignupDto } from "./dto/user-signup.dto";
 import { CommonUtils } from "src/utils/common-utils";
+import { ClassificationType } from "./enum/classfication-type.enum";
 
 @Injectable()
 export class AiCommunicationService {
@@ -121,6 +122,25 @@ export class AiCommunicationService {
 
         } else {
             this.logger.error('Failed to fetch data for invited user');
+            this.logger.error(response.data);
+        }
+    }
+
+    async classifyEmail(email:string){
+        const url = this.url.href + 'v2/classify_email';
+        const data = { email }
+
+        const response:AxiosResponse = await axios.post(url, data, {
+            validateStatus: () => {
+                return true;
+            }
+        })
+
+        if(response.status === 200){
+            this.logger.log('Email classified successfully');
+            return response.data.category as ClassificationType;
+        } else {
+            this.logger.error('Failed to classify email');
             this.logger.error(response.data);
         }
     }

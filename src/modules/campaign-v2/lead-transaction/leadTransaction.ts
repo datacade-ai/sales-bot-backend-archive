@@ -59,7 +59,7 @@ export class LeadTransaction {
                     leadId: organizationLeadWithRelations.lead.id,
                     campaignId: organizationLeadWithRelations.campaign.id,
                     lead,
-                    userOrganizationId: organizationLeadWithRelations.baseColumn.userOrganizationId
+                    userOrganizationId: organizationLeadWithRelations.userOrganizationId
                 },
                 organization_name: organizationLeadWithRelations.organization.name,
                 recipient_employee_name: organizationLeadWithRelations.lead.firstName + " " + organizationLeadWithRelations.lead.lastName,
@@ -90,7 +90,7 @@ export class LeadTransaction {
                     lead 
                 });
 
-            return {message:"Data saved successfully"}
+            return { message:"Data saved successfully" }
         } catch (error) {
             await queryRunner.rollbackTransaction();
             this.logger.error(error.message)

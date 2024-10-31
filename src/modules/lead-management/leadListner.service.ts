@@ -16,7 +16,6 @@ import { LeadStatus } from "./enum/lead-status.enum";
 import { NotificationDto } from "../events/dto/notification.dto";
 import { LeadRepliedDto } from "./dto/lead-replied.dto";
 import { CampaignsV2Service } from "../campaign-v2/campaignsv2.service";
-import { CommonUtils } from "src/utils/common-utils";
 
 @Injectable()
 export class LeadListenerService {
@@ -83,18 +82,17 @@ export class LeadListenerService {
           personaId:data.personaId,
           recipientCompany:data.recipientCompany,
           talkingPoints:data.response.research,
-          campaignId:data.response.campaign_id
+          campaignId:data.response.campaign_id,
+          userOrganizationId
       } 
 
-      const organizationLeadWithUserOrganizationId = CommonUtils.addUserOrganizationId( organizationLead,userOrganizationId )
       
       const where:FindOptionsWhere<OrganizationLead> = {
           leadId:data.lead.id,
           organizationId:organization.id,
           recipientCompanyId:data.recipientCompany.id
       }
-      
-      const newOrganizationLead = await data.queryRunner.updateOrCreate<OrganizationLead>(OrganizationLead,where,organizationLeadWithUserOrganizationId)
+      const newOrganizationLead = await data.queryRunner.updateOrCreate<OrganizationLead>(OrganizationLead,where,organizationLead)
 
       return newOrganizationLead
     } catch (error) {

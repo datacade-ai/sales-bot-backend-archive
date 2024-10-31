@@ -6,13 +6,11 @@ import { RecipientCompany } from 'src/modules/recipient-company/entities/recipie
 import { Campaign } from 'src/modules/campaign-v2/entities/campaigns.entity';
 import { Persona } from 'src/modules/campaign-v2/entities/personas.entity';
 import { LeadStatus } from '../enum/lead-status.enum';
-import { BaseEmbeddedEntity } from 'src/entity-base/base-embedded.entity';
+import { UserOrganizations } from 'src/modules/roles/entities/userOrganization.entity';
 
 @Entity('organization_leads')
 @Unique(['organization', 'lead', 'recipientCompany'])
 export class OrganizationLead extends BaseEntity {
-  @Column(() => BaseEmbeddedEntity, { prefix: '' } )
-  baseColumn: BaseEmbeddedEntity
 
   @ManyToOne(() => Organizations)
   @JoinColumn({ name: 'organization_id', foreignKeyConstraintName: 'organization-OrganizationLead' })
@@ -67,4 +65,8 @@ export class OrganizationLead extends BaseEntity {
 
   @Column({name:'user_organization_id',nullable:true})
   userOrganizationId:number; // For pagination package
+
+  @ManyToOne(()=>UserOrganizations)
+  @JoinColumn({name:'user_organization_id'})
+  userOrganization:UserOrganizations;
 }

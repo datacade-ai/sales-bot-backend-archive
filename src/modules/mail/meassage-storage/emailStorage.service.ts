@@ -14,6 +14,8 @@ import { ChannelsEnum} from "src/modules/lead-management/entities/leadCommunicat
 import { CreateLeadCommunicationDto } from "src/modules/lead-management/dto/lead-communication.dto";
 import { LeadManagementService } from "src/modules/lead-management/leadManagement.service";
 import { CommonUtils } from "src/utils/common-utils";
+import { AiCommunicationService } from "src/modules/ai-communication/aiCommunication.service";
+import { ClassificationType } from "src/modules/ai-communication/enum/classfication-type.enum";
 @Injectable()
 export class EmailStorage{
 
@@ -30,7 +32,10 @@ export class EmailStorage{
         private readonly eventEmitter: EventEmitter2,
 
         @Inject(LeadManagementService)
-        private readonly leadManagementService: LeadManagementService
+        private readonly leadManagementService: LeadManagementService,
+
+        @Inject(AiCommunicationService)
+        private readonly aiCommunicationService: AiCommunicationService
     ){}
 
     @OnEvent(Events.EMAIL_SENT)
@@ -40,12 +45,13 @@ export class EmailStorage{
         const threadWithUserOrganization = CommonUtils.addUserOrganizationId(thread, userOrganizationId);
 
         const savedThread = await this.emailThreadRepository.save(threadWithUserOrganization);
-
+        
         this.eventEmitter.emit(Events.SCHEDULE_FOLLOWUP, threadDto.generatedMessage.id);
         return savedThread;
     }
 
     async createSentRec(sentRecDto: EmailSentRecDto): Promise<EmailThreadCommunication>{
+        let mailClassfication:ClassificationType = null;
         const sentRec = this.emailSentRecRepository.create(sentRecDto);
 
         const existingMessage = await this.emailSentRecRepository.findOne({where: {messageId: sentRecDto.messageId}});
@@ -53,6 +59,12 @@ export class EmailStorage{
         if (existingMessage) {
             this.logger.debug(`Message not saved to db: message already exists. MessageId: ${sentRecDto.messageId}`);
             return null;
+        }
+
+        if(sentRecDto.isIncoming){
+            const bodyInString = CommonUtils.decodeEmailBody(sentRecDto.body);
+            mailClassfication = await this.aiCommunicationService.classifyEmail(bodyInString);
+            sentRec.classificationType = mailClassfication;
         }
 
         const newMessage = await this.emailSentRecRepository.save(sentRec);
@@ -66,7 +78,7 @@ export class EmailStorage{
         }
         
         this.eventEmitter.emit(Events.LEAD_COMMUNICATED, leadCommunicationDto);
-        this.eventEmitter.emit(Events.MARK_AS_UNREAD, {threadId: sentRecDto.threadId});
+        this.eventEmitter.emit(Events.MARK_AS_UNREAD, {threadId: sentRecDto.threadId, classificationType: mailClassfication });
         return newMessage;
     }
 

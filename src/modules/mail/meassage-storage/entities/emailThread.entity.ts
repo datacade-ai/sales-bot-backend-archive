@@ -3,6 +3,7 @@ import { GenerateMessage } from "src/modules/generated-email-management/entities
 import { Column,Entity,JoinColumn, OneToOne, ManyToOne } from "typeorm";
 import { MailboxAccount } from "../../entities/mailboxAccount.entity";
 import { BaseEmbeddedEntity } from "src/entity-base/base-embedded.entity";
+import { ClassificationType } from "src/modules/ai-communication/enum/classfication-type.enum";
 
 @Entity({name: 'email_threads'})
 export class EmailThreads extends BaseEntity{
@@ -34,4 +35,7 @@ export class EmailThreads extends BaseEntity{
 
     @Column({name: 'is_read', default: false})
     isRead: boolean;
+
+    @Column({name: 'classification_type', default: ClassificationType.NO_RESPONSE, type:"text"})
+    classificationType: ClassificationType;
 }

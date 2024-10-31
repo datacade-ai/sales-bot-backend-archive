@@ -10,7 +10,6 @@ import { EmailStorage } from '../meassage-storage/emailStorage.service';
 import { EmailSentRecDto } from '../meassage-storage/dto/emailSentRec.dto';
 import { gmail_v1 } from 'googleapis';
 import { EventEmitter2 } from '@nestjs/event-emitter';
-import { GeneratedMessageService } from 'src/modules/generated-email-management/generatedMessage.service';
 import { Events } from 'src/events/events.enum';
 import { EmailThreads } from '../meassage-storage/entities/emailThread.entity';
 import { LeadRepliedDto } from 'src/modules/lead-management/dto/lead-replied.dto';
@@ -38,9 +37,6 @@ export class GCloudProvider{
 
         @Inject(EventEmitter2)
         private readonly eventEmitter: EventEmitter2,
-
-        @Inject(GeneratedMessageService)
-        private readonly generatedMessageService: GeneratedMessageService
     ){
         this.logger.log('Connecting to google cloud');
         this.pubsub = new PubSub({

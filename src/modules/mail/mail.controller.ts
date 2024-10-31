@@ -19,6 +19,7 @@ import { Roles } from 'src/common/db/seeds/utils/enums';
 import { UserOrganizationsPermissions } from 'src/common/decorators/permission.decorator';
 import { UserOrganization } from 'src/decorators/userOrganization.decorator';
 import { UserOrganizations } from '../roles/entities/userOrganization.entity';
+import { ClassificationType } from '../ai-communication/enum/classfication-type.enum';
 
 @Controller('mail')
 export class MailController {
@@ -125,9 +126,10 @@ export class MailController {
   @Role([ Roles.SUPER_USER, Roles.ORGANIZATION_OWNER, Roles.ORGANIZATION_MEMBER, Roles.ORGANIZATION_ADMIN ])
   @Get('get-threads')
   async getThreads(
-    @UserOrganizationsPermissions() userOrganizationIds:number[]
+    @UserOrganizationsPermissions() userOrganizationIds:number[],
+    @Query("classificationType") classificationType:ClassificationType
   ) {
-    return this.threadManagerService.getThreadForUser( userOrganizationIds );
+    return this.threadManagerService.getThreadForUser( userOrganizationIds, classificationType );
   }
 
   @Role([ Roles.SUPER_USER, Roles.ORGANIZATION_OWNER, Roles.ORGANIZATION_MEMBER, Roles.ORGANIZATION_ADMIN ])

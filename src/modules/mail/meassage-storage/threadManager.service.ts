@@ -14,6 +14,7 @@ import { EmailService } from "../email.service";
 import { EmailDto } from "../dto/email.dto";
 import { OnEvent } from "@nestjs/event-emitter";
 import { Events } from "src/events/events.enum";
+import { ClassificationType } from "src/modules/ai-communication/enum/classfication-type.enum";
 
 @Injectable()
 export class ThreadManagerService {
@@ -37,26 +38,31 @@ export class ThreadManagerService {
         private emailThreadCommunicationRepository: Repository<EmailThreadCommunication>,
     ) {}
 
-    async getThreadForUser( userOrganizationIds:number[] ) {
-        const threads = this.threadRepository
+    async getThreadForUser( userOrganizationIds:number[], classificationType?: ClassificationType ) {
+        const queryBuilder = this.threadRepository
             .createQueryBuilder('emailThreads')
             .leftJoin('emailThreads.generatedMessage', 'generatedMessage')
             .leftJoin('generatedMessage.lead', 'lead')
             .leftJoin('generatedMessage.campaign', 'campaign')
-            .where('emailThreads.baseColumn.userOrganizationId IN (:...userOrganizationIds)', {userOrganizationIds} )
-            .select(
-                [
-                    "emailThreads.threadId",
-                    "emailThreads.createdAt",
-                    "emailThreads.lastInteractedAt",
-                    "emailThreads.isRead",
-                    "generatedMessage.subject",
-                    "lead.firstName",
-                    "lead.lastName",
-                    "lead.email",
-                    "lead.photoURL"
-                ]
-            )
+            .where('emailThreads.baseColumn.userOrganizationId IN (:...userOrganizationIds)', {userOrganizationIds});
+
+        if (classificationType) {
+            queryBuilder.andWhere('emailThreads.classificationType = :classificationType', {classificationType});
+        }
+
+        const threads = await queryBuilder
+            .select([
+                "emailThreads.threadId",
+                "emailThreads.createdAt",
+                "emailThreads.lastInteractedAt",
+                "emailThreads.isRead",
+                "emailThreads.classificationType",
+                "generatedMessage.subject",
+                "lead.firstName",
+                "lead.lastName",
+                "lead.email",
+                "lead.photoURL"
+            ])
             .orderBy('emailThreads.lastInteractedAt', 'DESC')
             .getMany();
 
@@ -72,12 +78,13 @@ export class ThreadManagerService {
     }
 
     @OnEvent(Events.MARK_AS_UNREAD)
-    async markAsUnread({threadId}: {threadId: string}): Promise<void> {
+    async markAsUnread({threadId, classificationType}: { threadId: string, classificationType?: ClassificationType }): Promise<void> {
         this.logger.log(`marking thread ${threadId} as unread`);
         await this.threadRepository.update({
             threadId: threadId
         }, {
-            isRead: false
+            isRead: false,
+            ...(classificationType && { classificationType })
         });
     }
 
@@ -147,7 +154,7 @@ export class ThreadManagerService {
 
     async getNextMailbox(userOrganizationId: number):Promise<MailboxAccount> {
         let mailboxes = await this.getValidMailboxes(userOrganizationId);
-        
+
         this.check(mailboxes,"No available mailboxes! please add new mailboxes or activate existing ones!");
 
         const recentlyUsedMailboxes = await this.recentlyUsedMailboxes(userOrganizationId);
