@@ -138,7 +138,7 @@ export class UserInviteService {
   }
 
   async findUserInvitesByOrganizationId(organizationId: number) {
-    return this.userInviteRepository.findUserInvitesByWhereClause({ organizationId });
+    return this.userInviteRepository.findUserInvitesByWhereClause({ organizationId, isDeleted:false });
   }
 
   async removeUserInviteByInviteToken(inviteToken: string) {
