@@ -63,16 +63,14 @@ export class OrganizationService {
     return { message: 'Organization deleted successfully' };
   }
 
-  async getOrganizationStats(organizationId: number): Promise<OrganizationStatsDto> {
+  async getOrganizationStats( userOrganizationIds:number[] ): Promise<OrganizationStatsDto> {
+
     const stats = await this.organizationRepository
       .createQueryBuilder('org')
-      .leftJoin('org.users', 'userOrg','userOrg.isDeleted = false')
-      .leftJoin('userOrg.campaigns', 'campaigns','campaigns.isDeleted = false and campaigns.isActive = true')
+      .innerJoin('org.users', 'userOrg','userOrg.isDeleted = false and userOrg.id IN (:...userOrganizationIds)',{ userOrganizationIds })
+      .innerJoin('userOrg.campaigns', 'campaigns','campaigns.isDeleted = false and campaigns.isActive = true')
       .leftJoin('campaigns.organizationLeads', 'orgLead','orgLead.isDeleted = false ')
-      .where('org.id = :organizationId', { organizationId } 
-        
-      )
-      .andWhere('org.isDeleted = false')
+      .where('org.isDeleted = false')
       .select([
         'COUNT(DISTINCT campaigns.id) as campaignsCount',
         'COUNT(DISTINCT orgLead.leadId) as uniqueLeadsCount',
@@ -81,6 +79,7 @@ export class OrganizationService {
       ])
       .setParameter('repliedStatus', LeadStatus.REPLIED)
       .getRawOne();
+
     return {
       campaignscount: parseInt(stats.campaignscount) || 0,
       uniqueleadscount: parseInt(stats.uniqueleadscount) || 0,
