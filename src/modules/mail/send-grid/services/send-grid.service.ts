@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable } from '@nestjs/common';
 import { OnEvent } from '@nestjs/event-emitter';
 import { ConfigService } from '@nestjs/config';
 import { default as sgMail } from '@sendgrid/mail';
@@ -28,7 +28,7 @@ export class SendGridService {
       await sgMail.send(msg);
       console.log('Email sent successfully');
     } catch (error) {
-      console.error('Error sending email via SendGrid:', JSON.stringify(error));
+      throw new BadRequestException('Error sending email via SendGrid');
     }
   }
 }
