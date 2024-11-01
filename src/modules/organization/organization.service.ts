@@ -64,6 +64,7 @@ export class OrganizationService {
   }
 
   async getOrganizationStats( userOrganizationIds:number[] ): Promise<OrganizationStatsDto> {
+    console.log("userOrganizationIds->",userOrganizationIds);
 
     const stats = await this.organizationRepository
       .createQueryBuilder('org')
