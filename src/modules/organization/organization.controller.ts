@@ -15,6 +15,7 @@ import { Organization } from 'src/decorators/organization.decorator';
 import { Organizations } from './entities/organization.entity';
 import { Role } from 'src/guards/role.decorator';
 import { Roles } from 'src/common/db/seeds/utils/enums';
+import { UserOrganizationsPermissions } from 'src/common/decorators/permission.decorator';
 
 @ApiTags('organization')
 @Controller('organization')
@@ -35,10 +36,12 @@ export class OrganizationController {
   }
   
   @Get('stats') 
-  async getOrganizationStats(@Organization() organization:Organizations) {
-    return this.organizationService.getOrganizationStats(organization.id);
+  async getOrganizationStats(
+    @UserOrganizationsPermissions() userOrganizationIds:number[]
+    
+  ) {
+    return this.organizationService.getOrganizationStats( userOrganizationIds );
   }
-
   @Role([ Roles.SUPER_USER, Roles.ORGANIZATION_OWNER, Roles.ORGANIZATION_MEMBER, Roles.ORGANIZATION_ADMIN ])
   @Get(':id')
   findOne(@Param('id') id: string) {

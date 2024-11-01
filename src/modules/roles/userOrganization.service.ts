@@ -178,11 +178,11 @@ export class UserOrganizationService {
     }
   }
 
-  async getAllOrganizationUsers(organizationId: number): Promise<UserOrganizations[]>{
+  async getAllOrganizationUsers(organizationId: number, isDeleted?:boolean): Promise<UserOrganizations[]>{
     return this.userOrganizationRepository.find({
       where: {
         organization: { id: organizationId },
-        isDeleted: false,
+        ...(isDeleted !== undefined && { isDeleted })
       },
       relations:{
         user:true,
@@ -192,7 +192,7 @@ export class UserOrganizationService {
   }
 
   async getAllOrganizationUsersids(organizationId: number): Promise<number[]>{
-    const roles = await this.getAllOrganizationUsers( organizationId )
+    const roles = await this.getAllOrganizationUsers( organizationId, false )
 
     if (!roles) {
       throw new NotFoundError('No Users in the current organization');
