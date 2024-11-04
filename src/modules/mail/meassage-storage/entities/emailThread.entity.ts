@@ -10,18 +10,19 @@ export class EmailThreads extends BaseEntity{
     @Column(() => BaseEmbeddedEntity, { prefix: false } )
     baseColumn: BaseEmbeddedEntity
 
-    @JoinColumn({name: 'generated_message_id',foreignKeyConstraintName:"generatedMessage-EmailThreads"})
     @OneToOne(()=>GenerateMessage)
+    @JoinColumn({name: 'generated_message_id',foreignKeyConstraintName:"generatedMessage-EmailThreads"})
     generatedMessage: GenerateMessage;
 
-    @Column({name: 'generated_message_id'})
+    //TODO: make this column not nullable
+    @Column({name: 'generated_message_id', nullable: true })
     generatedMessageId: number;
 
     @Column({name: 'thread_id',unique:true})
     threadId: string;
 
-    @JoinColumn({name: 'mailbox_account_id',foreignKeyConstraintName:"mailboxAccount-EmailThreads"})
     @ManyToOne(()=>MailboxAccount)
+    @JoinColumn({name: 'mailbox_account_id',foreignKeyConstraintName:"mailboxAccount-EmailThreads"})
     mailboxAccount: MailboxAccount;
 
     @Column({name: 'mailbox_account_id', nullable: true})
