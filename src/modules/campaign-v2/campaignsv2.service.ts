@@ -143,7 +143,8 @@ export class CampaignsV2Service {
         if (unprocessedCampaigns) {
             const pollDto:EmailPollDto = {
                 campaignId: unprocessedCampaigns.id,
-                organizationId: unprocessedCampaigns.baseColumn.userOrganization.organizationId
+                organizationId: unprocessedCampaigns.baseColumn.userOrganization.organizationId,
+                numEmails: unprocessedCampaigns.leadsPerDay
             }
             console.log("pollDto",pollDto)
             this.eventEmitter.emit(Events.PROCESS_CAMPAIGNS, pollDto);

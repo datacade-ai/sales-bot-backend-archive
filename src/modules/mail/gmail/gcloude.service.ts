@@ -49,8 +49,16 @@ export class GCloudProvider{
 
     private async startMessageProcessing() {
         const subscriptionName = this.configService.get("GCP_SUBSCRIPTION");
-        const subscription = this.pubsub.subscription(subscriptionName);
+        const subscription = this.pubsub.subscription(subscriptionName,{
+          flowControl: {
+            maxMessages: 50,
+            allowExcessMessages: false,
+            maxExtensionMinutes: 10
 
+          }
+        });
+
+        subscription.setMaxListeners(50);
         subscription.on('message', this.messageHandler.bind(this));
         subscription.on('error', (error) => {
             this.logger.error('Error in subscription:', error);
@@ -127,8 +135,9 @@ export class GCloudProvider{
                   generatedMessageId: thread.generatedMessage.id,
                   subject: history.message.subject
                 }
-
+                
                 this.eventEmitter.emit(Events.RECIEVED_NOTIFICATION, payload );
+
                 return;
               }
             });

@@ -49,8 +49,6 @@ export class LeadTransaction {
                     }
                 }
             });
-
-            console.log("organizationLeadWithRelations->",organizationLeadWithRelations);
             
             const { lead  } = organizationLeadWithRelations
             const random = this.selectRandomFromArray(organizationLeadWithRelations.persona.painPoints.length);
@@ -150,7 +148,8 @@ export class LeadTransaction {
         }
 
         const lead = await queryRunner.getOrCreate<Lead>(Lead,{
-            referenceId: response.recipient_employee_apollo.id
+            referenceId: response.recipient_employee_apollo.id,
+            email: response.recipient_employee_apollo.email
         },leadDto);
 
 

@@ -9,7 +9,7 @@ export class EmailThreadCommunication extends BaseEntity {
     @Column(() => BaseEmbeddedEntity, { prefix: false } )
     baseColumn: BaseEmbeddedEntity
 
-    @Column({name: 'message_id'})
+    @Column({ name: 'message_id' , unique: true })
     messageId: string;
 
     @JoinColumn({name: 'thread_id',referencedColumnName: 'threadId'})

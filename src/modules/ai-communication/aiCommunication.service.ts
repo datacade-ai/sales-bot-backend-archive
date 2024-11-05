@@ -39,7 +39,6 @@ export class AiCommunicationService {
                 targetPreviousLeads: campaign.targetPreviousLeads,
                 proofPoints: campaign.proofPoints,
                 personas: campaign.personas,
-
                 orgId: campaign.orgId,
                 campaignId: campaign.id,
                 companyName: campaign.companyName
@@ -74,7 +73,8 @@ export class AiCommunicationService {
             this.logger.log('Campaign sent to AI successfully');
             const pollDto:EmailPollDto = {
                 campaignId: campaign.id,
-                organizationId: campaign.orgId
+                organizationId: campaign.orgId,
+                numEmails: campaign.leadsPerDay
             }
             this.pollEmails(pollDto);
         } else {
@@ -88,7 +88,7 @@ export class AiCommunicationService {
         let data = {
             campaign_id: pollDto.campaignId,
             org_id: pollDto.organizationId,
-            num_emails: 30
+            num_emails: pollDto.numEmails
           } 
 
         const url = this.url.href + 'v1/emails';

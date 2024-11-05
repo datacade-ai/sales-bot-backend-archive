@@ -89,12 +89,7 @@ export class ThreadManagerService {
     }
 
     async getEmailsForThread(threadId: string) {
-        const initialEmails = await this.threadRepository.findOne({
-            where:{threadId},
-            relations:['generatedMessage','mailboxAccount','generatedMessage.lead']
-        })
-
-        const emails = await this.emailThreadCommunicationRepository.find(
+       return this.emailThreadCommunicationRepository.find(
             {
                 where:{
                     threadId,
@@ -103,17 +98,6 @@ export class ThreadManagerService {
                 select:['isIncoming','body','createdAt','messageId']
             }
         );
-
-        const response = [{
-            isIncoming: false,
-            body: Buffer.from(initialEmails.generatedMessage.body).toString('base64'),
-            createdAt: initialEmails.createdAt,
-            messageId: initialEmails.generatedMessage.id,
-            sendFrom: initialEmails.mailboxAccount.email,
-            sentTo: initialEmails.generatedMessage.lead.email
-        },...emails]
-        
-        return response;
     }
 
     async getEmailsForThreads(threadIds: string[]) {

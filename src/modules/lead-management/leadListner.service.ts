@@ -85,13 +85,12 @@ export class LeadListenerService {
           campaignId:data.response.campaign_id,
           userOrganizationId
       } 
-
-      
       const where:FindOptionsWhere<OrganizationLead> = {
           leadId:data.lead.id,
           organizationId:organization.id,
           recipientCompanyId:data.recipientCompany.id
       }
+
       const newOrganizationLead = await data.queryRunner.updateOrCreate<OrganizationLead>(OrganizationLead,where,organizationLead)
 
       return newOrganizationLead
