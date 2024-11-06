@@ -28,11 +28,6 @@ export class Campaign extends BaseEntity {
     })
     status: CampaignStatus;
 
-    @Column({default:0})
-    version: number;
-
-    @Column({ type: 'varchar', nullable: true })
-    reason: string;
     
     @Column({ default: true,name:'is_active' })
     isActive: boolean;
@@ -139,4 +134,17 @@ export class Campaign extends BaseEntity {
 
     @Column({ name:'language_id', nullable:true })
     languageId:number;
+
+    @Column({ name: 'parent_id', nullable: true })
+    parentId: number;
+
+    @ManyToOne(() => Campaign, campaign => campaign.children)
+    @JoinColumn({ name: 'parent_id', foreignKeyConstraintName: 'fk_campaign_parent' })
+    parent: Campaign;
+
+    @OneToMany(() => Campaign, campaign => campaign.parent)
+    children: Campaign[];
+
+    @Column({ name: 'is_current', type: 'boolean', default: false })
+    isCurrent: boolean;
 }
