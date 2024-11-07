@@ -11,6 +11,7 @@ import { MailModule } from '../mail/mail.module';
 import { ScheduledMessages } from './entities/scheduledMessages.entity';
 import { FollowupService } from './followup.service';
 import { Followups } from './entities/followup.entity';
+import { FollowupRepository } from './repository/followup.repository';
 
 @Module({
     imports: [
@@ -25,7 +26,12 @@ import { Followups } from './entities/followup.entity';
         forwardRef(()=>MailModule)
     ],
     controllers: [GeneratedMessageController],
-    providers: [GeneratedMessageService,SchedulingService,FollowupService],
+    providers: [
+        GeneratedMessageService,
+        SchedulingService,
+        FollowupService,
+        FollowupRepository
+    ],
     exports: [GeneratedMessageService,FollowupService]
 })
 export class GeneratedEmailManagementModule {}

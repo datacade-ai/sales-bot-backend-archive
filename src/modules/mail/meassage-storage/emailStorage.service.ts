@@ -16,6 +16,7 @@ import { LeadManagementService } from "src/modules/lead-management/leadManagemen
 import { CommonUtils } from "src/utils/common-utils";
 import { AiCommunicationService } from "src/modules/ai-communication/aiCommunication.service";
 import { ClassificationType } from "src/modules/ai-communication/enum/classfication-type.enum";
+import { ScheduleFollowUpDto } from "src/modules/generated-email-management/dto/schedule-follow-up.dto";
 @Injectable()
 export class EmailStorage{
 
@@ -45,8 +46,13 @@ export class EmailStorage{
         const threadWithUserOrganization = CommonUtils.addUserOrganizationId(thread, userOrganizationId);
 
         const savedThread = await this.emailThreadRepository.save(threadWithUserOrganization);
-        
-        this.eventEmitter.emit(Events.SCHEDULE_FOLLOWUP, threadDto.generatedMessage.id);
+        const scheduleFollowUpDto:ScheduleFollowUpDto = {
+            generatedMessageId: threadDto.generatedMessage.id,
+            order: 1,
+            dateAtWhichLastMessageWasSent: savedThread.createdAt
+        }
+
+        this.eventEmitter.emit(Events.SCHEDULE_FOLLOWUP, scheduleFollowUpDto);
         return savedThread;
     }
 

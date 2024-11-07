@@ -106,23 +106,26 @@ export class GenerateEmailService {
             }
             const generatedMessage = await this.generatedMessageService.createGeneratedMessage(generateMessageDto);
 
-            for(const followup of followups){
+            const followupsToBeSaved = followups.map((followup)=>{
                 const requestCreateFollowupDto:RequestCreateFollowupDto = {
                     generatedMessageId: generatedMessage.id,
                     body: this.convertPlainTextToHtml(followup.body),
                     subject: followup.subject,
                     order: followup.order
                 }
-                await this.followupService.saveFollowUp(requestCreateFollowupDto);
-            }
+                return this.followupService.createFollowup(requestCreateFollowupDto);
+            });
 
-        this.eventEmitter.emit(Events.NOTIFY_USER_FOR_LEAD_UPDATE, 
-            { 
-                campaignId: input.context.campaignId , 
-                type: NotificationType.LEAD_EMAIL_GENERATED,
-                message: NotificationMessage.LEAD_EMAIL_GENERATED,
-                lead: input.context.lead,
-                generatedMesssage: mainSubject
+            await this.followupService.insertFollowups(followupsToBeSaved);
+            
+
+            this.eventEmitter.emit(Events.NOTIFY_USER_FOR_LEAD_UPDATE, 
+                { 
+                    campaignId: input.context.campaignId , 
+                    type: NotificationType.LEAD_EMAIL_GENERATED,
+                    message: NotificationMessage.LEAD_EMAIL_GENERATED,
+                    lead: input.context.lead,
+                    generatedMesssage: mainSubject
             })
 
         } else {

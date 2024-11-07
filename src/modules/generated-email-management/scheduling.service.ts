@@ -20,6 +20,8 @@ import { In, Repository } from "typeorm";
 import { EmailStatus } from "./dto/statuses.enum";
 import { RequestUpdateMessageDto } from "./dto/request-update-message.dto";
 import { CommonUtils } from "src/utils/common-utils";
+import { GetScheduledMessagesDto } from "./dto/get-scheduled-messages.dto";
+import { DayOfWeek } from "../campaign-v2/entities/campaign.enum";
 @Injectable()
 export class SchedulingService {
     logger = new Logger('SchedulingService');
@@ -104,8 +106,8 @@ export class SchedulingService {
         return timeString;
     }
 
-    async getScheduledMessagesByUserOrganizationIds(userOrganizationIds:number[] ):Promise<ScheduledMessages[]>{ 
-        return this.scheduledMessagesRepository.find({
+    async getScheduledMessagesByUserOrganizationIds(userOrganizationIds:number[] ):Promise<GetScheduledMessagesDto[]>{ 
+        const scheduledMessages = await this.scheduledMessagesRepository.find({
             where: {
                 status: ScheduleStatus.SCHEDULED,
                 baseColumn:{
@@ -113,12 +115,25 @@ export class SchedulingService {
                 }
             },
             relations: {
-                generatedMessage: true,
-                organization: true
+                generatedMessage:{
+                    lead: true
+                }
             }
         }).catch((error)=>{
             throw new BadRequestException(error)
         })
+
+        return scheduledMessages.map(scheduledMessage => ({
+            subject: scheduledMessage.generatedMessage.subject,
+            messageId: scheduledMessage.generatedMessage.id,
+            lead: {
+                id: scheduledMessage.generatedMessage.lead.id,
+                firstName: scheduledMessage.generatedMessage.lead.firstName,
+                lastName: scheduledMessage.generatedMessage.lead.lastName,
+                photoURL: scheduledMessage.generatedMessage.lead.photoURL,
+                email: scheduledMessage.to
+            }
+        }));
     }
 
     getScheduledMessages():Promise<ScheduledMessages[]>{
@@ -126,7 +141,12 @@ export class SchedulingService {
             where: {
                 status: ScheduleStatus.SCHEDULED
             },
-            relations: ['generatedMessage','organization']
+            relations: {
+                generatedMessage:{
+                    campaign: true
+                },
+                organization: true
+            }
         })
 
         return messages;
@@ -142,7 +162,8 @@ export class SchedulingService {
     canSendMessage(
         from: string,
         to: string,
-        timeZone: string
+        timeZone: string,
+        applicableDays: DayOfWeek[]
     ): boolean {
         // Get the current time in UTC
         const currentUtcTime = new Date().toISOString()
@@ -152,6 +173,12 @@ export class SchedulingService {
         const sendingFromTime = parse(`${currentDateInZone} ${from}`, "yyyy-MM-dd HH:mm:ss", new Date());
         const sendingToTime = parse(`${currentDateInZone} ${to}`, "yyyy-MM-dd HH:mm:ss", new Date());
         const currentTime = parse(currentTimeInZone, "yyyy-MM-dd'T'HH:mm:ss.SSS'Z'", new Date());
+        const dayNumber = currentTime.getDay();
+
+        if (! applicableDays.includes( dayNumber as DayOfWeek )){
+          this.logger.debug(`${currentTime} is not in applicable days ${applicableDays}`)
+          return false;
+        }
 
         const isWithinInterval = isAfter(currentTime, sendingFromTime) && isBefore(currentTime, sendingToTime)
 
@@ -170,7 +197,8 @@ export class SchedulingService {
             return this.canSendMessage(
                 message.sendingFrom,
                 message.sendingTo,
-                message.timezone
+                message.timezone,
+                message.generatedMessage.campaign.dayOfWeek
             );
         } catch (error) {
             this.logger.error(`Error in filterValidMessages: ${error.message}`);

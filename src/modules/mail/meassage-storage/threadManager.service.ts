@@ -58,6 +58,8 @@ export class ThreadManagerService {
                 "emailThreads.isRead",
                 "emailThreads.classificationType",
                 "generatedMessage.subject",
+                "generatedMessage.id",
+                "lead.id",
                 "lead.firstName",
                 "lead.lastName",
                 "lead.email",
@@ -199,7 +201,7 @@ export class ThreadManagerService {
     }
 
     async getThreadByGeneratedMessageId(generatedMessageId: number) {
-        return this.threadRepository.find(
+        return this.threadRepository.findOne(
             {
                 where:{
                     generatedMessage : {id: generatedMessageId}

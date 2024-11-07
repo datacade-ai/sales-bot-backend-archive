@@ -46,8 +46,8 @@ export class GeneratedMessageController {
 
     @Role([ Roles.SUPER_USER, Roles.ORGANIZATION_OWNER, Roles.ORGANIZATION_MEMBER, Roles.ORGANIZATION_ADMIN ])
     @Get('followup')
-    getFollowupMessages(@Organization() organization:Organizations){
-        return this.followupService.getFollowupMessages(organization.id);
+    getFollowupMessages(@Query('message_id') messageId:number){
+        return this.followupService.getFollowupMessages(messageId);
     }
 
     @Role([ Roles.SUPER_USER, Roles.ORGANIZATION_OWNER, Roles.ORGANIZATION_MEMBER, Roles.ORGANIZATION_ADMIN ])    

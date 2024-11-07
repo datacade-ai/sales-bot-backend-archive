@@ -1,12 +1,13 @@
 export class GetScheduledMessagesDto {
-    messageId: number;
-    allowSendingFrom: string;
-    allowSendingTo: string;
-    email: string;
-    organizationId: number;
-    body: string;
     subject: string;
-    country: string;
-    state: string;
-    city: string;
+    messageId: number;
+    lead: LeadDto
+}
+
+class LeadDto {
+    id: number;
+    firstName: string;
+    lastName: string;
+    photoURL: string;
+    email: string;
 }
