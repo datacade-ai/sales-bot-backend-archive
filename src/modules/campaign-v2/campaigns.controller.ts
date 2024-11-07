@@ -1,4 +1,4 @@
-import { Controller, Post, Body, Get, UsePipes, ValidationPipe } from "@nestjs/common";
+import { Controller, Post, Body, Get, UsePipes, ValidationPipe, Param } from "@nestjs/common";
 import { MainCampaignDto } from "./dto/main.dto";
 import { ApiOperation, ApiTags } from "@nestjs/swagger";
 import { UserOrganization } from "src/decorators/userOrganization.decorator";
@@ -7,6 +7,7 @@ import { CampaignsV2Service } from "./campaignsv2.service";
 import { Role } from "src/guards/role.decorator";
 import { Roles } from "src/common/db/seeds/utils/enums";
 import { UserOrganizationsPermissions } from "src/common/decorators/permission.decorator";
+import { CampaignEditDto } from "./dto/campaign-edit.dto";
 
 @ApiTags('campaigns')
 @Controller('campaigns')
@@ -27,8 +28,37 @@ export class CampaignController {
   }
 
   @Role([ Roles.SUPER_USER, Roles.ORGANIZATION_OWNER, Roles.ORGANIZATION_MEMBER, Roles.ORGANIZATION_ADMIN ])
+  @Post("/edit")
+  @ApiOperation({summary:'Edit Campaign'})
+  @UsePipes(new ValidationPipe({ transform: true }))
+  async editCampaign(
+    @UserOrganizationsPermissions() userOrganizationIds:number[],
+    @Body() mainCampaignDto: CampaignEditDto
+  ) {
+    return this.campaignV2Service.editCampaign(userOrganizationIds,mainCampaignDto)
+  }
+
+  @Role([ Roles.SUPER_USER, Roles.ORGANIZATION_OWNER, Roles.ORGANIZATION_MEMBER, Roles.ORGANIZATION_ADMIN ])
+  @Get("/:campaignId")
+  async getCampaignDetailsById(
+    @Param("campaignId") campaignId:number
+  ) {
+    return this.campaignV2Service.getCampaignDetailsById(campaignId)
+  }
+
+  @Role([ Roles.SUPER_USER, Roles.ORGANIZATION_OWNER, Roles.ORGANIZATION_MEMBER, Roles.ORGANIZATION_ADMIN ])
   @Get()
   async getCampaigns(@UserOrganizationsPermissions() userOrganizationIds:number[] ) {
     return this.campaignV2Service.getCampaignsForOrganization( userOrganizationIds )
+  }
+
+
+  @Role([ Roles.SUPER_USER, Roles.ORGANIZATION_OWNER, Roles.ORGANIZATION_MEMBER, Roles.ORGANIZATION_ADMIN ])
+  @Get("/parent-details/:parentId")
+  async getParentCampaigns(
+    @UserOrganizationsPermissions() userOrganizationIds:number[],
+    @Param("parentId") parentId:number
+  ) {
+    return this.campaignV2Service.getCampaignStatistics( userOrganizationIds, parentId )
   }
 }

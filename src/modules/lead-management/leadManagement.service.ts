@@ -81,7 +81,8 @@ export class LeadManagementService {
                 'lead.email': [ FilterOperator.ILIKE ],
                 'recipientCompany.companyName': [ FilterOperator.ILIKE ],
                 'lastContactedAt': [FilterOperator.GT, FilterOperator.LT, FilterOperator.BTW],
-                'leadStatus': [FilterOperator.EQ]
+                'leadStatus': [FilterOperator.EQ],
+                'campaign.parentId': [FilterOperator.EQ]
             },
             relations: {
                 lead:true,

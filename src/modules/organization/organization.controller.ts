@@ -38,10 +38,10 @@ export class OrganizationController {
   @Get('stats') 
   async getOrganizationStats(
     @UserOrganizationsPermissions() userOrganizationIds:number[]
-    
   ) {
     return this.organizationService.getOrganizationStats( userOrganizationIds );
   }
+  
   @Role([ Roles.SUPER_USER, Roles.ORGANIZATION_OWNER, Roles.ORGANIZATION_MEMBER, Roles.ORGANIZATION_ADMIN ])
   @Get(':id')
   findOne(@Param('id') id: string) {

@@ -12,6 +12,7 @@ import { BaseEmbeddedEntity } from "src/entity-base/base-embedded.entity";
 import { ToneEntity } from "src/modules/ai-communication/entities/tone.entity";
 import { PersonalityEntity } from "src/modules/ai-communication/entities/personality.entity";
 import { LanguageEntity } from "src/modules/ai-communication/entities/language.entity";
+import { GenerateMessage } from "src/modules/generated-email-management/entities/generateMessage.entity";
 
 @Entity()
 @Index(["name"])
@@ -147,4 +148,7 @@ export class Campaign extends BaseEntity {
 
     @Column({ name: 'is_current', type: 'boolean', default: false })
     isCurrent: boolean;
+
+    @OneToMany(() => GenerateMessage, generatedMessage => generatedMessage.campaign)
+    generatedMessages: GenerateMessage[];
 }
