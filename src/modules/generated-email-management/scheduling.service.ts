@@ -125,6 +125,9 @@ export class SchedulingService {
 
         return scheduledMessages.map(scheduledMessage => ({
             subject: scheduledMessage.generatedMessage.subject,
+            body: scheduledMessage.generatedMessage.body,
+            sendingFrom: scheduledMessage.sendingFrom,
+            sendingTo: scheduledMessage.sendingTo,
             messageId: scheduledMessage.generatedMessage.id,
             lead: {
                 id: scheduledMessage.generatedMessage.lead.id,
