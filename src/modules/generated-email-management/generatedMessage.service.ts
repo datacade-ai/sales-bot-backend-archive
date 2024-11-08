@@ -221,6 +221,9 @@ export class GeneratedMessageService {
         newMessage.version = oldMessage.version + 1;
         newMessage.parentMessageId = oldMessage.parentMessageId ? oldMessage.parentMessageId : oldMessage.id;
         newMessage.isCurrent = true;
+        newMessage.baseColumn = {
+            userOrganizationId:oldMessage.baseColumn.userOrganizationId
+        }
 
         oldMessage.isCurrent = false;
         oldMessage.isDeleted = true;
