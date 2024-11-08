@@ -90,7 +90,6 @@ export class GCloudProvider{
               thread = await this.emailStorage.getThread(history.message.threadId);
               
               if (!thread){
-                console.log("thread not found", messageData.emailAddress,history.message.from)
                 thread = await this.emailStorage.getThreadByEmails(messageData.emailAddress,history.message.from);
               }
 
