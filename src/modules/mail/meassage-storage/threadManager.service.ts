@@ -38,7 +38,7 @@ export class ThreadManagerService {
         private emailThreadCommunicationRepository: Repository<EmailThreadCommunication>,
     ) {}
 
-    async getThreadForUser( userOrganizationIds:number[], classificationType?: ClassificationType ) {
+    async getThreadForUser( userOrganizationIds:number[], classificationTypes?: ClassificationType[] ) {
         const queryBuilder = this.threadRepository
             .createQueryBuilder('emailThreads')
             .leftJoin('emailThreads.generatedMessage', 'generatedMessage')
@@ -46,8 +46,8 @@ export class ThreadManagerService {
             .leftJoin('generatedMessage.campaign', 'campaign')
             .where('emailThreads.baseColumn.userOrganizationId IN (:...userOrganizationIds)', {userOrganizationIds});
 
-        if (classificationType) {
-            queryBuilder.andWhere('emailThreads.classificationType = :classificationType', {classificationType});
+        if ( classificationTypes.length) {
+            queryBuilder.andWhere('emailThreads.classificationType  IN (:...classificationTypes)', {classificationTypes});
         }
 
         const threads = await queryBuilder
