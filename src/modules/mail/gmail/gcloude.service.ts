@@ -13,6 +13,7 @@ import { EventEmitter2 } from '@nestjs/event-emitter';
 import { Events } from 'src/events/events.enum';
 import { EmailThreads } from '../meassage-storage/entities/emailThread.entity';
 import { LeadRepliedDto } from 'src/modules/lead-management/dto/lead-replied.dto';
+import { BOUNCED_EMAIL_SUBJECT } from 'src/common/constants';
 
 @Injectable()
 export class GCloudProvider{
@@ -109,7 +110,7 @@ export class GCloudProvider{
                   isIncoming: false
                 };
                 
-                const sentRec = await this.emailStorage.createSentRec(emailSentRec);
+                const sentRec = await this.emailStorage.createSentRec(emailSentRec, history.message.subject );
                 
                 this.logger.debug(sentRec);
                 this.logger.debug(`Email sent to ${history.message.to}`);
@@ -127,7 +128,7 @@ export class GCloudProvider{
                 };
                 
                 this.logger.debug(`Email received from ${history.message.from}`); 
-                const sentRec = await this.emailStorage.createSentRec(emailSentRec);
+                const sentRec = await this.emailStorage.createSentRec(emailSentRec, history.message.subject );
                 this.logger.debug(sentRec);
                 this.eventEmitter.emit(Events.CANCEL_FOLLOWUP, thread.generatedMessage.id); 
 
@@ -135,8 +136,9 @@ export class GCloudProvider{
                   generatedMessageId: thread.generatedMessage.id,
                   subject: history.message.subject
                 }
-                
-                this.eventEmitter.emit(Events.RECIEVED_NOTIFICATION, payload );
+                if( history.message.subject !== BOUNCED_EMAIL_SUBJECT ){
+                  this.eventEmitter.emit(Events.RECIEVED_NOTIFICATION, payload );
+                }
 
                 return;
               }

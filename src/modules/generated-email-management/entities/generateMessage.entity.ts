@@ -20,7 +20,7 @@ export class GenerateMessage  extends BaseEntity{
     @Column({name:"lead_id"})
     leadId: number;
 
-    @ManyToOne(() => Campaign)
+    @ManyToOne(() => Campaign , campaign => campaign.generatedMessages)
     @JoinColumn({name: "campaign_id", foreignKeyConstraintName: "campaign-generatedMessage"})
     campaign:Campaign;
 

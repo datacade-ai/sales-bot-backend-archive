@@ -103,4 +103,21 @@ export class CustomQueryRunner {
             return this.create(entity,dto);
         }
     }
+
+    async update<T extends ObjectLiteral>(entity:EntityTarget<T>, where:FindOptionsWhere<T>, dto:DeepPartial<T>){
+        const entityRepo = this.queryRunner.manager.getRepository(entity);
+        const existingEntity = await entityRepo.find({
+            where:where
+        });
+
+        if(existingEntity.length > 0){
+            this.logger.debug(`Updating ${existingEntity.length} entities of type ${entity}`);
+            const updatedEntities = existingEntity.map(entity => {
+                return entityRepo.merge(entity, dto);
+            });
+            return entityRepo.save(updatedEntities);
+        }
+        
+        this.logger.debug(`Entity ${entity} does not exist`);
+    }
 }

@@ -12,6 +12,9 @@ import { EmailPollDto } from "../ai-communication/dto/email-poll.dto";
 import { CommonUtils } from "src/utils/common-utils";
 import { NotificationDto } from "../events/dto/notification.dto";
 import { LeadNotificationDto } from "./dto/user-notification.dto";
+import { CampaignEditDto } from "./dto/campaign-edit.dto";
+import { ClassificationType } from "../ai-communication/enum/classfication-type.enum";
+import { DailyStats } from "./interface/daily-stat.interface";
 
 @Injectable()
 export class CampaignsV2Service {
@@ -35,10 +38,7 @@ export class CampaignsV2Service {
         })
     }
 
-    async createCampaign( userOrganizationId:number, dto:MainCampaignDto ){
-
-        const queryRunner = new CustomQueryRunner()
-
+    private async campaignTransaction( userOrganizationId:number, dto:MainCampaignDto , queryRunner:CustomQueryRunner, parentId?:number){
         const personaDto = dto.campaignDetails.personas
         delete dto.campaignDetails.personas
         
@@ -50,21 +50,30 @@ export class CampaignsV2Service {
             ...dto.campaignDetails,
             ...dto.campaignSettings,
             ...dto.searchParameters,
-            approachInstructions: dto.campaignDetails.instructions
+            approachInstructions: dto.campaignDetails.instructions,
+            isCurrent:true,
+            ...( parentId && { parentId } )
         } as unknown as Partial<Campaign>;
 
         const campaignWithUserOrganizationId = CommonUtils.addUserOrganizationId(campaign,userOrganizationId)
+        const newCampaign = await queryRunner.create<Campaign>(Campaign,campaignWithUserOrganizationId);
 
+        const persona = personaDto.map(persona => ({
+            ...persona,
+            campaignId: newCampaign.id
+        }));
+
+        await queryRunner.create<Persona>(Persona,persona as DeepPartial<Persona>);
+
+        return newCampaign;
+    }
+    
+    async createCampaign( userOrganizationId:number, dto:MainCampaignDto){
+        const queryRunner = new CustomQueryRunner()
         try {
             await queryRunner.startTransaction()
-            const newCampaign = await queryRunner.create<Campaign>(Campaign,campaignWithUserOrganizationId);
-
-            const persona = personaDto.map(persona => ({
-                ...persona,
-                campaignId: newCampaign.id
-            }));
-            
-            await queryRunner.create<Persona>(Persona,persona as DeepPartial<Persona>);
+            const newCampaign = await this.campaignTransaction(userOrganizationId,dto,queryRunner)
+            await queryRunner.update<Campaign>(Campaign, { id: newCampaign.id }, { parentId: newCampaign.id });
             await queryRunner.commitTransaction()
             const createdCampaign = await this.campaignRepository.findOne({
                 where:{id:newCampaign.id},
@@ -99,14 +108,42 @@ export class CampaignsV2Service {
         }
     }
 
-    async getCampaignsForOrganization(userOrganizationIds:number[]){
+    async editCampaign( userOrganizationIds:number[], campaignEditDto:CampaignEditDto ){
+        const parentCampaign = await this.campaignRepository.findOne({
+            where: { 
+                id: campaignEditDto.parentId,
+                baseColumn:{
+                    userOrganizationId: In( userOrganizationIds )
+                }
+            }
+        })
+
+        if(! parentCampaign){
+            throw new BadRequestException("Parent campaign not found")
+        }
+
+        const queryRunner = new CustomQueryRunner()
+        try {
+            await queryRunner.startTransaction()
+            await queryRunner.update<Campaign>(Campaign, { parentId: campaignEditDto.parentId }, { isCurrent: false, isActive: false });
+            await this.campaignTransaction( parentCampaign.baseColumn.userOrganizationId,campaignEditDto.campaign,queryRunner,campaignEditDto.parentId )
+            await queryRunner.commitTransaction()
+        } catch (error) {
+            queryRunner.rollbackTransaction()
+        } finally {
+            await queryRunner.release()
+        }
+    }
+
+    async getCampaignsForOrganization(userOrganizationIds:number[]) {
 
         const campaigns = await this.campaignRepository.find({
             where: {
               baseColumn:{
                 userOrganizationId: In(userOrganizationIds)
               },
-              isDeleted: false
+              isDeleted: false,
+              isCurrent: true
             },
             order:{
                 createdAt: "DESC"
@@ -122,6 +159,17 @@ export class CampaignsV2Service {
                 baseColumn:{
                     userOrganization: true
                 }
+            }
+        });
+    }
+
+    async getCampaignDetailsById(campaignId:number) {
+        return this.campaignRepository.findOne({
+            where: { id: campaignId },
+            relations:{
+                tone: true,
+                personality: true,
+                personas: true
             }
         });
     }
@@ -193,5 +241,162 @@ export class CampaignsV2Service {
         }
         
         this.eventEmitter.emit(Events.SEND_NOTIFICATION,notificationDto)
-      }
+    }
+
+    private async getCampaignDetails(parentCampaignId:number, userOrganizationIds:number[]){
+        return this.campaignRepository.findOne({
+            where: {
+                baseColumn: {
+                    userOrganizationId: In(userOrganizationIds)
+                },
+                parentId: parentCampaignId,
+                isCurrent: true
+            },
+            relations: {
+                parent: {
+                    children: {
+                        generatedMessages: {
+                            thread: {
+                                communications: true
+                            }
+                        }
+                    }
+                }
+            },
+            select:{
+                parent:{
+                    id:true,
+                    children:{
+                        id:true,
+                        generatedMessages:{
+                            id:true,
+                            thread:{
+                                id:true,
+                                communications:true
+                            }
+                        }
+                    }
+                }
+            },
+            order:{
+                parent:{
+                    children:{
+                        generatedMessages:{
+                            thread:{
+                                communications:{
+                                    createdAt:"DESC"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        });
+    }
+
+    private createStatsArray( numberOfDays:number ){
+        const statsMap = new Map<string, DailyStats>();
+        const lastNDays = Array.from({length: numberOfDays}, (_, i) => {
+            const date = new Date();
+            date.setDate(date.getDate() - i);
+            return date.toISOString().split('T')[0];
+        }).reverse();
+
+        lastNDays.forEach(date => {
+            statsMap.set(date, {
+                uniqueLeadsContacted: 0,
+                uniqueReplies: 0,
+                uniquePositiveReplies: 0,
+                uniqueBounced: 0
+            });
+        });
+
+        return statsMap
+    }
+
+    async getCampaignStatistics(userOrganizationIds: number[], parentCampaignId: number) {
+        const campaignDetails = await this.getCampaignDetails(parentCampaignId, userOrganizationIds)
+       
+        const totals = {
+            uniqueLeadsContacted: 0,
+            uniqueReplies: 0,
+            uniquePositiveReplies: 0,
+            uniqueBounced: 0,
+            totalOOOMessages: 0,
+            totalEmailsSent: 0
+        };
+
+        // TODO: Make this dynamic
+        const statsMap = this.createStatsArray(7)
+
+        campaignDetails.parent.children.forEach(child => {
+
+            for (const message of child.generatedMessages) {
+                const communications = message?.thread?.communications;
+                if (!communications?.length) continue;
+
+                let uniqueLeadsContactedCounted = false;
+                let uniqueRepliesCounted = false;
+                let uniquePositiveRepliesCounted = false;
+                let uniqueBouncedCounted = false;
+
+
+                for (const comm of communications) {
+                    const dateKey = new Date(comm.createdAt).toISOString().split('T')[0];
+                    const dayStats = statsMap.get(dateKey);
+
+                    if (comm.classificationType === ClassificationType.POSITIVE && !uniquePositiveRepliesCounted) {
+                        if(dayStats){
+                            dayStats.uniquePositiveReplies++;
+                        }
+                        totals.uniquePositiveReplies++;
+                        uniquePositiveRepliesCounted = true;
+                    }
+
+                    if (comm.classificationType === ClassificationType.BOUNCED && !uniqueBouncedCounted) {
+                        if(dayStats){
+                            dayStats.uniqueBounced++;
+                        }
+                        totals.uniqueBounced++;
+                        uniqueBouncedCounted = true;
+                    }
+
+                    if(comm.isIncoming && comm.classificationType !== ClassificationType.BOUNCED && ! uniqueRepliesCounted){
+                        if(dayStats){
+                            dayStats.uniqueReplies++;
+                        }
+                        totals.uniqueReplies++;
+                        uniqueRepliesCounted = true;
+                    }
+
+                    if (comm.classificationType === ClassificationType.OUT_OF_OFFICE) {
+                        totals.totalOOOMessages++;
+                    }
+
+                    if( ! comm.isIncoming){
+                        if(! uniqueLeadsContactedCounted){
+                            if(dayStats){
+                                dayStats.uniqueLeadsContacted++;
+                            }
+                            totals.uniqueLeadsContacted++;
+                            uniqueLeadsContactedCounted = true;
+                        }
+                        totals.totalEmailsSent++;
+                    }
+
+                }
+            }
+        });
+
+        const dailyStats = Array.from(statsMap.entries()).map(([date, stats]) => ({
+            date,
+            ...stats
+        })).sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
+
+
+        return {
+            dailyStats,
+            totals
+        }
+    }
 }

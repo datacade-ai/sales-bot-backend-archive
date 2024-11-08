@@ -17,6 +17,7 @@ import { CommonUtils } from "src/utils/common-utils";
 import { AiCommunicationService } from "src/modules/ai-communication/aiCommunication.service";
 import { ClassificationType } from "src/modules/ai-communication/enum/classfication-type.enum";
 import { ScheduleFollowUpDto } from "src/modules/generated-email-management/dto/schedule-follow-up.dto";
+import { BOUNCED_EMAIL_SUBJECT } from "src/common/constants";
 @Injectable()
 export class EmailStorage{
 
@@ -56,7 +57,7 @@ export class EmailStorage{
         return savedThread;
     }
 
-    async createSentRec(sentRecDto: EmailSentRecDto): Promise<EmailThreadCommunication>{
+    async createSentRec(sentRecDto: EmailSentRecDto , subjectLine:string ): Promise<EmailThreadCommunication>{
         let mailClassfication:ClassificationType = null;
         const sentRec = this.emailSentRecRepository.create(sentRecDto);
 
@@ -67,9 +68,13 @@ export class EmailStorage{
             return null;
         }
 
-        if(sentRecDto.isIncoming){
-            const bodyInString = CommonUtils.decodeEmailBody(sentRecDto.body);
-            mailClassfication = await this.aiCommunicationService.classifyEmail(bodyInString);
+        if(sentRecDto.isIncoming){            
+            if(subjectLine === BOUNCED_EMAIL_SUBJECT ){
+                mailClassfication = ClassificationType.BOUNCED;
+            } else {
+                const bodyInString = CommonUtils.decodeEmailBody(sentRecDto.body);
+                mailClassfication =  await this.aiCommunicationService.classifyEmail(bodyInString);
+            }
             sentRec.classificationType = mailClassfication;
         }
 

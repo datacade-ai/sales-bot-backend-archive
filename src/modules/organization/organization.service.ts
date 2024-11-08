@@ -69,11 +69,11 @@ export class OrganizationService {
     const stats = await this.organizationRepository
       .createQueryBuilder('org')
       .innerJoin('org.users', 'userOrg','userOrg.isDeleted = false and userOrg.id IN (:...userOrganizationIds)',{ userOrganizationIds })
-      .innerJoin('userOrg.campaigns', 'campaigns','campaigns.isDeleted = false and campaigns.isActive = true')
+      .innerJoin('userOrg.campaigns', 'campaigns','campaigns.isDeleted = false')
       .leftJoin('campaigns.organizationLeads', 'orgLead','orgLead.isDeleted = false ')
       .where('org.isDeleted = false')
       .select([
-        'COUNT(DISTINCT campaigns.id) as campaignsCount',
+        'COUNT(DISTINCT CASE WHEN campaigns.isActive = true and campaigns.isCurrent = true THEN campaigns.id END) as campaignsCount',
         'COUNT(DISTINCT orgLead.leadId) as uniqueLeadsCount',
         'COUNT(DISTINCT CASE WHEN orgLead.lastContactedAt IS NOT NULL THEN orgLead.leadId END) as contactedLeadsCount',
         'COUNT(DISTINCT CASE WHEN orgLead.leadStatus = :repliedStatus THEN orgLead.leadId END) as repliedLeadsCount'

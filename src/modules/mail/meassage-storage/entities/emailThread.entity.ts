@@ -1,9 +1,10 @@
 import { BaseEntity } from "src/entity-base/base.entity";
 import { GenerateMessage } from "src/modules/generated-email-management/entities/generateMessage.entity";
-import { Column,Entity,JoinColumn, OneToOne, ManyToOne } from "typeorm";
+import { Column,Entity,JoinColumn, OneToOne, ManyToOne, OneToMany } from "typeorm";
 import { MailboxAccount } from "../../entities/mailboxAccount.entity";
 import { BaseEmbeddedEntity } from "src/entity-base/base-embedded.entity";
 import { ClassificationType } from "src/modules/ai-communication/enum/classfication-type.enum";
+import { EmailThreadCommunication } from "./emailSentRec.entity";
 
 @Entity({name: 'email_threads'})
 export class EmailThreads extends BaseEntity{
@@ -39,4 +40,7 @@ export class EmailThreads extends BaseEntity{
 
     @Column({name: 'classification_type', default: ClassificationType.NO_RESPONSE, type:"text"})
     classificationType: ClassificationType;
+
+    @OneToMany(() => EmailThreadCommunication, communication => communication.thread)
+    communications: EmailThreadCommunication[];
 }

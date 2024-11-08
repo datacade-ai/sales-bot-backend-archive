@@ -12,6 +12,7 @@ import { BaseEmbeddedEntity } from "src/entity-base/base-embedded.entity";
 import { ToneEntity } from "src/modules/ai-communication/entities/tone.entity";
 import { PersonalityEntity } from "src/modules/ai-communication/entities/personality.entity";
 import { LanguageEntity } from "src/modules/ai-communication/entities/language.entity";
+import { GenerateMessage } from "src/modules/generated-email-management/entities/generateMessage.entity";
 
 @Entity()
 @Index(["name"])
@@ -28,11 +29,6 @@ export class Campaign extends BaseEntity {
     })
     status: CampaignStatus;
 
-    @Column({default:0})
-    version: number;
-
-    @Column({ type: 'varchar', nullable: true })
-    reason: string;
     
     @Column({ default: true,name:'is_active' })
     isActive: boolean;
@@ -139,4 +135,20 @@ export class Campaign extends BaseEntity {
 
     @Column({ name:'language_id', nullable:true })
     languageId:number;
+
+    @Column({ name: 'parent_id', nullable: true })
+    parentId: number;
+
+    @ManyToOne(() => Campaign, campaign => campaign.children)
+    @JoinColumn({ name: 'parent_id', foreignKeyConstraintName: 'fk_campaign_parent' })
+    parent: Campaign;
+
+    @OneToMany(() => Campaign, campaign => campaign.parent)
+    children: Campaign[];
+
+    @Column({ name: 'is_current', type: 'boolean', default: false })
+    isCurrent: boolean;
+
+    @OneToMany(() => GenerateMessage, generatedMessage => generatedMessage.campaign)
+    generatedMessages: GenerateMessage[];
 }

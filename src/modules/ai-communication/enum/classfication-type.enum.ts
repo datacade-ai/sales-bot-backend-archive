@@ -4,5 +4,6 @@ export enum ClassificationType{
     NEUTRAL = "Neutral",  
     NEGATIVE = "Negative",  
     NO_RESPONSE = "No Response",  
-    OUT_OF_OFFICE = "Out of Office"
+    OUT_OF_OFFICE = "Out of Office",
+    BOUNCED = "Bounced"
 }
