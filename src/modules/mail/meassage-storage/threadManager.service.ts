@@ -46,7 +46,7 @@ export class ThreadManagerService {
             .leftJoin('generatedMessage.campaign', 'campaign')
             .where('emailThreads.baseColumn.userOrganizationId IN (:...userOrganizationIds)', {userOrganizationIds});
 
-        if ( classificationTypes.length) {
+        if ( classificationTypes?.length) {
             queryBuilder.andWhere('emailThreads.classificationType  IN (:...classificationTypes)', {classificationTypes});
         }
 
