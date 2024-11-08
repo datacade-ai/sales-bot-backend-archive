@@ -76,3 +76,6 @@ export enum TaskStatus {
   CANCELLED = 'CANCELLED',
   AWAITING_APPROVAL = 'AWAITING_APPROVAL',
 }
+
+export const BOUNCED_EMAIL_SUBJECT = "Delivery Status Notification (Failure)";
+

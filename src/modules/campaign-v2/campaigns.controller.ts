@@ -54,7 +54,7 @@ export class CampaignController {
 
 
   @Role([ Roles.SUPER_USER, Roles.ORGANIZATION_OWNER, Roles.ORGANIZATION_MEMBER, Roles.ORGANIZATION_ADMIN ])
-  @Get("/parent-details/:parentId")
+  @Get("/parent-stats/:parentId")
   async getParentCampaigns(
     @UserOrganizationsPermissions() userOrganizationIds:number[],
     @Param("parentId") parentId:number
