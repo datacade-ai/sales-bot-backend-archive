@@ -1,4 +1,4 @@
-import { BadRequestException, Body, Controller, Get,Logger,Post, Query, UseGuards, UsePipes, ValidationPipe } from '@nestjs/common';
+import { BadRequestException, Body, Controller, Get,Logger,ParseArrayPipe,Post, Query, UseGuards, UsePipes, ValidationPipe } from '@nestjs/common';
 import { GoogleAuthGuard } from './guards/googleAuth.guard';
 import { EmailService } from './email.service';
 import { EmailDto } from './dto/email.dto';
@@ -127,9 +127,9 @@ export class MailController {
   @Get('get-threads')
   async getThreads(
     @UserOrganizationsPermissions() userOrganizationIds:number[],
-    @Query("classificationType") classificationType:ClassificationType
-  ) {
-    return this.threadManagerService.getThreadForUser( userOrganizationIds, classificationType );
+    @Query('classificationType', new ParseArrayPipe({ items: String, separator: ',' })) classificationType:ClassificationType[]
+  ) { 
+    return this.threadManagerService.getThreadForUser(userOrganizationIds, classificationType);
   }
 
   @Role([ Roles.SUPER_USER, Roles.ORGANIZATION_OWNER, Roles.ORGANIZATION_MEMBER, Roles.ORGANIZATION_ADMIN ])
