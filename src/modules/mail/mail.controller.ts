@@ -127,7 +127,7 @@ export class MailController {
   @Get('get-threads')
   async getThreads(
     @UserOrganizationsPermissions() userOrganizationIds:number[],
-    @Query('classificationType', new ParseArrayPipe({ items: String, separator: ',' })) classificationType:ClassificationType[]
+    @Query('classificationType', new ParseArrayPipe({ items: String, separator: ',' , optional: true })) classificationType:ClassificationType[]
   ) { 
     return this.threadManagerService.getThreadForUser(userOrganizationIds, classificationType);
   }
