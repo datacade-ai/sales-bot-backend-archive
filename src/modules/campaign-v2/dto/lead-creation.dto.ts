@@ -11,7 +11,7 @@ export class LeadCreationDto {
 
   @IsString()
   @IsNotEmpty()
-  last_name!: string;
+  last_name: string;
 
   @IsString()
   @IsOptional()
