@@ -12,23 +12,23 @@ export class RecipientCompanyCreationDto {
 
   @IsOptional()
   @IsUrl()
-  websiteUrl?: string;
+  website_url?: string;
 
   @IsOptional()
   @IsUrl()
-  linkedinUrl?: string;
+  linkedin_url?: string;
 
   @IsOptional()
   @IsUrl()
-  twitterUrl?: string;
+  twitter_url?: string;
 
   @IsOptional()
   @IsUrl()
-  facebookUrl?: string;
+  facebook_url?: string;
 
   @IsOptional()
   @IsUrl()
-  logoUrl?: string;
+  logo_url?: string;
 
   @IsOptional()
   @IsString()
@@ -62,9 +62,9 @@ export class RecipientCompanyCreationDto {
 
   @IsOptional()
   @IsString()
-  postalCode?: string;
+  postal_code?: string;
 
   @IsOptional()
   @IsString()
-  phoneNumber?: string;
+  phone_number?: string;
 }
