@@ -84,4 +84,10 @@ export class Lead extends BaseEntity {
 
     @OneToMany(() => OrganizationLead, organizationLead => organizationLead.lead)
     organizationLeads: OrganizationLead[];
+
+    @Column({ type: 'text',name:'mx_records',nullable:true, array: true })
+    mxRecords: string[];
+
+    @Column({ type: 'text',name:'smtp_provider',nullable:true})
+    smtpProvider:string;
 }

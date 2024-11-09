@@ -1,4 +1,7 @@
-import { IsString, IsNotEmpty, IsOptional, IsUrl, IsEmail, IsArray } from 'class-validator';
+import { IsString, IsNotEmpty, IsOptional, IsUrl, IsEmail, IsArray, ValidateNested } from 'class-validator';
+import { RecipientCompanyCreationDto } from './recipient-company-creation.dto';
+import { EmployeeHistoryCreationDto } from './employee-history-creation.dto';
+import { Type } from 'class-transformer';
 
 export class LeadCreationDto {
   @IsString()
@@ -67,4 +70,23 @@ export class LeadCreationDto {
   @IsString({ each: true })
   @IsOptional()
   phone_numbers?: string[];
+
+  @IsString()
+  @IsOptional()
+  smtp_provider?: string;
+
+  @IsArray()
+  @IsString({ each: true })
+  @IsOptional()
+  mx_records?: string[];
+
+  @IsNotEmpty()
+  @ValidateNested()
+  @Type(() => RecipientCompanyCreationDto)
+  recipient_company:RecipientCompanyCreationDto;
+
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => EmployeeHistoryCreationDto)
+  employee_history:EmployeeHistoryCreationDto[];
 }
