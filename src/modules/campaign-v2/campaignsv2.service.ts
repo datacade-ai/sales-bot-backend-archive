@@ -168,7 +168,7 @@ export class CampaignsV2Service {
     }
 
     async getCampaignDetailsById(campaignId:number) {
-        return this.campaignRepository.findOne({
+        const campaign = await this.campaignRepository.findOne({
             where: { id: campaignId },
             relations:{
                 tone: true,
@@ -176,6 +176,12 @@ export class CampaignsV2Service {
                 personas: true
             }
         });
+
+        //TODO: Need to create a proper DTO for this
+        delete campaign.personality.prompt
+        delete campaign.tone.prompt
+
+        return campaign
     }
 
     async finishedProcessing(campaignId: number) {
