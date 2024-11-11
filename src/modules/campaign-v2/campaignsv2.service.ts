@@ -15,16 +15,19 @@ import { LeadNotificationDto } from "./dto/user-notification.dto";
 import { CampaignEditDto } from "./dto/campaign-edit.dto";
 import { ClassificationType } from "../ai-communication/enum/classfication-type.enum";
 import { DailyStats } from "./interface/daily-stat.interface";
+import { ConfigService } from "@nestjs/config";
 
 @Injectable()
 export class CampaignsV2Service {
 
     logger = new Logger(CampaignsV2Service.name)
+    isFindLeadsV2Enabled : boolean = this.configService.get('IS_FIND_LEADS_V2_ENABLED') ?? false ;
 
     constructor(
         @InjectRepository(Campaign)
         private readonly campaignRepository: Repository<Campaign>,
-        private readonly eventEmitter:EventEmitter2
+        private readonly eventEmitter:EventEmitter2,
+        private readonly configService: ConfigService
     ) {}
 
     private async findCampaginById(campaignId:number , relations:FindOptionsRelations<Campaign>){
@@ -93,8 +96,9 @@ export class CampaignsV2Service {
             orgId:createdCampaign.baseColumn.userOrganization.organization.id,
             companyName:createdCampaign.baseColumn.userOrganization.organization.name
             }
-
-            this.eventEmitter.emit(Events.CREATED_CAMPAIGN,payloadForAi);
+            this.isFindLeadsV2Enabled 
+            ? this.eventEmitter.emit(Events.CREATED_CAMPAIGN_V2,payloadForAi) 
+            : this.eventEmitter.emit(Events.CREATED_CAMPAIGN,payloadForAi);
 
             return {
                 message: "Campaign created successfully",
@@ -184,11 +188,12 @@ export class CampaignsV2Service {
         const unprocessedCampaigns = await this.campaignRepository
             .createQueryBuilder('campaign')
             .leftJoinAndSelect('campaign.baseColumn.userOrganization', 'userOrganization')
+            .leftJoinAndSelect('campaign.personas', 'personas')
             .where('DATE(campaign.lastProcessedAt) < DATE(:threshold)', { threshold: new Date().toISOString().split('T')[0] })
             .andWhere('campaign.isActive = :isActive', { isActive: true })
             .getOne();
 
-        if (unprocessedCampaigns) {
+        if (unprocessedCampaigns && ! this.isFindLeadsV2Enabled ) {
             const pollDto:EmailPollDto = {
                 campaignId: unprocessedCampaigns.id,
                 organizationId: unprocessedCampaigns.baseColumn.userOrganization.organizationId,
@@ -197,6 +202,15 @@ export class CampaignsV2Service {
             console.log("pollDto",pollDto)
             this.eventEmitter.emit(Events.PROCESS_CAMPAIGNS, pollDto);
         }
+
+        if (unprocessedCampaigns && this.isFindLeadsV2Enabled) {
+            const campaignDetails = {
+                ...unprocessedCampaigns,
+                orgId: unprocessedCampaigns.baseColumn.userOrganization.organizationId,
+            }
+            this.eventEmitter.emit(Events.CREATED_CAMPAIGN_V2, campaignDetails );
+        }
+
         return null;
     }
 
@@ -205,11 +219,20 @@ export class CampaignsV2Service {
         const unprocessedCampaigns = await this.campaignRepository
             .createQueryBuilder('campaign')
             .leftJoinAndSelect('campaign.baseColumn.userOrganization', 'userOrganization')
+            .leftJoinAndSelect('campaign.personas', 'personas')
             .where('DATE(campaign.lastProcessedAt) < DATE(:threshold)', { threshold: new Date().toISOString().split('T')[0] })
             .getOne();
             
-        if (unprocessedCampaigns) {
+        if (unprocessedCampaigns && ! this.isFindLeadsV2Enabled) {
             this.eventEmitter.emit(Events.PROCESS_CAMPAIGNS, {campaignId: unprocessedCampaigns.id,organizationId: unprocessedCampaigns.baseColumn.userOrganization.organizationId});
+        }
+
+        if ( unprocessedCampaigns && this.isFindLeadsV2Enabled) {
+            const campaignDetails = {
+                ...unprocessedCampaigns,
+                orgId: unprocessedCampaigns.baseColumn.userOrganization.organizationId
+            }
+            this.eventEmitter.emit(Events.CREATED_CAMPAIGN_V2, campaignDetails );
         }
     }
 
