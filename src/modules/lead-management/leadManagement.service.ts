@@ -107,6 +107,7 @@ export class LeadManagementService {
                     photoURL: item.lead.photoURL,
                     email: item.lead.email,
                     companyName: item.recipientCompany?.companyName,
+                    companyLogoURL: item.recipientCompany?.logoURL,
                     campaignName: item.campaign.name,
                     campaignCreatedAt: item.campaign.createdAt,
                     lastCommunication: item.lastContactedAt,

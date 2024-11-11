@@ -41,6 +41,19 @@ export class CampaignsV2Service {
         })
     }
 
+    private async getCurrentCampaignsByUserOrganizationIds( userOrganizationIds:number[] ){
+        return this.campaignRepository.find({
+            where: { 
+                baseColumn: { userOrganizationId: In(userOrganizationIds) },
+                isCurrent: true,
+                isActive: true,
+                isDeleted: false
+            }
+        }).catch((error)=>{
+            throw new BadRequestException(error)
+        })
+    }
+
     private async campaignTransaction( userOrganizationId:number, dto:MainCampaignDto , queryRunner:CustomQueryRunner, parentId?:number){
         const personaDto = dto.campaignDetails.personas
         delete dto.campaignDetails.personas
@@ -429,5 +442,14 @@ export class CampaignsV2Service {
             dailyStats,
             totals
         }
+    }
+
+
+    async getCampaignDropdown( userOrganizationIds:number[] ){
+        const campaigns = await this.getCurrentCampaignsByUserOrganizationIds( userOrganizationIds )
+        return campaigns.map(campaign => ({
+            parentId: campaign.parentId,
+            name: campaign.name
+        }))
     }
 }
