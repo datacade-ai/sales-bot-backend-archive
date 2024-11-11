@@ -30,7 +30,7 @@ export class GeneratedMessageService {
         private readonly followupRepository: Repository<Followups>
     ) {}
 
-    async getPendingGeneratedMessages(userOrganizationIds:number[],organizationId:number,page:number,recordsOnPage:number){
+    async getPendingGeneratedMessages(userOrganizationIds:number[],organizationId:number,page:number,recordsOnPage:number , parentCampaignId:number){
 
         recordsOnPage = recordsOnPage || 10;
         page = page || 1;
@@ -39,6 +39,7 @@ export class GeneratedMessageService {
             .createQueryBuilder("generateMessage")
             .leftJoin("generateMessage.lead","lead")
             .leftJoin("lead.recipientCompany","recipientCompany")
+            .innerJoin("generateMessage.campaign","campaign")
             .where("generateMessage.baseColumn.userOrganizationId IN (:...userOrganizationIds)",{ userOrganizationIds })
             .andWhere("generateMessage.status = :status",{status:EmailStatus.PENDING})
             .andWhere("generateMessage.isCurrent = :current",{current:true})
@@ -66,6 +67,10 @@ export class GeneratedMessageService {
             .addSelect("lead.id","leadId")
             .orderBy("generateMessage.createdAt","DESC")
         
+        if(parentCampaignId){
+            query.andWhere("campaign.parentId = :parentCampaignId",{ parentCampaignId })
+        }
+
         const pending = await query
             .limit(recordsOnPage)
             .offset((page - 1) * recordsOnPage)

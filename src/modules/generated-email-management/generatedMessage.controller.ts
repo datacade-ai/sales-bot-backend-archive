@@ -25,11 +25,11 @@ export class GeneratedMessageController {
     @Role([ Roles.SUPER_USER, Roles.ORGANIZATION_OWNER, Roles.ORGANIZATION_MEMBER, Roles.ORGANIZATION_ADMIN ])
     @Get('pending')
     getPendingGeneratedMessages(
-        @Query('page') page:number,@Query('recordsOnPage') recordsOnPage:number,
+        @Query('page') page:number,@Query('recordsOnPage') recordsOnPage:number ,@Query('parentCampaignId') parentCampaignId:number  ,
         @UserOrganizationsPermissions() userOrganizationPermissions:number[],
         @Organization() organization:Organizations
     ){
-        return this.generatedMessageService.getPendingGeneratedMessages(userOrganizationPermissions,organization.id,page,recordsOnPage);
+        return this.generatedMessageService.getPendingGeneratedMessages(userOrganizationPermissions,organization.id,page,recordsOnPage , parentCampaignId );
     }
 
     @Role([ Roles.SUPER_USER, Roles.ORGANIZATION_OWNER, Roles.ORGANIZATION_MEMBER, Roles.ORGANIZATION_ADMIN ])
