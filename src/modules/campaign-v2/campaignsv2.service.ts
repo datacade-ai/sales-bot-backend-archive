@@ -272,13 +272,13 @@ export class CampaignsV2Service {
         this.eventEmitter.emit(Events.SEND_NOTIFICATION,notificationDto)
     }
 
-    private async getCampaignDetails(parentCampaignId:number, userOrganizationIds:number[]){
-        return this.campaignRepository.findOne({
+    private async getCampaignDetails( userOrganizationIds:number[], parentCampaignId?:number ){
+        return this.campaignRepository.find({
             where: {
                 baseColumn: {
                     userOrganizationId: In(userOrganizationIds)
                 },
-                parentId: parentCampaignId,
+                ...(parentCampaignId && { parentId: parentCampaignId }),
                 isCurrent: true
             },
             relations: {
@@ -343,8 +343,8 @@ export class CampaignsV2Service {
         return statsMap
     }
 
-    async getCampaignStatistics(userOrganizationIds: number[], parentCampaignId: number) {
-        const campaignDetails = await this.getCampaignDetails(parentCampaignId, userOrganizationIds)
+    async getCampaignStatistics(userOrganizationIds: number[], parentCampaignId?: number) {
+        const campaignDetails = await this.getCampaignDetails( userOrganizationIds, parentCampaignId )
        
         const totals = {
             uniqueLeadsContacted: 0,
@@ -358,64 +358,66 @@ export class CampaignsV2Service {
         // TODO: Make this dynamic
         const statsMap = this.createStatsArray(7)
 
-        campaignDetails.parent.children.forEach(child => {
+        for (const campaign of campaignDetails) {
+            for (const child of campaign.parent.children) {
+                if(child?.generatedMessages?.length === 0) continue;
 
-            for (const message of child.generatedMessages) {
-                const communications = message?.thread?.communications;
-                if (!communications?.length) continue;
+                for (const message of child.generatedMessages) {
+                    const communications = message?.thread?.communications;
+                    if (!communications?.length) continue;
 
-                let uniqueLeadsContactedCounted = false;
-                let uniqueRepliesCounted = false;
-                let uniquePositiveRepliesCounted = false;
-                let uniqueBouncedCounted = false;
+                    let uniqueLeadsContactedCounted = false;
+                    let uniqueRepliesCounted = false;
+                    let uniquePositiveRepliesCounted = false;
+                    let uniqueBouncedCounted = false;
 
+                    for (const comm of communications) {
+                        const dateKey = new Date(comm.createdAt).toISOString().split('T')[0];
+                        const dayStats = statsMap.get(dateKey);
 
-                for (const comm of communications) {
-                    const dateKey = new Date(comm.createdAt).toISOString().split('T')[0];
-                    const dayStats = statsMap.get(dateKey);
-
-                    if (comm.classificationType === ClassificationType.POSITIVE && !uniquePositiveRepliesCounted) {
-                        if(dayStats){
-                            dayStats.uniquePositiveReplies++;
-                        }
-                        totals.uniquePositiveReplies++;
-                        uniquePositiveRepliesCounted = true;
-                    }
-
-                    if (comm.classificationType === ClassificationType.BOUNCED && !uniqueBouncedCounted) {
-                        if(dayStats){
-                            dayStats.uniqueBounced++;
-                        }
-                        totals.uniqueBounced++;
-                        uniqueBouncedCounted = true;
-                    }
-
-                    if(comm.isIncoming && comm.classificationType !== ClassificationType.BOUNCED && ! uniqueRepliesCounted){
-                        if(dayStats){
-                            dayStats.uniqueReplies++;
-                        }
-                        totals.uniqueReplies++;
-                        uniqueRepliesCounted = true;
-                    }
-
-                    if (comm.classificationType === ClassificationType.OUT_OF_OFFICE) {
-                        totals.totalOOOMessages++;
-                    }
-
-                    if( ! comm.isIncoming){
-                        if(! uniqueLeadsContactedCounted){
+                        if (comm.classificationType === ClassificationType.POSITIVE && !uniquePositiveRepliesCounted) {
                             if(dayStats){
-                                dayStats.uniqueLeadsContacted++;
+                                dayStats.uniquePositiveReplies++;
                             }
-                            totals.uniqueLeadsContacted++;
-                            uniqueLeadsContactedCounted = true;
+                            totals.uniquePositiveReplies++;
+                            uniquePositiveRepliesCounted = true;
                         }
-                        totals.totalEmailsSent++;
-                    }
 
+                        if (comm.classificationType === ClassificationType.BOUNCED && !uniqueBouncedCounted) {
+                            if(dayStats){
+                                dayStats.uniqueBounced++;
+                            }
+                            totals.uniqueBounced++;
+                            uniqueBouncedCounted = true;
+                        }
+
+                        if(comm.isIncoming && comm.classificationType !== ClassificationType.BOUNCED && ! uniqueRepliesCounted){
+                            if(dayStats){
+                                dayStats.uniqueReplies++;
+                            }
+                            totals.uniqueReplies++;
+                            uniqueRepliesCounted = true;
+                        }
+
+                        if (comm.classificationType === ClassificationType.OUT_OF_OFFICE) {
+                            totals.totalOOOMessages++;
+                        }
+
+                        if( ! comm.isIncoming){
+                            if(! uniqueLeadsContactedCounted){
+                                if(dayStats){
+                                    dayStats.uniqueLeadsContacted++;
+                                }
+                                totals.uniqueLeadsContacted++;
+                                uniqueLeadsContactedCounted = true;
+                            }
+                            totals.totalEmailsSent++;
+                        }
+
+                    }
                 }
             }
-        });
+        }
 
         const dailyStats = Array.from(statsMap.entries()).map(([date, stats]) => ({
             date,
