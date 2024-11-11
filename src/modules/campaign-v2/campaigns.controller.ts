@@ -39,6 +39,14 @@ export class CampaignController {
   }
 
   @Role([ Roles.SUPER_USER, Roles.ORGANIZATION_OWNER, Roles.ORGANIZATION_MEMBER, Roles.ORGANIZATION_ADMIN ])
+  @Get("/organizationStats")
+  async getOrganizationStats(
+    @UserOrganizationsPermissions() userOrganizationIds:number[],
+  ) {
+    return this.campaignV2Service.getCampaignStatistics( userOrganizationIds )
+  }
+
+  @Role([ Roles.SUPER_USER, Roles.ORGANIZATION_OWNER, Roles.ORGANIZATION_MEMBER, Roles.ORGANIZATION_ADMIN ])
   @Get("/:campaignId")
   async getCampaignDetailsById(
     @Param("campaignId") campaignId:number
@@ -51,7 +59,6 @@ export class CampaignController {
   async getCampaigns(@UserOrganizationsPermissions() userOrganizationIds:number[] ) {
     return this.campaignV2Service.getCampaignsForOrganization( userOrganizationIds )
   }
-
 
   @Role([ Roles.SUPER_USER, Roles.ORGANIZATION_OWNER, Roles.ORGANIZATION_MEMBER, Roles.ORGANIZATION_ADMIN ])
   @Get("/parent-stats/:parentId")
