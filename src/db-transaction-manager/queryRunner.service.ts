@@ -72,7 +72,7 @@ export class CustomQueryRunner {
         return result;
     }
 
-    async getOrCreate<T extends ObjectLiteral>(entity:EntityTarget<T>, where:FindOptionsWhere<T>, dto:DeepPartial<T>){
+    async getOrCreate<T extends ObjectLiteral>(entity:EntityTarget<T>, where:FindOptionsWhere<T> | FindOptionsWhere<T>[], dto:DeepPartial<T>){
         const entityRepo = this.queryRunner.manager.getRepository(entity);
         const existingEntity = await entityRepo.findOne({
             where:where

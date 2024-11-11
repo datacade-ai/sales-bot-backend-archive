@@ -83,6 +83,46 @@ export class AiCommunicationService {
         }
     }
 
+    @OnEvent(Events.CREATED_CAMPAIGN_V2)
+    async sendCampaignToAIV2(campaign: Campaign & { orgId:number }) {
+        this.logger.log('Sending campaign to AI V2');
+
+        const structureData = {
+            keywords: campaign.keywords,
+            locations: campaign.locations,
+            personas: campaign.personas.map(persona => ({
+                id: persona.id,
+                job_titles: persona.jobTitles,
+                seniority: persona.seniority
+            })),
+            employee_range: [{
+                minimum: campaign.numEmployeesRange.minimum,
+                maximum: campaign.numEmployeesRange.maximum
+            }],
+            number_of_leads: campaign.leadsPerDay,
+            whitelist_domains: [],
+            blacklist_domains: [],
+            context: {
+                campaignId: campaign.id,
+                organizationId: campaign.orgId
+            }
+        }
+    
+        const url = this.url.href + 'v2/find-leads';
+        this.logger.debug(`Sending campaign to AI at ${url}`);
+        
+        let response: AxiosResponse = await axios.post(url, structureData, {
+            validateStatus: () => true
+        });
+    
+        if(response.status === 200){
+            this.logger.log('Campaign sent to AI successfully');
+        } else {
+            this.logger.error('Failed to send campaign to AI');
+            this.logger.error(response.data);
+        }
+    }
+
     @OnEvent(Events.PROCESS_CAMPAIGNS)
     async pollEmails(pollDto:EmailPollDto){
         let data = {

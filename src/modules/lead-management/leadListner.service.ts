@@ -16,6 +16,10 @@ import { LeadStatus } from "./enum/lead-status.enum";
 import { NotificationDto } from "../events/dto/notification.dto";
 import { LeadRepliedDto } from "./dto/lead-replied.dto";
 import { CampaignsV2Service } from "../campaign-v2/campaignsv2.service";
+import { EventLeadHistoryDtoV2 } from "./dto/event-lead-dto-v2";
+import { Lead } from "./entities/leads.entity";
+import { EmployeeHistoryCreationDto } from "../campaign-v2/dto/employee-history-creation.dto";
+import { CustomQueryRunner } from "src/db-transaction-manager/queryRunner.service";
 
 @Injectable()
 export class LeadListenerService {
@@ -50,6 +54,19 @@ export class LeadListenerService {
     } 
   }
 
+  async REDACTED(queryRunner:CustomQueryRunner,lead:Lead,employmentHistory:EmployeeHistoryCreationDto[]) {
+    try {
+      const leadEmploymentHistory:BaseHistoryDto = {
+          lead,
+          history:employmentHistory
+      }
+      return await queryRunner.updateOrCreate<LeadEmploymentHistory>(LeadEmploymentHistory,{lead:{id:lead.id}},leadEmploymentHistory)
+    } catch (error) {
+      queryRunner.rollbackTransaction()
+      throw new BadRequestException("Error creating lead employment history",error.message)
+    } 
+  }
+
   async createLeadEducationHistory(_data:EventLeadHistoryDto) {
   }
 
@@ -69,7 +86,7 @@ export class LeadListenerService {
     } 
   }
 
-  async createOrganizationLead(data:EventLeadHistoryDto) {
+  async createOrganizationLead(data:EventLeadHistoryDto ) {
     try {
       const organization = await this.organizationRepository.findOne(data.response.organization_id);
       const campaign = await this.campaignsV2Service.getCampaignById(data.response.campaign_id)
@@ -83,6 +100,39 @@ export class LeadListenerService {
           recipientCompany:data.recipientCompany,
           talkingPoints:data.response.research,
           campaignId:data.response.campaign_id,
+          userOrganizationId
+      } 
+      const where:FindOptionsWhere<OrganizationLead> = {
+          leadId:data.lead.id,
+          organizationId:organization.id,
+          recipientCompanyId:data.recipientCompany.id
+      }
+
+      const newOrganizationLead = await data.queryRunner.updateOrCreate<OrganizationLead>(OrganizationLead,where,organizationLead)
+
+      return newOrganizationLead
+    } catch (error) {
+      data.queryRunner.rollbackTransaction()
+      this.logger.error(error.message)
+      throw new BadRequestException(error.message)
+    }
+  }
+
+
+  async createOrganizationLeadV2(data:EventLeadHistoryDtoV2 ) {
+    try {
+      const organization = await this.organizationRepository.findOne(data.response.organizationId);
+      const campaign = await this.campaignsV2Service.getCampaignById(data.response.campaignId)
+      const { baseColumn } = campaign
+      const { userOrganizationId } = baseColumn
+
+      const organizationLead:OrganizationLeadDto = {
+          lead:data.lead,
+          organization:organization,
+          personaId:data.personaId,
+          recipientCompany:data.recipientCompany,
+          talkingPoints:{}, // TODO: Add research to this
+          campaignId:data.response.campaignId,
           userOrganizationId
       } 
       const where:FindOptionsWhere<OrganizationLead> = {

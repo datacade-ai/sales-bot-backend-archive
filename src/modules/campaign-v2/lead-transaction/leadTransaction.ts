@@ -12,6 +12,8 @@ import { OrganizationLead } from 'src/modules/lead-management/entities/organizat
 import { Events } from 'src/events/events.enum';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { NotificationMessage, NotificationType } from 'src/common/enum/user-notification.enum';
+import { LeadCreationRequestDto } from '../dto/response/lead-creation-request.dto';
+import { EventLeadHistoryDtoV2 } from 'src/modules/lead-management/dto/event-lead-dto-v2';
 
 @Injectable()
 export class LeadTransaction {
@@ -32,65 +34,7 @@ export class LeadTransaction {
         
         try{
             const organizationLead = await this.createLead(response,queryRunner);
-            const organizationLeadWithRelations = await queryRunner.read(OrganizationLead,{
-                where:{
-                    id:organizationLead.id
-                },
-                relations:{
-                    lead:true,
-                    organization:true,
-                    recipientCompany:true,
-                    persona:true,
-                    campaign:{
-                        approach:true,
-                        tone:true,
-                        personality:true,
-                        language:true
-                    }
-                }
-            });
-            
-            const { lead  } = organizationLeadWithRelations
-            const random = this.selectRandomFromArray(organizationLeadWithRelations.persona.painPoints.length);
-            const randomProofPoint = this.selectRandomFromArray(organizationLeadWithRelations.campaign.proofPoints.length);
-            const generateEmailPayload = {
-                context: {
-                    instructions: organizationLeadWithRelations.campaign.approachInstructions,
-                    leadId: organizationLeadWithRelations.lead.id,
-                    campaignId: organizationLeadWithRelations.campaign.id,
-                    lead,
-                    userOrganizationId: organizationLeadWithRelations.userOrganizationId
-                },
-                organization_name: organizationLeadWithRelations.organization.name,
-                recipient_employee_name: organizationLeadWithRelations.lead.firstName + " " + organizationLeadWithRelations.lead.lastName,
-                recipient_employee_title: organizationLeadWithRelations.lead.title,
-                recipient_company_name: organizationLeadWithRelations.recipientCompany?.companyName,
-                product_service_description: organizationLeadWithRelations.campaign.productServiceDescription,
-                product_service: organizationLeadWithRelations.campaign.productService,
-                pain_point: organizationLeadWithRelations.persona.painPoints[random],
-                key_feature: organizationLeadWithRelations.persona.keyFeatures[random],
-                proof_point: organizationLeadWithRelations.campaign.proofPoints[randomProofPoint],
-                research: JSON.stringify(organizationLeadWithRelations.talkingPoints),
-                approach: {
-                    tone: organizationLeadWithRelations.campaign.tone.prompt,
-                    personality: organizationLeadWithRelations.campaign.personality.prompt,
-                    language: organizationLeadWithRelations.campaign.language.language
-                },
-            };
-
-            await queryRunner.commitTransaction();
-            await queryRunner.release();
-
-            this.eventEmitter.emit(Events.LEAD_CREATED,  generateEmailPayload );
-            this.eventEmitter.emit(Events.NOTIFY_USER_FOR_LEAD_UPDATE, 
-                { 
-                    campaignId: organizationLeadWithRelations.campaign.id , 
-                    type: NotificationType.LEAD_CREATED,
-                    message: NotificationMessage.LEAD_CREATED , 
-                    lead 
-                });
-
-            return { message:"Data saved successfully" }
+            return await this.generateEmailAndNotifyUser(queryRunner,organizationLead);
         } catch (error) {
             await queryRunner.rollbackTransaction();
             this.logger.error(error.message)
@@ -99,6 +43,87 @@ export class LeadTransaction {
         } finally {
             await queryRunner.release();
         }
+    }
+
+    async StartTransactionV2(leadCreationRequestDto:LeadCreationRequestDto) {
+        const queryRunner = new CustomQueryRunner();
+        await queryRunner.startTransaction("READ UNCOMMITTED");
+        
+        try{
+            const organizationLead = await this.createLeadFromDto(leadCreationRequestDto,queryRunner);
+            return await this.generateEmailAndNotifyUser(queryRunner,organizationLead);
+        } catch (error) {
+            await queryRunner.rollbackTransaction();
+            console.log(error)
+            this.logger.error(error.message)
+            this.logger.error(error.stack)
+            throw new BadRequestException(`Failed due to ${error.message}`);
+        } finally {
+            await queryRunner.release();
+        }
+    }
+
+
+    async generateEmailAndNotifyUser(queryRunner:CustomQueryRunner,organizationLead:OrganizationLead){
+        const organizationLeadWithRelations = await queryRunner.read(OrganizationLead,{
+            where:{
+                id:organizationLead.id
+            },
+            relations:{
+                lead:true,
+                organization:true,
+                recipientCompany:true,
+                persona:true,
+                campaign:{
+                    approach:true,
+                    tone:true,
+                    personality:true,
+                    language:true
+                }
+            }
+        });
+        
+        const { lead  } = organizationLeadWithRelations
+        const random = this.selectRandomFromArray(organizationLeadWithRelations.persona.painPoints.length);
+        const randomProofPoint = this.selectRandomFromArray(organizationLeadWithRelations.campaign.proofPoints.length);
+        const generateEmailPayload = {
+            context: {
+                instructions: organizationLeadWithRelations.campaign.approachInstructions,
+                leadId: organizationLeadWithRelations.lead.id,
+                campaignId: organizationLeadWithRelations.campaign.id,
+                lead,
+                userOrganizationId: organizationLeadWithRelations.userOrganizationId
+            },
+            organization_name: organizationLeadWithRelations.organization.name,
+            recipient_employee_name: organizationLeadWithRelations.lead.firstName + " " + organizationLeadWithRelations.lead.lastName,
+            recipient_employee_title: organizationLeadWithRelations.lead.title,
+            recipient_company_name: organizationLeadWithRelations.recipientCompany?.companyName,
+            product_service_description: organizationLeadWithRelations.campaign.productServiceDescription,
+            product_service: organizationLeadWithRelations.campaign.productService,
+            pain_point: organizationLeadWithRelations.persona.painPoints[random],
+            key_feature: organizationLeadWithRelations.persona.keyFeatures[random],
+            proof_point: organizationLeadWithRelations.campaign.proofPoints[randomProofPoint],
+            research: JSON.stringify(organizationLeadWithRelations.talkingPoints),
+            approach: {
+                tone: organizationLeadWithRelations.campaign.tone.prompt,
+                personality: organizationLeadWithRelations.campaign.personality.prompt,
+                language: organizationLeadWithRelations.campaign.language.language
+            },
+        };
+
+        await queryRunner.commitTransaction();
+        await queryRunner.release();
+
+        this.eventEmitter.emit(Events.LEAD_CREATED,  generateEmailPayload );
+        this.eventEmitter.emit(Events.NOTIFY_USER_FOR_LEAD_UPDATE, 
+            { 
+                campaignId: organizationLeadWithRelations.campaign.id , 
+                type: NotificationType.LEAD_CREATED,
+                message: NotificationMessage.LEAD_CREATED , 
+                lead 
+            });
+
+        return { message:"Data saved successfully" }
     }
 
     selectRandomFromArray(length:number) {
@@ -126,7 +151,7 @@ export class LeadTransaction {
     }
 
     async createLead(response:MainResponseDto, queryRunner:CustomQueryRunner) {
-        console.log("creating lead")
+        this.logger.log("creating lead")
         const recipientCompany = await this.createRecipientCompany(response,queryRunner);
         const phonrNumbers = response.recipient_employee_apollo.phone_numbers ? response.recipient_employee_apollo.phone_numbers.map(phone => phone.sanitized_number) : [];
         const leadDto:LeadDto={
@@ -147,11 +172,14 @@ export class LeadTransaction {
             referenceId: response.recipient_employee_apollo.id
         }
 
-        const lead = await queryRunner.getOrCreate<Lead>(Lead,{
-            referenceId: response.recipient_employee_apollo.id,
-            email: response.recipient_employee_apollo.email
-        },leadDto);
-
+        const lead = await queryRunner.getOrCreate<Lead>(
+            Lead,
+            [
+                { referenceId: response.recipient_employee_apollo.id },
+                { email: response.recipient_employee_apollo.email }
+            ],
+            leadDto
+        );
 
         const data:EventLeadHistoryDto = {
             lead: lead,
@@ -173,5 +201,72 @@ export class LeadTransaction {
         }
         
         return this.leadListenerService.createOrganizationLead(organizationLeadDto);
+    }
+
+    //Function for creating lead via V2 API
+    async createLeadFromDto(leadCreationRequestDto: LeadCreationRequestDto, queryRunner: CustomQueryRunner) {
+        const { context, lead: leadCreationDto } = leadCreationRequestDto;
+        this.logger.log("creating lead from V2 API");
+        
+        // Create recipient company from DTO data
+        const recipientCompanyDto: RecipientCompanyDto = {
+            companyName: leadCreationDto.recipient_company.name,
+            referenceId: leadCreationDto.recipient_company.id,
+            website: leadCreationDto.recipient_company.website_url,
+            linkedinURL: leadCreationDto.recipient_company.linkedin_url,
+            facebookURL: leadCreationDto.recipient_company.facebook_url,
+            twitterURL: leadCreationDto.recipient_company.twitter_url,
+            phoneNumbers: leadCreationDto.recipient_company.phone_number ? [leadCreationDto.recipient_company.phone_number] : [],
+            logoURL: leadCreationDto.recipient_company.logo_url,
+            primaryDomain: null,
+        };
+    
+        const recipientCompany = await queryRunner.getOrCreate<RecipientCompany>(
+            RecipientCompany,
+            { referenceId: leadCreationDto.recipient_company.id },
+            recipientCompanyDto
+        );
+    
+        // Create lead from DTO data
+        const leadDto: LeadDto = {
+            firstName: leadCreationDto.first_name,
+            lastName: leadCreationDto.last_name,
+            title: leadCreationDto.title,
+            email: leadCreationDto.email,
+            recipientCompany: recipientCompany,
+            linkedinURL: leadCreationDto.linkedin_url,
+            twitterURL: leadCreationDto.twitter_url,
+            facebookURL: leadCreationDto.facebook_url,
+            photoURL: leadCreationDto.photo_url,
+            headline: leadCreationDto.headline,
+            city: leadCreationDto.city,
+            state: leadCreationDto.state,
+            country: leadCreationDto.country,
+            phoneNumbers: leadCreationDto.phone_numbers || [],
+            referenceId: leadCreationDto.id,
+            mxRecords: leadCreationDto.mx_records,
+            smtpProvider: leadCreationDto.smtp_provider
+        };
+    
+        const lead = await queryRunner.getOrCreate<Lead>(
+            Lead,
+            [
+                { referenceId: leadCreationDto.id },
+                { email: leadCreationDto.email }
+            ],
+            leadDto
+        );
+
+        await this.leadListenerService.REDACTED(queryRunner,lead,leadCreationDto.lead_employment_history);
+       
+        const organizationLeadDto: EventLeadHistoryDtoV2 = {
+            recipientCompany,
+            lead,
+            response: context,
+            queryRunner,
+            personaId: leadCreationDto.persona_id
+        };
+    
+        return this.leadListenerService.createOrganizationLeadV2(organizationLeadDto);
     }
 }

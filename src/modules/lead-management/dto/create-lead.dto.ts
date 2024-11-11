@@ -64,4 +64,13 @@ export class LeadDto {
     @ValidateNested()
     @Type(() => RecipientCompany)
     recipientCompany?: RecipientCompany;
+
+    @IsOptional()
+    @IsArray()
+    @IsString({ each: true })
+    mxRecords?: string[];
+
+    @IsOptional()
+    @IsString()
+    smtpProvider?: string;
 }
