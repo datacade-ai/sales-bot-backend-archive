@@ -107,7 +107,9 @@ export class AiCommunicationService {
                 organizationId: campaign.orgId
             }
         }
-    
+        
+        this.logger.log("SEND CAMPAIGN TO AI V2->",JSON.stringify(structureData))
+
         const url = this.url.href + 'v2/find-leads';
         this.logger.debug(`Sending campaign to AI at ${url}`);
         
