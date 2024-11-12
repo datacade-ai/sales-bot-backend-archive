@@ -218,7 +218,7 @@ export class LeadTransaction {
             twitterURL: leadCreationDto.recipient_company.twitter_url,
             phoneNumbers: leadCreationDto.recipient_company.phone_number ? [leadCreationDto.recipient_company.phone_number] : [],
             logoURL: leadCreationDto.recipient_company.logo_url,
-            primaryDomain: null,
+            primaryDomain: leadCreationDto.recipient_company.primary_domain,
         };
     
         const recipientCompany = await queryRunner.getOrCreate<RecipientCompany>(

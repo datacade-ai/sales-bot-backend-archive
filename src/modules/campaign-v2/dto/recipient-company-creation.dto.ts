@@ -67,4 +67,8 @@ export class RecipientCompanyCreationDto {
   @IsOptional()
   @IsString()
   phone_number?: string;
+
+  @IsOptional()
+  @IsString()
+  primary_domain?: string;
 }
