@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import { Body, Controller, Get, Inject, Post, Query } from "@nestjs/common";
 import { LeadManagementService } from "./leadManagement.service";
 import { Organization } from "src/decorators/organization.decorator";
@@ -7,6 +8,7 @@ import { Paginate, PaginateQuery } from "nestjs-paginate";
 import { Role } from "src/guards/role.decorator";
 import { Roles } from "src/common/db/seeds/utils/enums";
 import { UserOrganizationsPermissions } from "src/common/decorators/permission.decorator";
+import { SkipAuth, SkipOrganization, SkipPermission } from "src/guards/skip.decorator";
 
 @Controller("leads")
 export class LeadManagementController {
@@ -44,4 +46,13 @@ export class LeadManagementController {
         return this.leadManagementService.unDiscardLead(organization,leadUnDiscardDto);
     }
 
+
+    @SkipAuth()
+    @SkipOrganization()
+    @SkipPermission()
+    @Post("/research")
+    async saveResearchData(@Body() researchDataDto: { context: { organizationLeadId: number } , researchData:any} ){
+        console.log("LEAD CONTROLLER RESEARCH DATA->",researchDataDto)
+        return this.leadManagementService.saveResearchData(researchDataDto.context.organizationLeadId,researchDataDto.researchData)
+    }
 }

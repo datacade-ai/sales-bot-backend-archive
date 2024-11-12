@@ -292,7 +292,9 @@ export class CampaignsV2Service {
                     userOrganizationId: In(userOrganizationIds)
                 },
                 ...(parentCampaignId && { parentId: parentCampaignId }),
-                isCurrent: true
+                isCurrent: true,
+                isDeleted: false,
+                isActive: true
             },
             relations: {
                 parent: {

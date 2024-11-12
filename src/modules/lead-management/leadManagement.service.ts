@@ -1,4 +1,4 @@
-import {Injectable, Inject, NotFoundException,forwardRef} from "@nestjs/common";
+import {Injectable, Inject, NotFoundException,forwardRef, BadRequestException} from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
 import { OrganizationLead } from "./entities/organizationLeads.entity";
 import { In, Repository } from "typeorm";
@@ -9,6 +9,8 @@ import { GeneratedMessageService } from "../generated-email-management/generated
 import { FilterOperator, PaginateQuery, paginate } from 'nestjs-paginate'
 import { ReturnLeadGridDto } from "./dto/return-lead-grid.dto";
 import { BulkLeadCommunicationDto } from "./dto/bulk-lead-communication.dto";
+import { Events } from "src/events/events.enum";
+import { EventEmitter2 } from "@nestjs/event-emitter";
 
 
 @Injectable()
@@ -22,7 +24,9 @@ export class LeadManagementService {
 
        
         @Inject(forwardRef(()=>GeneratedMessageService))
-        private readonly generateMessageService: GeneratedMessageService
+        private readonly generateMessageService: GeneratedMessageService,
+
+        private readonly eventEmitter: EventEmitter2
     ) {}
 
     async getCommunicationHistoryBulk(organizationLeadIds: number[]): Promise<Record<number, BulkLeadCommunicationDto[]>> {
@@ -258,5 +262,34 @@ export class LeadManagementService {
             }
         })
         return organizationLead
+    }
+
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    async saveResearchData(organizationLeadId:number,researchData:any){
+
+        await this.organizationLeadRepository.update(organizationLeadId,{ talkingPoints: researchData })
+            .catch((error)=>{
+                throw new BadRequestException(error)
+            })
+        
+        const organizationLeadWithRelations = await this.organizationLeadRepository.findOne({
+            where:{
+                id: organizationLeadId
+                },
+                relations:{
+                    lead:true,
+                    organization:true,
+                    recipientCompany:true,
+                    persona:true,
+                    campaign:{
+                        approach:true,
+                        tone:true,
+                        personality:true,
+                        language:true
+                    }
+                }
+            });
+
+        this.eventEmitter.emit(Events.SEND_EMAIL_EVENT_TO_AI, organizationLeadWithRelations)
     }
 }

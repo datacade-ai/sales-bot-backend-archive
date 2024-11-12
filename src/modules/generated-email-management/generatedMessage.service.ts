@@ -243,7 +243,9 @@ export class GeneratedMessageService {
     async createGeneratedMessage(generatedMessageDto:GenerateMessageDto){
         const newGeneratedMessage = this.generatedMessageRepository.create(generatedMessageDto);
         const newGeneratedMessageWithUserOrganization = CommonUtils.addUserOrganizationId(newGeneratedMessage,generatedMessageDto.userOrganizationId);
-        return this.generatedMessageRepository.save( newGeneratedMessageWithUserOrganization );
+        return this.generatedMessageRepository.save( newGeneratedMessageWithUserOrganization ).catch(error => {
+            throw error
+        })
     }
     
     async approveMessage(id:number){

@@ -184,4 +184,47 @@ export class AiCommunicationService {
             this.logger.error(response.data);
         }
     }
+
+    @OnEvent(Events.CREATE_RESEARCH_DATA)
+    async getResearchData(params: {
+        companyName: string;
+        companyDomain: string;
+        companyDescription: string;
+        leadName: string;
+        leadTitle: string;
+        productName: string;
+        productDescription: string;
+        keyFeatures: string[];
+        companyWebsite: string;
+        context:{
+            organizationLeadId:number
+        }
+    }) {
+        const url = this.url.href + 'v2/company-research';
+
+        const data = {
+            company_name: params.companyName,
+            company_domain: params.companyDomain,
+            company_description: params.companyDescription,
+            lead_name: params.leadName,
+            lead_title: params.leadTitle,
+            product_name: params.productName,
+            product_description: params.productDescription,
+            key_features: params.keyFeatures,
+            context: params.context
+        };
+
+        const response: AxiosResponse = await axios.post(url, data, {
+            validateStatus: () => true
+        });
+
+        if (response.status === 200) {
+            this.logger.log('Research data fetched successfully');
+            return CommonUtils.toCamelCase(response.data);
+        } else {
+            this.logger.error('Failed to fetch research data');
+            this.logger.error(response.data);
+            return null;
+        }
+    }
 }
