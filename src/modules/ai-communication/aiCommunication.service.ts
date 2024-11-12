@@ -204,6 +204,8 @@ export class AiCommunicationService {
     }) {
         const url = this.url.href + 'v2/company-research';
 
+        this.logger.log("GET RESEARCH DATA->",JSON.stringify(params))
+
         const data = {
             company_name: params.companyName,
             company_domain: params.companyDomain,
