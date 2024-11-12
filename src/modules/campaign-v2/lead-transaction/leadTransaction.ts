@@ -10,7 +10,7 @@ import { EventLeadHistoryDto } from 'src/modules/lead-management/dto/event-lead-
 import { LeadListenerService } from 'src/modules/lead-management/leadListner.service';
 import { OrganizationLead } from 'src/modules/lead-management/entities/organizationLeads.entity';
 import { Events } from 'src/events/events.enum';
-import { EventEmitter2 } from '@nestjs/event-emitter';
+import { EventEmitter2, OnEvent } from '@nestjs/event-emitter';
 import { NotificationMessage, NotificationType } from 'src/common/enum/user-notification.enum';
 import { LeadCreationRequestDto } from '../dto/response/lead-creation-request.dto';
 import { EventLeadHistoryDtoV2 } from 'src/modules/lead-management/dto/event-lead-dto-v2';
@@ -84,37 +84,10 @@ export class LeadTransaction {
         });
         
         const { lead  } = organizationLeadWithRelations
-        const random = this.selectRandomFromArray(organizationLeadWithRelations.persona.painPoints.length);
-        const randomProofPoint = this.selectRandomFromArray(organizationLeadWithRelations.campaign.proofPoints.length);
-        const generateEmailPayload = {
-            context: {
-                instructions: organizationLeadWithRelations.campaign.approachInstructions,
-                leadId: organizationLeadWithRelations.lead.id,
-                campaignId: organizationLeadWithRelations.campaign.id,
-                lead,
-                userOrganizationId: organizationLeadWithRelations.userOrganizationId
-            },
-            organization_name: organizationLeadWithRelations.organization.name,
-            recipient_employee_name: organizationLeadWithRelations.lead.firstName + " " + organizationLeadWithRelations.lead.lastName,
-            recipient_employee_title: organizationLeadWithRelations.lead.title,
-            recipient_company_name: organizationLeadWithRelations.recipientCompany?.companyName,
-            product_service_description: organizationLeadWithRelations.campaign.productServiceDescription,
-            product_service: organizationLeadWithRelations.campaign.productService,
-            pain_point: organizationLeadWithRelations.persona.painPoints[random],
-            key_feature: organizationLeadWithRelations.persona.keyFeatures[random],
-            proof_point: organizationLeadWithRelations.campaign.proofPoints[randomProofPoint],
-            research: JSON.stringify(organizationLeadWithRelations.talkingPoints),
-            approach: {
-                tone: organizationLeadWithRelations.campaign.tone.prompt,
-                personality: organizationLeadWithRelations.campaign.personality.prompt,
-                language: organizationLeadWithRelations.campaign.language.language
-            },
-        };
 
         await queryRunner.commitTransaction();
         await queryRunner.release();
 
-        this.eventEmitter.emit(Events.LEAD_CREATED,  generateEmailPayload );
         this.eventEmitter.emit(Events.NOTIFY_USER_FOR_LEAD_UPDATE, 
             { 
                 campaignId: organizationLeadWithRelations.campaign.id , 
@@ -122,6 +95,21 @@ export class LeadTransaction {
                 message: NotificationMessage.LEAD_CREATED , 
                 lead 
             });
+
+        this.eventEmitter.emit(Events.CREATE_RESEARCH_DATA ,{
+            context:{
+                organizationLeadId: organizationLeadWithRelations.id
+            },
+            companyName: organizationLeadWithRelations.recipientCompany?.companyName,
+            companyDescription: `sources ${organizationLeadWithRelations.recipientCompany?.twitterURL} ${organizationLeadWithRelations.recipientCompany?.facebookURL} ${organizationLeadWithRelations.recipientCompany?.linkedinURL} ${organizationLeadWithRelations.recipientCompany?.website}`,
+            companyWebsite: organizationLeadWithRelations.recipientCompany?.website,
+            companyDomain: organizationLeadWithRelations.recipientCompany?.primaryDomain,
+            leadName: organizationLeadWithRelations.lead.firstName + " " + organizationLeadWithRelations.lead.lastName,
+            leadTitle: organizationLeadWithRelations.lead.title,
+            productName: organizationLeadWithRelations.campaign.productService,
+            productDescription: organizationLeadWithRelations.campaign.productServiceDescription,
+            keyFeatures: organizationLeadWithRelations.persona.keyFeatures
+        })    
 
         return { message:"Data saved successfully" }
     }
@@ -268,5 +256,51 @@ export class LeadTransaction {
         };
     
         return this.leadListenerService.createOrganizationLeadV2(organizationLeadDto);
+    }
+
+
+    @OnEvent(Events.SEND_EMAIL_EVENT_TO_AI)
+    async sendEmailEventToAi( organizationLeadWithRelations: OrganizationLead){
+        this.logger.log("sending email event to AI")
+
+        const { lead } = organizationLeadWithRelations;
+
+        const random = this.selectRandomFromArray(organizationLeadWithRelations.persona.painPoints.length);
+        const randomProofPoint = this.selectRandomFromArray(organizationLeadWithRelations.campaign.proofPoints.length);
+        const formattedTalkingPoints = organizationLeadWithRelations.talkingPoints.basic_info
+                .concat(organizationLeadWithRelations.talkingPoints.research_results)
+                .map(point => {
+                    const parsed = JSON.parse(point);
+                    return `question: ${parsed.question} answer: ${parsed.answer}`;
+                })
+                .join('\n');
+
+        const generateEmailPayload = {
+            context: {
+                instructions: organizationLeadWithRelations.campaign.approachInstructions,
+                leadId: organizationLeadWithRelations.lead.id,
+                campaignId: organizationLeadWithRelations.campaign.id,
+                lead,
+                userOrganizationId: organizationLeadWithRelations.userOrganizationId
+            },
+            organization_name: organizationLeadWithRelations.organization.name,
+            recipient_employee_name: organizationLeadWithRelations.lead.firstName + " " + organizationLeadWithRelations.lead.lastName,
+            recipient_employee_title: organizationLeadWithRelations.lead.title,
+            recipient_company_name: organizationLeadWithRelations.recipientCompany?.companyName,
+            product_service_description: organizationLeadWithRelations.campaign.productServiceDescription,
+            product_service: organizationLeadWithRelations.campaign.productService,
+            pain_point: organizationLeadWithRelations.persona.painPoints[random],
+            key_feature: organizationLeadWithRelations.persona.keyFeatures[random],
+            proof_point: organizationLeadWithRelations.campaign.proofPoints[randomProofPoint],
+            research: formattedTalkingPoints,
+            approach: {
+                tone: organizationLeadWithRelations.campaign.tone.prompt,
+                personality: organizationLeadWithRelations.campaign.personality.prompt,
+                language: organizationLeadWithRelations.campaign.language.language
+            },
+        };
+
+        this.logger.log("emitting email event to AI")
+        this.eventEmitter.emit(Events.LEAD_CREATED,  generateEmailPayload );
     }
 }
