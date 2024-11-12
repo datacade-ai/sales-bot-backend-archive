@@ -91,6 +91,9 @@ export class CampaignsV2Service {
             const newCampaign = await this.campaignTransaction(userOrganizationId,dto,queryRunner)
             await queryRunner.update<Campaign>(Campaign, { id: newCampaign.id }, { parentId: newCampaign.id });
             await queryRunner.commitTransaction()
+
+            this.logger.log("CAMPAIGN SERVICE CREATE CAMPAIGN->",newCampaign)
+
             const createdCampaign = await this.campaignRepository.findOne({
                 where:{id:newCampaign.id},
                 relations:{
