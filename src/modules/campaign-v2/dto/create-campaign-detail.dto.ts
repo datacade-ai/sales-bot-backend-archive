@@ -78,7 +78,7 @@ export class CampaignDetailsDto {
 
     @ApiProperty( { type: Number } )
     @Min(5)
-    @Max(30)
+    @Max(50)
     @IsNumber()
     @IsNotEmpty()
     leadsPerDay: number;
