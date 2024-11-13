@@ -28,7 +28,9 @@ export class CampaignsV2Service {
         private readonly campaignRepository: Repository<Campaign>,
         private readonly eventEmitter:EventEmitter2,
         private readonly configService: ConfigService
-    ) {}
+    ) {
+        this.logger.log( "isFindLeadsV2Enabled Value ->", this.isFindLeadsV2Enabled );
+    }
 
     private async findCampaginById(campaignId:number , relations:FindOptionsRelations<Campaign>){
         return this.campaignRepository.findOne({
