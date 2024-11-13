@@ -21,17 +21,14 @@ import { ConfigService } from "@nestjs/config";
 export class CampaignsV2Service {
 
     logger = new Logger(CampaignsV2Service.name)
-    isFindLeadsV2Enabled : boolean = this.configService.get('IS_FIND_LEADS_V2_ENABLED') ?? false ;
+    isFindLeadsV2Enabled: boolean = this.configService.get('IS_FIND_LEADS_V2_ENABLED') === 'true';
 
     constructor(
         @InjectRepository(Campaign)
         private readonly campaignRepository: Repository<Campaign>,
         private readonly eventEmitter:EventEmitter2,
         private readonly configService: ConfigService
-    ) {
-        console.log( "isFindLeadsV2Enabled Value ->", this.isFindLeadsV2Enabled );
-        this.logger.log( "isFindLeadsV2Enabled Value ->", this.isFindLeadsV2Enabled );
-    }
+    ) {}
 
     private async findCampaginById(campaignId:number , relations:FindOptionsRelations<Campaign>){
         return this.campaignRepository.findOne({
@@ -95,8 +92,6 @@ export class CampaignsV2Service {
             await queryRunner.update<Campaign>(Campaign, { id: newCampaign.id }, { parentId: newCampaign.id });
             await queryRunner.commitTransaction()
 
-            this.logger.log("CAMPAIGN SERVICE CREATE CAMPAIGN->",newCampaign)
-
             const createdCampaign = await this.campaignRepository.findOne({
                 where:{id:newCampaign.id},
                 relations:{
@@ -115,6 +110,7 @@ export class CampaignsV2Service {
             orgId:createdCampaign.baseColumn.userOrganization.organization.id,
             companyName:createdCampaign.baseColumn.userOrganization.organization.name
             }
+
             this.isFindLeadsV2Enabled 
             ? this.eventEmitter.emit(Events.CREATED_CAMPAIGN_V2,payloadForAi) 
             : this.eventEmitter.emit(Events.CREATED_CAMPAIGN,payloadForAi);
