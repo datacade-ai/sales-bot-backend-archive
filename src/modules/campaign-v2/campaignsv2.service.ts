@@ -29,6 +29,7 @@ export class CampaignsV2Service {
         private readonly eventEmitter:EventEmitter2,
         private readonly configService: ConfigService
     ) {
+        console.log( "isFindLeadsV2Enabled Value ->", this.isFindLeadsV2Enabled );
         this.logger.log( "isFindLeadsV2Enabled Value ->", this.isFindLeadsV2Enabled );
     }
 
