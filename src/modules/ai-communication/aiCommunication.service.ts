@@ -196,6 +196,7 @@ export class AiCommunicationService {
         leadTitle: string;
         productName: string;
         productDescription: string;
+        productServiceName: string;
         keyFeatures: string[];
         companyWebsite: string;
         context:{
@@ -214,6 +215,7 @@ export class AiCommunicationService {
             lead_title: params.leadTitle,
             product_name: params.productName,
             product_description: params.productDescription,
+            product_service_name: params.productServiceName,
             key_features: params.keyFeatures,
             context: params.context
         };
