@@ -108,6 +108,7 @@ export class LeadTransaction {
             leadTitle: organizationLeadWithRelations.lead.title,
             productName: organizationLeadWithRelations.campaign.productService,
             productDescription: organizationLeadWithRelations.campaign.productServiceDescription,
+            productServiceName: organizationLeadWithRelations.campaign.productServiceName,
             keyFeatures: organizationLeadWithRelations.persona.keyFeatures
         })    
 
@@ -289,6 +290,7 @@ export class LeadTransaction {
             recipient_company_name: organizationLeadWithRelations.recipientCompany?.companyName,
             product_service_description: organizationLeadWithRelations.campaign.productServiceDescription,
             product_service: organizationLeadWithRelations.campaign.productService,
+            product_service_name: organizationLeadWithRelations.campaign.productServiceName,
             pain_point: organizationLeadWithRelations.persona.painPoints[random],
             key_feature: organizationLeadWithRelations.persona.keyFeatures[random],
             proof_point: organizationLeadWithRelations.campaign.proofPoints[randomProofPoint],
