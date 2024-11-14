@@ -60,7 +60,8 @@ export class GenerateEmailService {
                 tone: tone.prompt,
                 personality: personality.prompt,
                 language: language.language
-            }
+            },
+            product_service_name: generateEmailDto.product_service_name
         }
 
         const response = await axios.post(this.url.href + 'v2/write_email', sampleInput,{

@@ -1,4 +1,4 @@
-import { IsNotEmpty } from "class-validator";
+import { IsNotEmpty, IsString } from "class-validator";
 import { IsNumber } from "class-validator";
 import { EmailInstructions } from "src/modules/campaign-v2/entities/campaign.enum";
 
@@ -21,4 +21,8 @@ export class GenerateEmailDto {
     @IsNumber()
     @IsNotEmpty()
     languageId: number;
+    
+    @IsString()
+    @IsNotEmpty()
+    product_service_name: string;
 }
