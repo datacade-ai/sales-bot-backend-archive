@@ -83,6 +83,23 @@ export class CampaignsV2Service {
 
         return newCampaign;
     }
+
+    private async getCampaignWithDetails(campaignId:number){
+        return this.campaignRepository.findOne({
+            where:{ id:campaignId },
+            relations:{
+                baseColumn:{
+                  userOrganization: {
+                    organization: true
+                }},
+                personas: true,
+                tone: true,
+                personality: true
+            }
+        }).catch((error)=>{
+            throw new BadRequestException(error)
+        })
+    }
     
     async createCampaign( userOrganizationId:number, dto:MainCampaignDto){
         const queryRunner = new CustomQueryRunner()
@@ -92,18 +109,7 @@ export class CampaignsV2Service {
             await queryRunner.update<Campaign>(Campaign, { id: newCampaign.id }, { parentId: newCampaign.id });
             await queryRunner.commitTransaction()
 
-            const createdCampaign = await this.campaignRepository.findOne({
-                where:{id:newCampaign.id},
-                relations:{
-                    baseColumn:{
-                      userOrganization: {
-                        organization: true
-                    }},
-                    personas: true,
-                    tone: true,
-                    personality: true
-                }
-            })
+            const createdCampaign = await this.getCampaignWithDetails(newCampaign.id)
 
             const payloadForAi = {
             ...createdCampaign,
@@ -134,6 +140,14 @@ export class CampaignsV2Service {
                 baseColumn:{
                     userOrganizationId: In( userOrganizationIds )
                 }
+            },
+            relations:{
+                children: true
+            },
+            order:{
+                children:{
+                    createdAt: "DESC"
+                }
             }
         })
 
@@ -145,8 +159,22 @@ export class CampaignsV2Service {
         try {
             await queryRunner.startTransaction()
             await queryRunner.update<Campaign>(Campaign, { parentId: campaignEditDto.parentId }, { isCurrent: false, isActive: false });
-            await this.campaignTransaction( parentCampaign.baseColumn.userOrganizationId,campaignEditDto.campaign,queryRunner,campaignEditDto.parentId )
+            const newCampaign = await this.campaignTransaction( parentCampaign.baseColumn.userOrganizationId,campaignEditDto.campaign,queryRunner,campaignEditDto.parentId )
+            await queryRunner.update<Campaign>(Campaign, { id: newCampaign.id }, { lastProcessedAt: parentCampaign.children[0].lastProcessedAt });
             await queryRunner.commitTransaction()
+
+            const campaignCreated = await this.getCampaignWithDetails(newCampaign.id)
+            
+            if ( ! this.isFindLeadsV2Enabled ) {
+                const payloadForAi = {
+                    ...campaignCreated,
+                    orgId: campaignCreated.baseColumn.userOrganization.organizationId,
+                    companyName: campaignCreated.baseColumn.userOrganization.organization.name
+                }
+        
+                this.eventEmitter.emit(Events.SEND_CAMPAIGN_TO_AI, payloadForAi );
+            }
+
         } catch (error) {
             queryRunner.rollbackTransaction()
         } finally {

@@ -23,8 +23,8 @@ export class AiCommunicationService {
         this.url = new URL(configService.get('BASE_URL_APOLO'))
     }
 
-    @OnEvent(Events.CREATED_CAMPAIGN)
-    async sendCampaignToAI(campaign: Campaign & {orgId:number,companyName:string}) {
+    @OnEvent(Events.SEND_CAMPAIGN_TO_AI)
+    async createCampaignAtApi(campaign: Campaign & {orgId:number,companyName:string}) {
         this.logger.log('Sending campaign to AI');
         const structureData = {
             campaignDetails: {
@@ -71,6 +71,19 @@ export class AiCommunicationService {
 
         if(response.status === 200){
             this.logger.log('Campaign sent to AI successfully');
+        }else{
+            this.logger.error('Failed to send campaign to AI');
+            this.logger.error(response.data);
+        }
+
+        return response
+    }
+
+    @OnEvent(Events.CREATED_CAMPAIGN)
+    async sendCampaignToAI(campaign: Campaign & {orgId:number,companyName:string}) {        
+        let response:AxiosResponse = await this.createCampaignAtApi(campaign)
+
+        if(response.status === 200){
             const pollDto:EmailPollDto = {
                 campaignId: campaign.id,
                 organizationId: campaign.orgId,

@@ -69,6 +69,7 @@ export class CampaignDetailsDto {
     @ApiProperty()
     @IsArray()
     @ValidateNested({each: true})
+    @ArrayNotEmpty()
     instructions: EmailInstructions[];
 
     @ApiProperty({type: String})

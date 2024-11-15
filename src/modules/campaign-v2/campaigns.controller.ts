@@ -1,4 +1,4 @@
-import { Controller, Post, Body, Get, UsePipes, ValidationPipe, Param } from "@nestjs/common";
+import { Controller, Post, Body, Get, UsePipes, ValidationPipe, Param, BadRequestException } from "@nestjs/common";
 import { MainCampaignDto } from "./dto/main.dto";
 import { ApiOperation, ApiTags } from "@nestjs/swagger";
 import { UserOrganization } from "src/decorators/userOrganization.decorator";
@@ -35,7 +35,12 @@ export class CampaignController {
     @UserOrganizationsPermissions() userOrganizationIds:number[],
     @Body() mainCampaignDto: CampaignEditDto
   ) {
-    return this.campaignV2Service.editCampaign(userOrganizationIds,mainCampaignDto)
+    try {
+      const response = await this.campaignV2Service.editCampaign(userOrganizationIds,mainCampaignDto)
+      return response
+    } catch (error) {
+      throw new BadRequestException(error)
+    }
   }
 
   @Role([ Roles.SUPER_USER, Roles.ORGANIZATION_OWNER, Roles.ORGANIZATION_MEMBER, Roles.ORGANIZATION_ADMIN ])
