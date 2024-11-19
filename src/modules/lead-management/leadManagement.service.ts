@@ -269,9 +269,12 @@ export class LeadManagementService {
 
         await this.organizationLeadRepository.update(organizationLeadId,{ talkingPoints: researchData })
             .catch((error)=>{
+                console.log("error->",error)
                 throw new BadRequestException(error)
             })
         
+        console.log("organizationLeadId->",organizationLeadId)
+
         const organizationLeadWithRelations = await this.organizationLeadRepository.findOne({
             where:{
                 id: organizationLeadId
