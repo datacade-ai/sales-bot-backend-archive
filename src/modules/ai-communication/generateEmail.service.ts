@@ -205,7 +205,7 @@ export class GenerateEmailService {
         try {
             await queryRunner.startTransaction("READ UNCOMMITTED");
             generatedMessageDto.userOrganizationId = organizationLeadWithRelations.userOrganizationId;
-            const newGeneratedMessage = await this.generatedMessageService.createGeneratedMessageViaQueryRunner(queryRunner,generatedMessageDto);
+            const newGeneratedMessage = await this.generatedMessageService.createGeneratedMessageViaQueryRunner(queryRunner,generatedMessageDto,organizationLeadWithRelations.userOrganizationId);
             const followupsToBeSaved = this.createFollowups(followups, newGeneratedMessage.id);
             await this.followupService.createFollowupsViaQueryRunner(queryRunner,followupsToBeSaved);
             if ( generatedMessage ){
