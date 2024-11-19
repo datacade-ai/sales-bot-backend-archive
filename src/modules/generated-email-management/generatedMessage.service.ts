@@ -246,8 +246,14 @@ export class GeneratedMessageService {
         })
     }
 
-    async createGeneratedMessageViaQueryRunner( queryRunner:CustomQueryRunner,generatedMessage:GenerateMessageDto){
-        return queryRunner.create(GenerateMessage,generatedMessage);
+    async createGeneratedMessageViaQueryRunner( queryRunner:CustomQueryRunner,generatedMessage:GenerateMessageDto, userOrganizationId:number){
+        const newGeneratedMessageWithUserOrganization = {
+            ...generatedMessage,
+            baseColumn: {
+                userOrganizationId: userOrganizationId
+            }
+        }
+        return queryRunner.create(GenerateMessage,newGeneratedMessageWithUserOrganization);
     }
     
     async approveMessage(id:number){
