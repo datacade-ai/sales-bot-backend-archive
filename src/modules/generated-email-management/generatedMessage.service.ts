@@ -48,6 +48,7 @@ export class GeneratedMessageService {
                 "generateMessage.body",
                 "generateMessage.parentMessageId",
                 "generateMessage.campaignId",
+                "generateMessage.createdAt",
                 "lead.firstName",
                 "lead.lastName",
                 "lead.email",
@@ -59,7 +60,8 @@ export class GeneratedMessageService {
                 "lead.country",
                 "lead.id",
                 "recipientCompany.companyName",
-                "recipientCompany.logoURL"
+                "recipientCompany.logoURL",
+                "campaign.name"
             ])
             .addSelect("generateMessage.id","generatedMessageId")
             .addSelect("lead.id","leadId")

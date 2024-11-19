@@ -257,14 +257,13 @@ export class LeadTransaction {
     }
 
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    formatTalkingPoints(talkingPoints: Record<string, any>){
-        return talkingPoints.basic_info
-        .concat(talkingPoints.research_results)
-        .map(point => {
-            const parsed = JSON.parse(point);
-            return `question: ${parsed.question} answer: ${parsed.answer}`;
-        })
-        .join('\n');
+    formatTalkingPoints(talkingPoints: Record<string, any>) {
+        const basicInfo = talkingPoints.basic_info || [];
+        const researchResults = talkingPoints.research_results || [];
+        
+        return [...basicInfo, ...researchResults]
+            .map(point => `question: ${point.question} answer: ${point.answer}`)
+            .join('\n');
     }
 
 
@@ -277,7 +276,6 @@ export class LeadTransaction {
         const random = CommonUtils.selectRandomFromArray(organizationLeadWithRelations.persona.painPoints.length);
         const randomProofPoint = CommonUtils.selectRandomFromArray(organizationLeadWithRelations.campaign.proofPoints.length);
         const formattedTalkingPoints = this.formatTalkingPoints(organizationLeadWithRelations.talkingPoints);
-
         const generateEmailPayload = {
             context: {
                 instructions: organizationLeadWithRelations.campaign.approachInstructions,

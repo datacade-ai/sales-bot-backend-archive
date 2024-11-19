@@ -11,6 +11,7 @@ import { ReturnLeadGridDto } from "./dto/return-lead-grid.dto";
 import { BulkLeadCommunicationDto } from "./dto/bulk-lead-communication.dto";
 import { Events } from "src/events/events.enum";
 import { EventEmitter2 } from "@nestjs/event-emitter";
+import { SaveResearchBodyDto } from "./dto/save-research-body.dto";
 
 
 @Injectable()
@@ -264,17 +265,18 @@ export class LeadManagementService {
         return organizationLead
     }
 
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    async saveResearchData(organizationLeadId:number,researchData:any){
 
-        await this.organizationLeadRepository.update(organizationLeadId,{ talkingPoints: researchData })
-            .catch((error)=>{
-                console.log("error->",error)
+    async saveResearchData(researchDataDto:SaveResearchBodyDto){
+        const { context:{ organizationLeadId }, research_results, basic_info  } = researchDataDto
+        const talkingPoints = {
+            basic_info,
+            research_results
+        }
+
+        await this.organizationLeadRepository.update( { id : organizationLeadId },{ talkingPoints: talkingPoints}).catch((error)=>{
                 throw new BadRequestException(error)
-            })
+        })
         
-        console.log("organizationLeadId->",organizationLeadId)
-
         const organizationLeadWithRelations = await this.organizationLeadRepository.findOne({
             where:{
                 id: organizationLeadId

@@ -1,5 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { Body, Controller, Get, Inject, Post, Query } from "@nestjs/common";
+import { Body, Controller, Get, Inject, Post, Query, ValidationPipe } from "@nestjs/common";
 import { LeadManagementService } from "./leadManagement.service";
 import { Organization } from "src/decorators/organization.decorator";
 import { Organizations } from "../organization/entities/organization.entity";
@@ -9,6 +9,7 @@ import { Role } from "src/guards/role.decorator";
 import { Roles } from "src/common/db/seeds/utils/enums";
 import { UserOrganizationsPermissions } from "src/common/decorators/permission.decorator";
 import { SkipAuth, SkipOrganization, SkipPermission } from "src/guards/skip.decorator";
+import { SaveResearchBodyDto } from "./dto/save-research-body.dto";
 
 @Controller("leads")
 export class LeadManagementController {
@@ -51,8 +52,7 @@ export class LeadManagementController {
     @SkipOrganization()
     @SkipPermission()
     @Post("/research")
-    async saveResearchData(@Body() researchDataDto: { context: { organizationLeadId: number } , researchData:any} ){
-        console.log("research data by AI->",researchDataDto)
-        return this.leadManagementService.saveResearchData(researchDataDto.context.organizationLeadId,researchDataDto.researchData)
+    async saveResearchData(@Body( new ValidationPipe({ transform: true }) ) researchDataDto: SaveResearchBodyDto ){
+        return this.leadManagementService.saveResearchData(researchDataDto)
     }
 }
