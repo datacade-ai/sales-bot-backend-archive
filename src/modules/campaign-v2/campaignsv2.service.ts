@@ -7,7 +7,6 @@ import { Persona } from "./entities/personas.entity";
 import { CustomQueryRunner } from "src/db-transaction-manager/queryRunner.service";
 import { EventEmitter2 } from "@nestjs/event-emitter";
 import { Events } from "src/events/events.enum";
-import { Cron, CronExpression } from "@nestjs/schedule";
 import { EmailPollDto } from "../ai-communication/dto/email-poll.dto";
 import { CommonUtils } from "src/utils/common-utils";
 import { NotificationDto } from "../events/dto/notification.dto";
@@ -263,7 +262,6 @@ export class CampaignsV2Service {
         return null;
     }
 
-    @Cron(CronExpression.EVERY_12_HOURS)
     async startProcess(){
         const unprocessedCampaigns = await this.campaignRepository
             .createQueryBuilder('campaign')
