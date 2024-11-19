@@ -9,7 +9,6 @@ import { Followups } from "./entities/followup.entity";
 import { CustomQueryRunner } from "src/db-transaction-manager/queryRunner.service";
 import { FollowupStatus } from "./dto/followup-status .enum";
 import { GenerateMessageDto } from "./dto/create-generated-message.dto";
-import { CampaignsV2Service } from "../campaign-v2/campaignsv2.service";
 import { CommonUtils } from "src/utils/common-utils";
 
 @Injectable()
@@ -23,8 +22,6 @@ export class GeneratedMessageService {
 
         @Inject(forwardRef(()=>LeadManagementService))
         private readonly leadManagementService: LeadManagementService,
-
-        private readonly campaignsService: CampaignsV2Service,
 
         @InjectRepository(Followups)
         private readonly followupRepository: Repository<Followups>
@@ -50,6 +47,7 @@ export class GeneratedMessageService {
                 "generateMessage.subject",
                 "generateMessage.body",
                 "generateMessage.parentMessageId",
+                "generateMessage.campaignId",
                 "lead.firstName",
                 "lead.lastName",
                 "lead.email",
@@ -87,6 +85,7 @@ export class GeneratedMessageService {
             });
             
             const organizationLead = await this.leadManagementService.getTalkingPointsForLead(organizationId,p.leadId);
+
             p.talkingPoints = organizationLead?.talkingPoints
             p.followups = followups;
         }
