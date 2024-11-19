@@ -16,6 +16,7 @@ export class GmailService implements IEmailServerAPI {
   private mailBoxAccountId: number;
   private logger = new Logger(GmailService.name);
   private mailboxAccount: MailboxAccount
+  private environment: string
 
   constructor(
     @Inject(forwardRef(() => MailService))
@@ -31,6 +32,8 @@ export class GmailService implements IEmailServerAPI {
       configService.get('GOOGLE_OAUTH_CLIENT_SECRET'),
       configService.get('GOOGLE_OAUTH_REDIRECT_URIS'),
     );
+
+    this.environment = configService.get('SENTRY_ENVIRONMENT','local');
   }
 
   async setCredentials(mailboxAccountId: string):Promise<void> {
@@ -57,7 +60,10 @@ export class GmailService implements IEmailServerAPI {
 
   async sendEmail(to: string, subject: string, message: string, threadId?: string): Promise<IEmailSentResponse> {
 
-    to = "redacted@example.invalid"
+    if (['local','development'].includes( this.environment )) {
+        to = "redacted@example.invalid"
+    }
+
 
     try {
       await this.ensureValidTokens();

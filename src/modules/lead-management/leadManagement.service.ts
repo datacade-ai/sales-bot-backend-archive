@@ -292,4 +292,20 @@ export class LeadManagementService {
 
         this.eventEmitter.emit(Events.SEND_EMAIL_EVENT_TO_AI, organizationLeadWithRelations)
     }
+
+    async getOrganizationLeadWithLatestCampaign(campaignId:number,leadId:number){
+        return this.organizationLeadRepository.findOne({
+            where:{
+                campaignId,
+                leadId
+            },
+            relations:{
+                campaign:true,
+                lead:true,
+                organization:true,
+                recipientCompany:true,
+                persona:true
+            }
+        })
+    }
 }

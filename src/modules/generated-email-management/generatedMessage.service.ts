@@ -31,7 +31,7 @@ export class GeneratedMessageService {
     ) {}
 
     async getPendingGeneratedMessages(userOrganizationIds:number[],organizationId:number,page:number,recordsOnPage:number , parentCampaignId:number){
-
+        
         recordsOnPage = recordsOnPage || 10;
         page = page || 1;
 
@@ -87,10 +87,9 @@ export class GeneratedMessageService {
             });
             
             const organizationLead = await this.leadManagementService.getTalkingPointsForLead(organizationId,p.leadId);
-
-            p.talkingPoints = organizationLead.talkingPoints
+            p.talkingPoints = organizationLead?.talkingPoints
             p.followups = followups;
-    }
+        }
 
         return {
             totalRecords: count,
@@ -247,6 +246,10 @@ export class GeneratedMessageService {
             throw error
         })
     }
+
+    async createGeneratedMessageViaQueryRunner( queryRunner:CustomQueryRunner,generatedMessage:GenerateMessageDto){
+        return queryRunner.create(GenerateMessage,generatedMessage);
+    }
     
     async approveMessage(id:number){
         const message = await this.getGeneratedMessageById(id);
@@ -304,5 +307,21 @@ export class GeneratedMessageService {
         }
 
         return this.generatedMessageRepository.save(messages);
+    }
+
+    async generatedMessageForRegenaration( campaignId:number,leadId:number ){
+        return this.generatedMessageRepository.findOne({
+            where:{
+                campaignId: campaignId,
+                leadId: leadId,
+                status: EmailStatus.PENDING
+            }
+        }).catch((error)=>{
+            throw new BadRequestException(error)
+        })
+    }
+
+    async deleteGeneratedMessage(queryRunner:CustomQueryRunner,id:number){
+        await queryRunner.delete(GenerateMessage,{ id });
     }
 }

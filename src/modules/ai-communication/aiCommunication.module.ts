@@ -15,6 +15,7 @@ import { ToneService } from './service/tone.service';
 import { LanguageEntity } from './entities/language.entity';
 import { LanguageRepository } from './repository/language.repository';
 import { LanguageService } from './service/language.service';
+import { LeadManagementModule } from '../lead-management/leadManagement.module';
 
 @Module({
     imports: [
@@ -25,7 +26,8 @@ import { LanguageService } from './service/language.service';
             PersonalityEntity,
             LanguageEntity
         ]),
-        forwardRef(()=>CampaignV2Module)
+        forwardRef(()=>CampaignV2Module),
+        forwardRef(()=>LeadManagementModule)
     ],
     controllers: [AiCommunicationController],
     providers: [

@@ -28,6 +28,6 @@ import { CampaignListenerService } from './listners/campagin.listner';
         forwardRef(()=>LeadManagementModule),
         forwardRef(()=>GeneratedEmailManagementModule)
     ],
-    exports: [ CampaignsV2Service ],
+    exports: [ CampaignsV2Service, LeadTransaction ],
 })
 export class CampaignV2Module {}

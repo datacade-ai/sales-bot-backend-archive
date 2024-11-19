@@ -46,4 +46,8 @@ export class CommonUtils {
       return body // Return original body if decoding fails
     }
   }
+
+  static selectRandomFromArray(length:number) {
+    return Math.floor(Math.random() * length)
+}
 }

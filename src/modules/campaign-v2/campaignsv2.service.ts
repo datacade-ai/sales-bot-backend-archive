@@ -484,4 +484,20 @@ export class CampaignsV2Service {
             name: campaign.name
         }))
     }
+
+    async getLatestCampaignByParentId(parentId:number){
+        return this.campaignRepository.findOne({
+            where:{ 
+                parentId,
+                isCurrent:true,
+                isDeleted:false,
+                isActive:true
+            },
+            relations:{
+                tone:true,
+                personality:true,
+                language:true
+            }
+        })
+    }
 }

@@ -60,6 +60,20 @@ export class CustomQueryRunner {
         }
     }
 
+    async createMany<T extends ObjectLiteral>(entity:EntityTarget<T>, dto:DeepPartial<T>[]){
+        try {
+            const repo = this.queryRunner.manager.getRepository(entity);
+            const createdEntity = repo.create(dto);
+            // eslint-disable-next-line @typescript-eslint/return-await
+            return repo.save<T>(createdEntity);
+        } catch(error){
+            this.logger.error(`Error while creating entity ${entity}`);
+            this.logger.debug("Transacrion rolled back");
+            await this.rollbackTransaction();
+            throw new InternalServerErrorException(`Error while creating entity ${entity}` + error.message);
+        }
+    }
+
     async readMany<T extends ObjectLiteral>(entity:EntityTarget<T>, findOptions:FindManyOptions<T>){
         const entityRepo = this.queryRunner.manager.getRepository(entity);
         const result = entityRepo.find(findOptions);
@@ -119,5 +133,10 @@ export class CustomQueryRunner {
         }
         
         this.logger.debug(`Entity ${entity} does not exist`);
+    }
+
+    async delete<T extends ObjectLiteral>(entity:EntityTarget<T>, where:FindOptionsWhere<T>){
+        const entityRepo = this.queryRunner.manager.getRepository(entity);
+        return entityRepo.delete(where);
     }
 }

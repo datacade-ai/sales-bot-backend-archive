@@ -14,6 +14,7 @@ import { EventEmitter2, OnEvent } from '@nestjs/event-emitter';
 import { NotificationMessage, NotificationType } from 'src/common/enum/user-notification.enum';
 import { LeadCreationRequestDto } from '../dto/response/lead-creation-request.dto';
 import { EventLeadHistoryDtoV2 } from 'src/modules/lead-management/dto/event-lead-dto-v2';
+import { CommonUtils } from 'src/utils/common-utils';
 
 @Injectable()
 export class LeadTransaction {
@@ -113,10 +114,6 @@ export class LeadTransaction {
         })    
 
         return { message:"Data saved successfully" }
-    }
-
-    selectRandomFromArray(length:number) {
-        return Math.floor(Math.random() * length)
     }
 
     async createRecipientCompany(response:MainResponseDto, queryRunner:CustomQueryRunner) {
@@ -259,6 +256,17 @@ export class LeadTransaction {
         return this.leadListenerService.createOrganizationLeadV2(organizationLeadDto);
     }
 
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    formatTalkingPoints(talkingPoints: Record<string, any>){
+        return talkingPoints.basic_info
+        .concat(talkingPoints.research_results)
+        .map(point => {
+            const parsed = JSON.parse(point);
+            return `question: ${parsed.question} answer: ${parsed.answer}`;
+        })
+        .join('\n');
+    }
+
 
     @OnEvent(Events.SEND_EMAIL_EVENT_TO_AI)
     async sendEmailEventToAi( organizationLeadWithRelations: OrganizationLead){
@@ -266,15 +274,9 @@ export class LeadTransaction {
 
         const { lead } = organizationLeadWithRelations;
 
-        const random = this.selectRandomFromArray(organizationLeadWithRelations.persona.painPoints.length);
-        const randomProofPoint = this.selectRandomFromArray(organizationLeadWithRelations.campaign.proofPoints.length);
-        const formattedTalkingPoints = organizationLeadWithRelations.talkingPoints.basic_info
-                .concat(organizationLeadWithRelations.talkingPoints.research_results)
-                .map(point => {
-                    const parsed = JSON.parse(point);
-                    return `question: ${parsed.question} answer: ${parsed.answer}`;
-                })
-                .join('\n');
+        const random = CommonUtils.selectRandomFromArray(organizationLeadWithRelations.persona.painPoints.length);
+        const randomProofPoint = CommonUtils.selectRandomFromArray(organizationLeadWithRelations.campaign.proofPoints.length);
+        const formattedTalkingPoints = this.formatTalkingPoints(organizationLeadWithRelations.talkingPoints);
 
         const generateEmailPayload = {
             context: {

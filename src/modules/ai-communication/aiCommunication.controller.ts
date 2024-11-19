@@ -1,4 +1,4 @@
-import { Controller, Post, Body, Get, ValidationPipe, UsePipes } from "@nestjs/common";
+import { Controller, Post, Body, Get, ValidationPipe, UsePipes, BadRequestException } from "@nestjs/common";
 import { GenerateEmailService } from "./generateEmail.service";
 import { GenerateEmailDto } from "./dto/generate-email.dto";
 import { Role } from "src/guards/role.decorator";
@@ -30,22 +30,35 @@ export class AiCommunicationController {
         return this.generateEmailService.getApproaches();
     }
 
-    @Role([ Roles.SUPER_USER, Roles.ORGANIZATION_OWNER, Roles.ORGANIZATION_MEMBER ])
+    @Role([ Roles.SUPER_USER, Roles.ORGANIZATION_OWNER, Roles.ORGANIZATION_MEMBER, Roles.ORGANIZATION_ADMIN ])
     @Get('tones')
     async getTones() {
         return this.toneService.getAllTonesTypes();
     }
     
-    @Role([ Roles.SUPER_USER, Roles.ORGANIZATION_OWNER, Roles.ORGANIZATION_MEMBER ])
+    @Role([ Roles.SUPER_USER, Roles.ORGANIZATION_OWNER, Roles.ORGANIZATION_MEMBER, Roles.ORGANIZATION_ADMIN ])
     @Get('personalities')
     async getPersonalites() {
         return this.personalityService.getAllPersonalities();
     }
 
-    @Role([ Roles.SUPER_USER, Roles.ORGANIZATION_OWNER, Roles.ORGANIZATION_MEMBER ])
+    @Role([ Roles.SUPER_USER, Roles.ORGANIZATION_OWNER, Roles.ORGANIZATION_MEMBER, Roles.ORGANIZATION_ADMIN ])
     @Get('languages')
     async getLanguages() {
         return this.languageService.getAllLanguages();
+    }
+
+    @Role([ Roles.SUPER_USER, Roles.ORGANIZATION_OWNER, Roles.ORGANIZATION_MEMBER, Roles.ORGANIZATION_ADMIN ])
+    @UsePipes(new ValidationPipe({ transform: true }))
+    @Post('regenerate-email')
+    async regenerateEmail(
+        @Body() payload: { campaignId: number; leadId: number }
+    ) {
+        try {
+            return await this.generateEmailService.regenerateEmailForLead(payload.campaignId, payload.leadId);
+        } catch (error) {
+            throw new BadRequestException(error.message);
+        }
     }
 }
 

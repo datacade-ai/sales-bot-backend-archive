@@ -1,4 +1,4 @@
-import { Inject, Injectable } from "@nestjs/common";
+import { BadRequestException, Inject, Injectable, Logger } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
 import { Repository } from "typeorm";
 import { Approch } from "./entities/approch.entity";
@@ -15,10 +15,18 @@ import { NotificationMessage, NotificationType } from "src/common/enum/user-noti
 import { ToneService } from "./service/tone.service";
 import { PersonalityService } from "./service/personality.service";
 import { LanguageService } from "./service/language.service";
+import { CampaignsV2Service } from "../campaign-v2/campaignsv2.service";
+import { LeadManagementService } from "../lead-management/leadManagement.service";
+import { CommonUtils } from "src/utils/common-utils";
+import { LeadTransaction } from "../campaign-v2/lead-transaction/leadTransaction";
+import { CustomQueryRunner } from "src/db-transaction-manager/queryRunner.service";
+import { EmailStatus } from "../generated-email-management/dto/statuses.enum";
 
 @Injectable()
 export class GenerateEmailService {
     url: URL;
+    logger = new Logger(GenerateEmailService.name)
+
     constructor(
         private configService: ConfigService,
         @InjectRepository(Approch)
@@ -30,9 +38,26 @@ export class GenerateEmailService {
         private readonly eventEmitter: EventEmitter2,
         private readonly toneService: ToneService,
         private readonly personalityService: PersonalityService,
-        private readonly languageService: LanguageService
+        private readonly languageService: LanguageService,
+        private readonly campaignsV2Service: CampaignsV2Service,
+        private readonly leadManagementService: LeadManagementService,
+        private readonly leadTransaction: LeadTransaction
+
     ) {
         this.url = new URL(configService.get('BASE_URL_APOLO'))
+    }
+
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    private createFollowups(followups:any[], generatedMessageId:number){
+        return followups.map((followup)=>{
+            const requestCreateFollowupDto:RequestCreateFollowupDto = {
+                generatedMessageId,
+                body: this.convertPlainTextToHtml(followup.body),
+                subject: followup.subject,
+                order: followup.order
+            }
+            return this.followupService.createFollowup(requestCreateFollowupDto);
+        });
     }
 
     async generateEmail(generateEmailDto: GenerateEmailDto) {
@@ -83,55 +108,116 @@ export class GenerateEmailService {
         return approaches;
     }
 
-    @OnEvent(Events.LEAD_CREATED)
-    async generateEmailForLead(input) {
+
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    async writeEmailApi( input:any ){
         const response = await axios.post(this.url.href + 'v2/write_email', input,{
             validateStatus: () => {
                 return true; 
             },
         });
-        if(response.status === 200){
-            const mainMessage = response.data.find(dict => dict.type === 'email')
 
-            const mainBody = this.convertPlainTextToHtml(mainMessage.body)
-            const mainSubject = mainMessage.subject
+        if (response.status !== 200) {
+            this.logger.error('Failed to generate email');
+            throw new BadRequestException(response.data)
+        }
+        const mainMessage = response.data.find(dict => dict.type === 'email')
 
-            const followups = response.data.filter(dict => dict.type === 'followup')
+        const mainBody = this.convertPlainTextToHtml(mainMessage.body)
+        const mainSubject = mainMessage.subject
 
-            const generateMessageDto:GenerateMessageDto = {
-                leadId: input.context.leadId,
-                body: mainBody,
-                subject: mainSubject,
-                campaignId:input.context.campaignId,
-                userOrganizationId: input.context.userOrganizationId
+        const generatedMessageDto:GenerateMessageDto = {
+            leadId: input.context.leadId,
+            body: mainBody,
+            subject: mainSubject,
+            campaignId:input.context.campaignId,
+            userOrganizationId: input.context.userOrganizationId
+        }
+
+        const followups = response.data.filter(dict => dict.type === 'followup')
+
+
+        return { generatedMessageDto, followups }
+    }
+
+    @OnEvent(Events.LEAD_CREATED)
+    async generateEmailForLead(input) {
+        const { generatedMessageDto, followups } = await this.writeEmailApi(input)
+        const generatedMessage = await this.generatedMessageService.createGeneratedMessage(generatedMessageDto);
+        const followupsToBeSaved = this.createFollowups(followups, generatedMessage.id);
+        await this.followupService.insertFollowups(followupsToBeSaved);
+
+        this.eventEmitter.emit(Events.NOTIFY_USER_FOR_LEAD_UPDATE, 
+            { 
+                campaignId: input.context.campaignId , 
+                type: NotificationType.LEAD_EMAIL_GENERATED,
+                message: NotificationMessage.LEAD_EMAIL_GENERATED,
+                lead: input.context.lead,
+                generatedMesssage: generatedMessageDto.subject
+        })
+
+    }
+
+    async regenerateEmailForLead(campaignId: number, leadId: number) {
+        const [generatedMessage, organizationLeadWithRelations] = await Promise.all([
+            this.generatedMessageService.generatedMessageForRegenaration(campaignId, leadId),
+            this.leadManagementService.getOrganizationLeadWithLatestCampaign(campaignId, leadId)
+        ]);
+
+        if ( generatedMessage && generatedMessage.status != EmailStatus.PENDING) {
+            throw new BadRequestException("only pending emails can be regenerated")
+        }
+
+        const campaign = await this.campaignsV2Service.getLatestCampaignByParentId(organizationLeadWithRelations.campaign.parentId);
+
+        const random = CommonUtils.selectRandomFromArray(organizationLeadWithRelations.persona.painPoints.length);
+        const randomProofPoint = CommonUtils.selectRandomFromArray(campaign.proofPoints.length);
+        const formattedTalkingPoints = this.leadTransaction.formatTalkingPoints(organizationLeadWithRelations.talkingPoints);
+
+        const generateEmailPayload = {
+            context: {
+                instructions: campaign.approachInstructions,
+                leadId: organizationLeadWithRelations.lead.id,
+                campaignId: organizationLeadWithRelations.campaign.id,
+                lead: organizationLeadWithRelations.lead,
+                userOrganizationId: organizationLeadWithRelations.userOrganizationId
+            },
+            organization_name: organizationLeadWithRelations.organization.name,
+            recipient_employee_name: organizationLeadWithRelations.lead.firstName + " " + organizationLeadWithRelations.lead.lastName,
+            recipient_employee_title: organizationLeadWithRelations.lead.title,
+            recipient_company_name: organizationLeadWithRelations.recipientCompany?.companyName,
+            product_service_description: campaign.productServiceDescription,
+            product_service: campaign.productService,
+            product_service_name: campaign.productServiceName,
+            pain_point: organizationLeadWithRelations.persona.painPoints[random],
+            key_feature: organizationLeadWithRelations.persona.keyFeatures[random],
+            proof_point: campaign.proofPoints[randomProofPoint],
+            research: formattedTalkingPoints,
+            approach: {
+                tone: campaign.tone.prompt,
+                personality: campaign.personality.prompt,
+                language: campaign.language.language
+            },
+        };
+
+        const queryRunner = new CustomQueryRunner();
+        const { generatedMessageDto, followups } = await this.writeEmailApi(generateEmailPayload);
+        try {
+            await queryRunner.startTransaction("READ UNCOMMITTED");
+            generatedMessageDto.userOrganizationId = organizationLeadWithRelations.userOrganizationId;
+            const newGeneratedMessage = await this.generatedMessageService.createGeneratedMessageViaQueryRunner(queryRunner,generatedMessageDto);
+            const followupsToBeSaved = this.createFollowups(followups, newGeneratedMessage.id);
+            await this.followupService.createFollowupsViaQueryRunner(queryRunner,followupsToBeSaved);
+            if ( generatedMessage ){
+                await this.followupService.deleteFollowups(queryRunner, generatedMessage.id)
+                await this.generatedMessageService.deleteGeneratedMessage(queryRunner, generatedMessage.id)
             }
-            const generatedMessage = await this.generatedMessageService.createGeneratedMessage(generateMessageDto);
-
-            const followupsToBeSaved = followups.map((followup)=>{
-                const requestCreateFollowupDto:RequestCreateFollowupDto = {
-                    generatedMessageId: generatedMessage.id,
-                    body: this.convertPlainTextToHtml(followup.body),
-                    subject: followup.subject,
-                    order: followup.order
-                }
-                return this.followupService.createFollowup(requestCreateFollowupDto);
-            });
-
-            await this.followupService.insertFollowups(followupsToBeSaved);
-            
-
-            this.eventEmitter.emit(Events.NOTIFY_USER_FOR_LEAD_UPDATE, 
-                { 
-                    campaignId: input.context.campaignId , 
-                    type: NotificationType.LEAD_EMAIL_GENERATED,
-                    message: NotificationMessage.LEAD_EMAIL_GENERATED,
-                    lead: input.context.lead,
-                    generatedMesssage: mainSubject
-            })
-
-        } else {
-            console.log('Failed to generate email');
-            console.log(JSON.stringify(response.data));
+            await queryRunner.commitTransaction();
+        } catch (error) {
+            queryRunner.rollbackTransaction();
+            throw new BadRequestException(error)
+        } finally {
+            await queryRunner.release();
         }
     }
 

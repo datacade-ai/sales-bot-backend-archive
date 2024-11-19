@@ -3,6 +3,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { In, Repository } from 'typeorm';
 import { Followups } from '../entities/followup.entity';
 import { FollowupStatus } from '../dto/followup-status .enum';
+import { CustomQueryRunner } from 'src/db-transaction-manager/queryRunner.service';
 
 @Injectable()
 export class FollowupRepository {
@@ -22,7 +23,8 @@ export class FollowupRepository {
         {
             where:{
                 generatedMessageId,
-                followupNumber: order
+                followupNumber: order,
+                status: FollowupStatus.PENDING
             },
             relations: {
                 generatedMessage: {
@@ -58,4 +60,8 @@ export class FollowupRepository {
     });
   }
 
+
+  async deleteFollowups( queryRunner:CustomQueryRunner ,generatedMessageId:number){
+    return queryRunner.delete(Followups, { generatedMessageId });
+  }
 }

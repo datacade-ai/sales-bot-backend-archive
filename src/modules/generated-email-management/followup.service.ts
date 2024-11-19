@@ -14,6 +14,7 @@ import { Events } from "src/events/events.enum";
 import { MailService } from "../mail/mail.service";
 import { FollowupRepository } from "./repository/followup.repository";
 import { ScheduleFollowUpDto } from "./dto/schedule-follow-up.dto";
+import { CustomQueryRunner } from "src/db-transaction-manager/queryRunner.service";
 
 @Injectable()
 export class FollowupService {
@@ -74,6 +75,10 @@ export class FollowupService {
         await this.followupRepository.insert(followups).catch((error)=>{
             throw new BadRequestException(error);
         });
+    }
+
+    async createFollowupsViaQueryRunner(queryRunner:CustomQueryRunner,followups:Followups[]){
+        await queryRunner.createMany(Followups,followups);
     }
 
     @OnEvent(Events.SCHEDULE_FOLLOWUP)
@@ -173,5 +178,9 @@ export class FollowupService {
                 })
             ]);
         }
+    }
+
+    async deleteFollowups(queryRunner:CustomQueryRunner,generatedMessageId:number){
+        await this.followupRepositoryService.deleteFollowups(queryRunner,generatedMessageId);
     }
 }
