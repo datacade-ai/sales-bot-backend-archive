@@ -52,6 +52,7 @@ export class LeadManagementController {
     @SkipPermission()
     @Post("/research")
     async saveResearchData(@Body() researchDataDto: { context: { organizationLeadId: number } , researchData:any} ){
+        console.log("research data by AI->",researchDataDto)
         return this.leadManagementService.saveResearchData(researchDataDto.context.organizationLeadId,researchDataDto.researchData)
     }
 }
