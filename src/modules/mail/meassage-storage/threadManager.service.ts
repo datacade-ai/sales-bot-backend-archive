@@ -1,4 +1,4 @@
-import { BadRequestException, forwardRef, Inject, Injectable, Logger, NotFoundException } from "@nestjs/common";
+import { BadRequestException, forwardRef, Inject, Injectable, InternalServerErrorException, Logger, NotFoundException } from "@nestjs/common";
 import { MailService } from "../mail.service";
 import { EmailThreads } from "./entities/emailThread.entity";
 import { IsNull,MoreThanOrEqual, Not, Repository } from "typeorm";
@@ -79,15 +79,19 @@ export class ThreadManagerService {
         });
     }
 
-    @OnEvent(Events.MARK_AS_UNREAD)
-    async markAsUnread({threadId, classificationType}: { threadId: string, classificationType?: ClassificationType }): Promise<void> {
-        this.logger.log(`marking thread ${threadId} as unread`);
+    @OnEvent(Events.UPDATE_THREAD)
+    async updateThread({threadId, classificationType, isIncoming}: { threadId: string, classificationType: ClassificationType, isIncoming:boolean }): Promise<void> {
+        this.logger.log(`updating thread ${threadId} with classificationType: ${classificationType} and isIncoming: ${isIncoming}`);
+
+
         await this.threadRepository.update({
             threadId: threadId
         }, {
-            isRead: false,
-            ...(classificationType && { classificationType })
-        });
+            ...(classificationType && { classificationType }),
+            isRead: !isIncoming
+        }).catch((error)=>{
+            throw new InternalServerErrorException(error);
+        })
     }
 
     async getEmailsForThread(threadId: string) {
@@ -97,7 +101,10 @@ export class ThreadManagerService {
                     threadId,
                     body: Not(IsNull())
                 },
-                select:['isIncoming','body','createdAt','messageId']
+                select:['isIncoming','body','createdAt','messageId'],
+                order: { 
+                    createdAt: 'ASC'
+                }
             }
         );
     }

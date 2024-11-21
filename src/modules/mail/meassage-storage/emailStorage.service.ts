@@ -89,7 +89,7 @@ export class EmailStorage{
         }
         
         this.eventEmitter.emit(Events.LEAD_COMMUNICATED, leadCommunicationDto);
-        this.eventEmitter.emit(Events.MARK_AS_UNREAD, {threadId: sentRecDto.threadId, classificationType: mailClassfication });
+        this.eventEmitter.emit(Events.UPDATE_THREAD, { threadId: sentRecDto.threadId, classificationType: mailClassfication , isIncoming: sentRecDto.isIncoming });
         return newMessage;
     }
 

@@ -184,19 +184,26 @@ export class AiCommunicationService {
     async classifyEmail(email:string){
         const url = this.url.href + 'v2/classify_email';
         const data = { email }
-
-        const response:AxiosResponse = await axios.post(url, data, {
-            validateStatus: () => {
+        try {
+            const response:AxiosResponse = await axios.post(url, data, {
+                validateStatus: () => {
                 return true;
-            }
-        })
+                }
+            })
 
-        if(response.status === 200){
-            this.logger.log('Email classified successfully');
-            return response.data.category as ClassificationType;
-        } else {
+            if(response.status === 200){
+                this.logger.log('Email classified successfully');
+                return response.data.category as ClassificationType;
+            } else {
+                this.logger.error('Failed to classify email');
+                this.logger.error(response.data);
+                return ClassificationType.NEUTRAL;
+            }
+
+        } catch (error) {
             this.logger.error('Failed to classify email');
-            this.logger.error(response.data);
+            this.logger.error(error);
+            return ClassificationType.NEUTRAL;
         }
     }
 

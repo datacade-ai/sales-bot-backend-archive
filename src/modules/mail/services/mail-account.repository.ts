@@ -2,6 +2,7 @@ import { BadRequestException, Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import {  In, Repository } from 'typeorm';
 import { MailboxAccount } from '../entities/mailboxAccount.entity';
+import { Hosts } from '../entities/mailHosts.enum';
 
 @Injectable()
 export class MailboxAccountRepository {
@@ -35,5 +36,11 @@ export class MailboxAccountRepository {
         }
     })
   }
+
+  async findAllGmailAccounts() {
+    return this.mailAccountRepository.find({
+      where: { host: Hosts.GMAIL }
+    })
+  } 
 }
 
