@@ -77,5 +77,30 @@ export enum TaskStatus {
   AWAITING_APPROVAL = 'AWAITING_APPROVAL',
 }
 
-export const BOUNCED_EMAIL_SUBJECT = "Delivery Status Notification (Failure)";
+export const BOUNCED_EMAIL_SENDER = "Mail Delivery Subsystem <redacted@example.invalid>"
+
+export const BOUNCED_EMAIL = `
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Email Delivery Failure</title>
+</head>
+<body style="font-family: Arial, sans-serif; line-height: 1.6; color: #333; max-width: 600px; margin: 0 auto; padding: 20px;">
+    <h2 style="color: #d9534f;">Email Delivery Failed</h2>
+    <p>We were unable to deliver your email due to the following reason:</p>
+    <div style="background-color: #f8f9fa; padding: 15px; border-left: 4px solid #d9534f; margin: 15px 0;">
+        The email account that you tried to reach does not exist. Please verify the recipient's email address.
+    </div>
+    <p>This error indicates that:</p>
+    <ul>
+        <li>The domain exists but the username is incorrect, or</li>
+        <li>The email account has been deleted or deactivated</li>
+    </ul>
+    <p>Please check the email address and try again. If you believe this is an error, please contact support.</p>
+    <hr style="border: 1px solid #eee; margin: 20px 0;">
+    <p style="font-size: 12px; color: #666;">This is an automated message. Please do not reply to this email.</p>
+</body>
+</html>
+`
 

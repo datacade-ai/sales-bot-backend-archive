@@ -158,8 +158,10 @@ export class ThreadManagerService {
 
         const capacity = await this.checkCapacity(mailboxes.map(mailbox => mailbox.id));
         
+        this.check(capacity,"All your mailboxes are at full capacity! please wait and try again later. You can also schedule your emails");
+
         const mailboxIdSelected = this.selectRendomFromArray(capacity);
-        this.logger.log("selected mailbox: ",mailboxIdSelected)
+
         return this.mailService.getMailboxById(mailboxIdSelected);
     }
 

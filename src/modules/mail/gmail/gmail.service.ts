@@ -42,20 +42,24 @@ export class GmailService implements IEmailServerAPI {
     }
     this.mailboxAccount = mailboxAccount;
     this.mailBoxAccountId = mailboxAccount.id;
+
+    // Remove any existing token listeners before adding a new one
+    this.oauth2Client.removeAllListeners('tokens');
+    
     this.oauth2Client.setCredentials({
       access_token: mailboxAccount.accessToken,
       refresh_token: mailboxAccount.refreshToken,
     });
     
-      // Automatically refresh access token when it expires
-      this.oauth2Client.on('tokens', (tokens) => {
-        this.logger.debug('Gmail Tokens are refreshed');
-        if (tokens.refresh_token) {
-          mailboxAccount.refreshToken = tokens.refresh_token;
-        }
-        mailboxAccount.accessToken = tokens.access_token;
-        this.mailService.updateMailbox(mailboxAccount)
-      });
+    // Add new token listener
+    this.oauth2Client.on('tokens', (tokens) => {
+      this.logger.debug('Gmail Tokens are refreshed');
+      if (tokens.refresh_token) {
+        mailboxAccount.refreshToken = tokens.refresh_token;
+      }
+      mailboxAccount.accessToken = tokens.access_token;
+      this.mailService.updateMailbox(mailboxAccount)
+    });
   }
 
   async sendEmail(to: string, subject: string, message: string, threadId?: string): Promise<IEmailSentResponse> {
@@ -65,7 +69,7 @@ export class GmailService implements IEmailServerAPI {
     }
 
     try {
-      await this.ensureValidTokens();
+      // await this.ensureValidTokens();
       this.logger.debug('Tokens are valid');
     } catch (error) {
       this.logger.error('Error ensuring valid tokens:', error);
@@ -73,8 +77,7 @@ export class GmailService implements IEmailServerAPI {
       throw new Error('Failed to ensure valid tokens');
     }
 
-    this.watchLabel();
-    this.logger.debug('Sending email to: ', to);
+    this.logger.debug(`Sending email to: ${to}`);
     const gmail = google.gmail({ version: 'v1', auth: this.oauth2Client });
     const label = await this.getOrCreateLabel();
 
@@ -148,7 +151,7 @@ export class GmailService implements IEmailServerAPI {
 
   async getOrCreateLabel(labelName: string = 'AGENT SMITH') {
     try {
-      await this.ensureValidTokens();
+      // await this.ensureValidTokens();
       const gmail = google.gmail({ version: 'v1', auth: this.oauth2Client });
 
       const res = await gmail.users.labels.list({
@@ -329,7 +332,7 @@ export class GmailService implements IEmailServerAPI {
   }
 
   async getHistoryByHistoryId(historyId: string): Promise<gmail_v1.Schema$HistoryMessageAdded[]|[]> {
-    await this.ensureValidTokens();
+    // await this.ensureValidTokens();
     const gmail = google.gmail({ version: 'v1', auth: this.oauth2Client });
     try{
       const res = await gmail.users.history.list({
