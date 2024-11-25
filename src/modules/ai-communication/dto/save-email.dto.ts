@@ -1,6 +1,5 @@
 import { Type } from "class-transformer";
 import { IsNotEmpty, IsNumber, ValidateNested } from "class-validator";
-import { GenerateMessageDto } from "src/modules/generated-email-management/dto/create-generated-message.dto";
 import { Lead } from "src/modules/lead-management/entities/leads.entity";
 
 class SaveGeneratedMessageContext {
@@ -10,18 +9,18 @@ class SaveGeneratedMessageContext {
 
     @IsNotEmpty()
     lead: Lead;
+
+    @IsNotEmpty()
+    userOrganizationId: number;
+
+    @IsNotEmpty()
+    leadId: number;
 }
 
 export class SaveGeneratedMessageDto {
     @IsNotEmpty()
-    @ValidateNested()
-    @Type(() => GenerateMessageDto)
-    generatedMessageDto: GenerateMessageDto;
-
-    
-    @IsNotEmpty()
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    followups: any;
+    emails: any
 
     @IsNotEmpty()
     @ValidateNested()

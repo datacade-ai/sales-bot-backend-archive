@@ -1,4 +1,4 @@
-import { BadRequestException, Injectable } from "@nestjs/common";
+import { BadRequestException, Injectable, Logger } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { SqsService } from "@ssut/nestjs-sqs";
 import { QueueEvent } from "../interface/queue.event.interface";
@@ -11,6 +11,7 @@ import { RedisService } from "src/modules/redis/service/redis.service";
 
 @Injectable()
 export class QueueProducerService {
+  logger = new Logger(QueueProducerService.name)
 
   private queueName: string;
   constructor( 
@@ -40,8 +41,10 @@ export class QueueProducerService {
         deduplicationId,
         groupId: parallelGroupId
       }
-
+      
       await this.sqsService.send( this.queueName, payloadForQueue );
+
+      this.logger.log(`Message sent to queue: ${this.queueName} on group: ${parallelGroupId}`)
 
       await this.eventMessageService.createEventLog({
         eventType: groupId,

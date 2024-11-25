@@ -110,7 +110,27 @@ export class GenerateEmailService {
         const approaches = await this.approchRepository.find({select: ['id', 'name', 'tone', 'language', 'formality', 'wordChoice']});
         return approaches;
     }
+    
+    extractEmailsFromTheResponse(data: SaveGeneratedMessageDto ){
+        const mainMessage = data.emails.find(dict => dict.type === 'email')
+        const context = data.context
 
+        const mainBody = this.convertPlainTextToHtml(mainMessage.body)
+        const mainSubject = mainMessage.subject
+
+        const generatedMessageDto:GenerateMessageDto = {
+            leadId: context.leadId,
+            body: mainBody,
+            subject: mainSubject,
+            campaignId:context.campaignId,
+            userOrganizationId: context.userOrganizationId
+        }
+
+        const followups = data.emails.filter(dict => dict.type === 'followup')
+
+
+        return { generatedMessageDto, followups }
+    }
 
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     async writeEmailApi( input:any ){
@@ -145,8 +165,9 @@ export class GenerateEmailService {
 
 
     async saveGeneratedMessage(saveGeneratedMessageDto: SaveGeneratedMessageDto){
-        const generatedMessage = await this.generatedMessageService.createGeneratedMessage(saveGeneratedMessageDto.generatedMessageDto);
-        const followupsToBeSaved = this.createFollowups(saveGeneratedMessageDto.followups, generatedMessage.id);
+        const { generatedMessageDto, followups } = this.extractEmailsFromTheResponse(saveGeneratedMessageDto)
+        const generatedMessage = await this.generatedMessageService.createGeneratedMessage(generatedMessageDto);
+        const followupsToBeSaved = this.createFollowups(followups, generatedMessage.id);
         await this.followupService.insertFollowups(followupsToBeSaved);
 
         this.eventEmitter.emit(Events.NOTIFY_USER_FOR_LEAD_UPDATE, 
@@ -155,7 +176,7 @@ export class GenerateEmailService {
                 type: NotificationType.LEAD_EMAIL_GENERATED,
                 message: NotificationMessage.LEAD_EMAIL_GENERATED,
                 lead: saveGeneratedMessageDto.context.lead,
-                generatedMesssage: saveGeneratedMessageDto.generatedMessageDto.subject
+                generatedMesssage: generatedMessageDto.subject
         })
     }
 

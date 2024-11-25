@@ -32,7 +32,14 @@ export class AiCommunicationController {
     @UsePipes(new ValidationPipe({ transform: true }))
     @Post('email')
     async saveEmail(@Body() saveGeneratedMessageDto: SaveGeneratedMessageDto) {
-        return this.generateEmailService.saveGeneratedMessage(saveGeneratedMessageDto);
+        try {
+            await this.generateEmailService.saveGeneratedMessage(saveGeneratedMessageDto);
+            return {
+                message: "Email saved successfully"
+            }
+        } catch (error) {
+            throw new BadRequestException(error.message);
+        }
     }
 
     @Role([ Roles.SUPER_USER, Roles.ORGANIZATION_OWNER, Roles.ORGANIZATION_MEMBER, Roles.ORGANIZATION_ADMIN ])
