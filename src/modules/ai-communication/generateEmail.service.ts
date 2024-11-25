@@ -21,6 +21,9 @@ import { CommonUtils } from "src/utils/common-utils";
 import { LeadTransaction } from "../campaign-v2/lead-transaction/leadTransaction";
 import { CustomQueryRunner } from "src/db-transaction-manager/queryRunner.service";
 import { EmailStatus } from "../generated-email-management/dto/statuses.enum";
+import { SaveGeneratedMessageDto } from "./dto/save-email.dto";
+import { QueueEvent } from "../messaging-queue/interface/queue.event.interface";
+import { QueueMessageGroup } from "../messaging-queue/enum/sqs-messages-groups.enum";
 
 @Injectable()
 export class GenerateEmailService {
@@ -140,22 +143,34 @@ export class GenerateEmailService {
         return { generatedMessageDto, followups }
     }
 
-    @OnEvent(Events.LEAD_CREATED)
-    async generateEmailForLead(input) {
-        const { generatedMessageDto, followups } = await this.writeEmailApi(input)
-        const generatedMessage = await this.generatedMessageService.createGeneratedMessage(generatedMessageDto);
-        const followupsToBeSaved = this.createFollowups(followups, generatedMessage.id);
+
+    async saveGeneratedMessage(saveGeneratedMessageDto: SaveGeneratedMessageDto){
+        const generatedMessage = await this.generatedMessageService.createGeneratedMessage(saveGeneratedMessageDto.generatedMessageDto);
+        const followupsToBeSaved = this.createFollowups(saveGeneratedMessageDto.followups, generatedMessage.id);
         await this.followupService.insertFollowups(followupsToBeSaved);
 
         this.eventEmitter.emit(Events.NOTIFY_USER_FOR_LEAD_UPDATE, 
             { 
-                campaignId: input.context.campaignId , 
+                campaignId: saveGeneratedMessageDto.context.campaignId , 
                 type: NotificationType.LEAD_EMAIL_GENERATED,
                 message: NotificationMessage.LEAD_EMAIL_GENERATED,
-                lead: input.context.lead,
-                generatedMesssage: generatedMessageDto.subject
+                lead: saveGeneratedMessageDto.context.lead,
+                generatedMesssage: saveGeneratedMessageDto.generatedMessageDto.subject
         })
+    }
 
+    @OnEvent(Events.LEAD_CREATED)
+    async generateEmailForLead(input) {
+       const organizationLeadId = input.context.organizationLeadId as number
+
+       const queueMessage: QueueEvent ={
+        payload: input,
+        deduplicationId: organizationLeadId.toString(),
+        groupId: QueueMessageGroup.WRITE_EMAIL_FOR_LEAD,
+        isParallelGroup: true
+       }
+
+       this.eventEmitter.emit(Events.SEND_MESSAGE_TO_QUEUE, queueMessage )
     }
 
     async regenerateEmailForLead(campaignId: number, leadId: number) {

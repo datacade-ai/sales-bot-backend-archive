@@ -6,6 +6,8 @@ import { Roles } from "src/common/db/seeds/utils/enums";
 import { ToneService } from "./service/tone.service";
 import { PersonalityService } from "./service/personality.service";
 import { LanguageService } from "./service/language.service";
+import { SkipAuth, SkipOrganization, SkipPermission } from "src/guards/skip.decorator";
+import { SaveGeneratedMessageDto } from "./dto/save-email.dto";
 
 @Controller('ai')
 export class AiCommunicationController {
@@ -22,6 +24,15 @@ export class AiCommunicationController {
     @Post('generate-email')
     async generateEmail(@Body() generateEmailDto: GenerateEmailDto) {
         return this.generateEmailService.generateEmail(generateEmailDto);
+    }
+
+    @SkipAuth()
+    @SkipOrganization()
+    @SkipPermission()
+    @UsePipes(new ValidationPipe({ transform: true }))
+    @Post('email')
+    async saveEmail(@Body() saveGeneratedMessageDto: SaveGeneratedMessageDto) {
+        return this.generateEmailService.saveGeneratedMessage(saveGeneratedMessageDto);
     }
 
     @Role([ Roles.SUPER_USER, Roles.ORGANIZATION_OWNER, Roles.ORGANIZATION_MEMBER, Roles.ORGANIZATION_ADMIN ])
