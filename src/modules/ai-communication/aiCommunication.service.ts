@@ -117,7 +117,8 @@ export class AiCommunicationService {
             blacklist_domains: [],
             context: {
                 campaignId: campaign.id,
-                organizationId: campaign.orgId
+                organizationId: campaign.orgId,
+                parentCampaignId: campaign.parentId
             }
         }
         
