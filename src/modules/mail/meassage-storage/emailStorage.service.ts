@@ -45,7 +45,6 @@ export class EmailStorage{
         const { baseColumn:{ userOrganizationId} } = threadDto.generatedMessage
         const thread = this.emailThreadRepository.create(threadDto);
         const threadWithUserOrganization = CommonUtils.addUserOrganizationId(thread, userOrganizationId);
-
         const savedThread = await this.emailThreadRepository.save(threadWithUserOrganization);
         const scheduleFollowUpDto:ScheduleFollowUpDto = {
             generatedMessageId: threadDto.generatedMessage.id,

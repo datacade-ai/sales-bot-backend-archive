@@ -1,5 +1,5 @@
 import { Injectable, Logger } from "@nestjs/common";
-import { OnEvent } from "@nestjs/event-emitter";
+import { EventEmitter2, OnEvent } from "@nestjs/event-emitter";
 import axios, { AxiosResponse } from "axios";
 import { Events } from "src/events/events.enum";
 import { Campaign } from "../campaign-v2/entities/campaigns.entity";
@@ -11,6 +11,9 @@ import { EmailPollDto } from "./dto/email-poll.dto";
 import { UserSignupDto } from "./dto/user-signup.dto";
 import { CommonUtils } from "src/utils/common-utils";
 import { ClassificationType } from "./enum/classfication-type.enum";
+import { QueueMessageGroup } from "../messaging-queue/enum/sqs-messages-groups.enum";
+import { RedisService } from "../redis/service/redis.service";
+import { QueueEvent } from "../messaging-queue/interface/queue.event.interface";
 
 @Injectable()
 export class AiCommunicationService {
@@ -18,7 +21,9 @@ export class AiCommunicationService {
     url: URL;
 
     constructor(
-        private configService: ConfigService
+        private configService: ConfigService,
+        private readonly eventEmitter: EventEmitter2,
+        private readonly redisService: RedisService
     ){
         this.url = new URL(configService.get('BASE_URL_APOLO'))
     }
@@ -122,21 +127,16 @@ export class AiCommunicationService {
             }
         }
         
-        this.logger.log("SEND CAMPAIGN TO AI V2->",JSON.stringify(structureData))
+        this.logger.log("sending search leads for campaign to queue for id ", campaign.id );
 
-        const url = this.url.href + 'v2/find-leads';
-        this.logger.debug(`Sending campaign to AI at ${url}`);
-        
-        let response: AxiosResponse = await axios.post(url, structureData, {
-            validateStatus: () => true
-        });
-    
-        if(response.status === 200){
-            this.logger.log('Campaign sent to AI successfully');
-        } else {
-            this.logger.error('Failed to send campaign to AI');
-            this.logger.error(response.data);
-        }
+        const queueMessage : QueueEvent = {
+            payload: structureData,
+            groupId: QueueMessageGroup.SEARCH_LEADS_FOR_NEW_CAMPAIGN,
+            isParallelGroup: false,
+            deduplicationId: campaign.id.toString()
+        };
+
+        this.eventEmitter.emit(Events.SEND_MESSAGE_TO_QUEUE, queueMessage);
     }
 
     @OnEvent(Events.PROCESS_CAMPAIGNS)
@@ -224,10 +224,6 @@ export class AiCommunicationService {
             organizationLeadId:number
         }
     }) {
-        const url = this.url.href + 'v2/company-research';
-
-        this.logger.log("GET RESEARCH DATA->",JSON.stringify(params))
-
         const data = {
             company_name: params.companyName,
             company_domain: params.companyDomain,
@@ -241,17 +237,15 @@ export class AiCommunicationService {
             context: params.context
         };
 
-        const response: AxiosResponse = await axios.post(url, data, {
-            validateStatus: () => true
-        });
+        this.logger.log("sending request to research data for organization lead id ", params.context.organizationLeadId )
 
-        if (response.status === 200) {
-            this.logger.log('Research data fetched successfully');
-            return CommonUtils.toCamelCase(response.data);
-        } else {
-            this.logger.error('Failed to fetch research data');
-            this.logger.error(response.data);
-            return null;
-        }
+        const queueMessage : QueueEvent = {
+            payload: data,
+            groupId: QueueMessageGroup.RESEARCH_FOR_LEAD,
+            isParallelGroup: true,
+            deduplicationId: params.context.organizationLeadId.toString()
+        };
+
+        this.eventEmitter.emit(Events.SEND_MESSAGE_TO_QUEUE, queueMessage);
     }
 }

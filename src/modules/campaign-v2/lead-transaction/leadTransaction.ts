@@ -303,6 +303,7 @@ export class LeadTransaction {
         };
 
         this.logger.log("emitting email event to AI")
+        
         this.eventEmitter.emit(Events.LEAD_CREATED,  generateEmailPayload );
     }
 }
