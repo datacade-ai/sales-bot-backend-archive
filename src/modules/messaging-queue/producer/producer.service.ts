@@ -35,7 +35,7 @@ export class QueueProducerService {
         parallelGroupId = await this.redisService.getNextParallelGroup(groupId);
       }
 
-      const finalDeduplicationId = `${deduplicationId}_${parallelGroupId}`;
+      const finalDeduplicationId = `${deduplicationId}_${groupId}`;
 
       const payloadForQueue : Message = {
         body: payload,
