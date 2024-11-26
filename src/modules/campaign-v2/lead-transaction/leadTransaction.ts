@@ -276,13 +276,17 @@ export class LeadTransaction {
         const random = CommonUtils.selectRandomFromArray(organizationLeadWithRelations.persona.painPoints.length);
         const randomProofPoint = CommonUtils.selectRandomFromArray(organizationLeadWithRelations.campaign.proofPoints.length);
         const formattedTalkingPoints = this.formatTalkingPoints(organizationLeadWithRelations.talkingPoints);
+
+        //TODO: remove the whole lead object from the context
+        
         const generateEmailPayload = {
             context: {
                 instructions: organizationLeadWithRelations.campaign.approachInstructions,
                 leadId: organizationLeadWithRelations.lead.id,
                 campaignId: organizationLeadWithRelations.campaign.id,
                 lead,
-                userOrganizationId: organizationLeadWithRelations.userOrganizationId
+                userOrganizationId: organizationLeadWithRelations.userOrganizationId,
+                organizationLeadId: organizationLeadWithRelations.id
             },
             organization_name: organizationLeadWithRelations.organization.name,
             recipient_employee_name: organizationLeadWithRelations.lead.firstName + " " + organizationLeadWithRelations.lead.lastName,
