@@ -35,7 +35,7 @@ export class LeadTransaction {
         
         try{
             const organizationLead = await this.createLead(response,queryRunner);
-            return await this.generateEmailAndNotifyUser(queryRunner,organizationLead);
+            return await this.generateResearchAndNotifyUser(queryRunner,organizationLead);
         } catch (error) {
             await queryRunner.rollbackTransaction();
             this.logger.error(error.message)
@@ -52,7 +52,7 @@ export class LeadTransaction {
         
         try{
             const organizationLead = await this.createLeadFromDto(leadCreationRequestDto,queryRunner);
-            return await this.generateEmailAndNotifyUser(queryRunner,organizationLead);
+            return await this.generateResearchAndNotifyUser(queryRunner,organizationLead);
         } catch (error) {
             await queryRunner.rollbackTransaction();
             console.log(error)
@@ -65,7 +65,7 @@ export class LeadTransaction {
     }
 
 
-    async generateEmailAndNotifyUser(queryRunner:CustomQueryRunner,organizationLead:OrganizationLead){
+    async generateResearchAndNotifyUser(queryRunner:CustomQueryRunner,organizationLead:OrganizationLead){
         const organizationLeadWithRelations = await queryRunner.read(OrganizationLead,{
             where:{
                 id:organizationLead.id
