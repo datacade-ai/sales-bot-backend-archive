@@ -12,6 +12,8 @@ import { BulkLeadCommunicationDto } from "./dto/bulk-lead-communication.dto";
 import { Events } from "src/events/events.enum";
 import { EventEmitter2 } from "@nestjs/event-emitter";
 import { SaveResearchBodyDto } from "./dto/save-research-body.dto";
+import { NotificationDto } from "../events/dto/notification.dto";
+import { NotificationMessage, NotificationType } from "src/common/enum/user-notification.enum";
 
 
 @Injectable()
@@ -291,11 +293,27 @@ export class LeadManagementService {
                         tone:true,
                         personality:true,
                         language:true
-                    }
+                    },
+                    userOrganization:true
                 }
             });
+         
+        const researchNotification:NotificationDto ={
+            userId: organizationLeadWithRelations.userOrganization.userId,
+            data: {
+                type: NotificationType.LEAD_RESEARCH_GENERATED,
+                message: NotificationMessage.LEAD_RESEARCH_GENERATED,
+                data: {
+                    organizationLeadId: organizationLeadWithRelations.id,
+                    campaignId: organizationLeadWithRelations.campaignId,
+                    photoURL: organizationLeadWithRelations.lead.photoURL,
+                    leadName: `${organizationLeadWithRelations.lead.firstName} ${organizationLeadWithRelations.lead.lastName}`.trim(),
+                }
+            }
+        }
 
         this.eventEmitter.emit(Events.SEND_EMAIL_EVENT_TO_AI, organizationLeadWithRelations)
+        this.eventEmitter.emit(Events.SEND_NOTIFICATION, researchNotification )
     }
 
     async getOrganizationLeadWithLatestCampaign(campaignId:number,leadId:number){

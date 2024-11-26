@@ -13,7 +13,7 @@ import { EventEmitter2 } from '@nestjs/event-emitter';
 import { Events } from 'src/events/events.enum';
 import { EmailThreads } from '../meassage-storage/entities/emailThread.entity';
 import { LeadRepliedDto } from 'src/modules/lead-management/dto/lead-replied.dto';
-import { BOUNCED_EMAIL_SUBJECT } from 'src/common/constants';
+import { BOUNCED_EMAIL_SENDER } from 'src/common/constants';
 
 @Injectable()
 export class GCloudProvider{
@@ -52,14 +52,14 @@ export class GCloudProvider{
         const subscriptionName = this.configService.get("GCP_SUBSCRIPTION");
         const subscription = this.pubsub.subscription(subscriptionName,{
           flowControl: {
-            maxMessages: 50,
+            maxMessages: 1,
             allowExcessMessages: false,
             maxExtensionMinutes: 10
 
           }
         });
-
-        subscription.setMaxListeners(50);
+        
+        subscription.setMaxListeners(10);
         subscription.on('message', this.messageHandler.bind(this));
         subscription.on('error', (error) => {
             this.logger.error('Error in subscription:', error);
@@ -69,19 +69,22 @@ export class GCloudProvider{
 
     async messageHandler(message: Message) {
         try {
+
+          // Add 10 second delay
+          await new Promise(resolve => setTimeout(resolve, 3000));
+
           const messageData: InputHistoryDto = JSON.parse(message.data.toString());
           const mailboxAccount = await this.mailService.findMailboxByEmail(messageData.emailAddress);
-    
-          this.logger.debug(`Processing message for ${messageData.emailAddress}`);
-          
-          const history = await this.history.getOrCreate(messageData);
+          this.logger.debug(`Processing history ${JSON.stringify(messageData)}`);
 
-          this.logger.debug(`History created: ${history.historyId}`);
+          const history = await this.history.getOrCreate(messageData);
           
+          this.logger.debug(`Existing History in DB: ${JSON.stringify(history)}`);
+
           await this.gmailService.setCredentials(mailboxAccount.id.toString());
           const historyInfo = await this.gmailService.getHistoryByHistoryId(history.historyId.toString());
           this.history.commitHistory(messageData);
-
+                    
           if (historyInfo.length === 0) {
             return;
           } else {
@@ -128,7 +131,7 @@ export class GCloudProvider{
                 };
                 
                 this.logger.debug(`Email received from ${history.message.from}`); 
-                const sentRec = await this.emailStorage.createSentRec(emailSentRec, history.message.subject );
+                const sentRec = await this.emailStorage.createSentRec(emailSentRec, history.message.from );
                 this.logger.debug(sentRec);
                 this.eventEmitter.emit(Events.CANCEL_FOLLOWUP, thread.generatedMessage.id); 
 
@@ -136,7 +139,7 @@ export class GCloudProvider{
                   generatedMessageId: thread.generatedMessage.id,
                   subject: history.message.subject
                 }
-                if( history.message.subject !== BOUNCED_EMAIL_SUBJECT ){
+                if( history.message.from !== BOUNCED_EMAIL_SENDER ){
                   this.eventEmitter.emit(Events.RECIEVED_NOTIFICATION, payload );
                 }
 

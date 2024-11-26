@@ -9,6 +9,8 @@ import { Organizations } from '../organization/entities/organization.entity';
 import { SetMailboxActiveDto } from './dto/mailbox-active.dto';
 import { MailboxStatus } from './dto/mailbox-status.dto';
 import { MailboxAccountRepository } from './services/mail-account.repository';
+import { GmailService } from './gmail/gmail.service';
+import { IEmailServerAPI } from './interfaces/EmailServerAPI.interface';
 
 @Injectable()
 export class MailService {
@@ -20,19 +22,29 @@ export class MailService {
         @Inject(forwardRef(() => ThreadManagerService))
         private readonly threadManagerService: ThreadManagerService,
 
-        private readonly mailboxAccountRepositoryService: MailboxAccountRepository
+        private readonly mailboxAccountRepositoryService: MailboxAccountRepository,
+
+        @Inject(forwardRef(() => GmailService))
+        private readonly gmailService: IEmailServerAPI
     ) {}
 
     async createMailbox(mailboxAccountDto: MailboxAccountDto): Promise<MailboxAccount> {
+        let newMailboxAccount:MailboxAccount;
         const existingMailbox = await this.mailboxAccountRepository.findOne({ where: { email: mailboxAccountDto.email,host:mailboxAccountDto.host } });
         if (!existingMailbox) {
             const mailboxAccount = this.mailboxAccountRepository.create(mailboxAccountDto);
-    
-            return this.mailboxAccountRepository.save(mailboxAccount)
+            newMailboxAccount = await this.mailboxAccountRepository.save(mailboxAccount)
         } else {
             await this.mailboxAccountRepository.update(existingMailbox.id, mailboxAccountDto);
-            return this.mailboxAccountRepository.findOne({where: {id:existingMailbox.id}});
+            newMailboxAccount = await this.mailboxAccountRepository.findOne({where: {id:existingMailbox.id}})
         }
+
+        if (mailboxAccountDto.host === Hosts.GMAIL) {
+            await this.gmailService.setCredentials(newMailboxAccount.id.toString());
+            await this.gmailService.watchLabel();
+        }
+        
+        return newMailboxAccount;
     }
 
     async findMailboxByEmail(email: string,host?:Hosts): Promise<MailboxAccount> {
@@ -140,5 +152,9 @@ export class MailService {
         });
         mailbox.status = status;
         return this.mailboxAccountRepository.save(mailbox);
+    }
+
+    async getAllGmailAccounts() {
+        return this.mailboxAccountRepositoryService.findAllGmailAccounts()
     }
 }

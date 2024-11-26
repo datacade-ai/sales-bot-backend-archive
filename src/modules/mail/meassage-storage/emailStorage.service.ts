@@ -17,7 +17,7 @@ import { CommonUtils } from "src/utils/common-utils";
 import { AiCommunicationService } from "src/modules/ai-communication/aiCommunication.service";
 import { ClassificationType } from "src/modules/ai-communication/enum/classfication-type.enum";
 import { ScheduleFollowUpDto } from "src/modules/generated-email-management/dto/schedule-follow-up.dto";
-import { BOUNCED_EMAIL_SUBJECT } from "src/common/constants";
+import { BOUNCED_EMAIL, BOUNCED_EMAIL_SENDER } from "src/common/constants";
 @Injectable()
 export class EmailStorage{
 
@@ -45,7 +45,6 @@ export class EmailStorage{
         const { baseColumn:{ userOrganizationId} } = threadDto.generatedMessage
         const thread = this.emailThreadRepository.create(threadDto);
         const threadWithUserOrganization = CommonUtils.addUserOrganizationId(thread, userOrganizationId);
-
         const savedThread = await this.emailThreadRepository.save(threadWithUserOrganization);
         const scheduleFollowUpDto:ScheduleFollowUpDto = {
             generatedMessageId: threadDto.generatedMessage.id,
@@ -57,7 +56,7 @@ export class EmailStorage{
         return savedThread;
     }
 
-    async createSentRec(sentRecDto: EmailSentRecDto , subjectLine:string ): Promise<EmailThreadCommunication>{
+    async createSentRec(sentRecDto: EmailSentRecDto , senderEmail:string ): Promise<EmailThreadCommunication>{
         let mailClassfication:ClassificationType = null;
         const sentRec = this.emailSentRecRepository.create(sentRecDto);
 
@@ -69,12 +68,14 @@ export class EmailStorage{
         }
 
         if(sentRecDto.isIncoming){            
-            if(subjectLine === BOUNCED_EMAIL_SUBJECT ){
+            if(senderEmail === BOUNCED_EMAIL_SENDER ){
                 mailClassfication = ClassificationType.BOUNCED;
+                sentRec.body = Buffer.from(BOUNCED_EMAIL).toString('base64');
             } else {
                 const bodyInString = CommonUtils.decodeEmailBody(sentRecDto.body);
                 mailClassfication =  await this.aiCommunicationService.classifyEmail(bodyInString);
             }
+
             sentRec.classificationType = mailClassfication;
         }
 
@@ -89,7 +90,7 @@ export class EmailStorage{
         }
         
         this.eventEmitter.emit(Events.LEAD_COMMUNICATED, leadCommunicationDto);
-        this.eventEmitter.emit(Events.MARK_AS_UNREAD, {threadId: sentRecDto.threadId, classificationType: mailClassfication });
+        this.eventEmitter.emit(Events.UPDATE_THREAD, { threadId: sentRecDto.threadId, classificationType: mailClassfication , isIncoming: sentRecDto.isIncoming });
         return newMessage;
     }
 

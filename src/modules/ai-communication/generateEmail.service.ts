@@ -21,6 +21,9 @@ import { CommonUtils } from "src/utils/common-utils";
 import { LeadTransaction } from "../campaign-v2/lead-transaction/leadTransaction";
 import { CustomQueryRunner } from "src/db-transaction-manager/queryRunner.service";
 import { EmailStatus } from "../generated-email-management/dto/statuses.enum";
+import { SaveGeneratedMessageDto } from "./dto/save-email.dto";
+import { QueueEvent } from "../messaging-queue/interface/queue.event.interface";
+import { QueueMessageGroup } from "../messaging-queue/enum/sqs-messages-groups.enum";
 
 @Injectable()
 export class GenerateEmailService {
@@ -107,7 +110,27 @@ export class GenerateEmailService {
         const approaches = await this.approchRepository.find({select: ['id', 'name', 'tone', 'language', 'formality', 'wordChoice']});
         return approaches;
     }
+    
+    extractEmailsFromTheResponse(data: SaveGeneratedMessageDto ){
+        const mainMessage = data.emails.find(dict => dict.type === 'email')
+        const context = data.context
 
+        const mainBody = this.convertPlainTextToHtml(mainMessage.body)
+        const mainSubject = mainMessage.subject
+
+        const generatedMessageDto:GenerateMessageDto = {
+            leadId: context.leadId,
+            body: mainBody,
+            subject: mainSubject,
+            campaignId:context.campaignId,
+            userOrganizationId: context.userOrganizationId
+        }
+
+        const followups = data.emails.filter(dict => dict.type === 'followup')
+
+
+        return { generatedMessageDto, followups }
+    }
 
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     async writeEmailApi( input:any ){
@@ -140,22 +163,35 @@ export class GenerateEmailService {
         return { generatedMessageDto, followups }
     }
 
-    @OnEvent(Events.LEAD_CREATED)
-    async generateEmailForLead(input) {
-        const { generatedMessageDto, followups } = await this.writeEmailApi(input)
+
+    async saveGeneratedMessage(saveGeneratedMessageDto: SaveGeneratedMessageDto){
+        const { generatedMessageDto, followups } = this.extractEmailsFromTheResponse(saveGeneratedMessageDto)
         const generatedMessage = await this.generatedMessageService.createGeneratedMessage(generatedMessageDto);
         const followupsToBeSaved = this.createFollowups(followups, generatedMessage.id);
         await this.followupService.insertFollowups(followupsToBeSaved);
 
         this.eventEmitter.emit(Events.NOTIFY_USER_FOR_LEAD_UPDATE, 
             { 
-                campaignId: input.context.campaignId , 
+                campaignId: saveGeneratedMessageDto.context.campaignId , 
                 type: NotificationType.LEAD_EMAIL_GENERATED,
                 message: NotificationMessage.LEAD_EMAIL_GENERATED,
-                lead: input.context.lead,
+                lead: saveGeneratedMessageDto.context.lead,
                 generatedMesssage: generatedMessageDto.subject
         })
+    }
 
+    @OnEvent(Events.LEAD_CREATED)
+    async generateEmailForLead(input) {
+       const organizationLeadId = input.context.organizationLeadId as number
+
+       const queueMessage: QueueEvent ={
+        payload: input,
+        deduplicationId: organizationLeadId.toString(),
+        groupId: QueueMessageGroup.WRITE_EMAIL_FOR_LEAD,
+        isParallelGroup: true
+       }
+
+       this.eventEmitter.emit(Events.SEND_MESSAGE_TO_QUEUE, queueMessage )
     }
 
     async regenerateEmailForLead(campaignId: number, leadId: number) {
