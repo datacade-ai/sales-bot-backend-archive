@@ -13,9 +13,11 @@ export interface IEmailSentResponse {
 }
 
 export interface IEmailServerAPI {
-    setCredentials(mailboxAccountId: string): Promise<void>;
+    setCredentials?(mailboxAccountId: string): Promise<void>;
     sendEmail(to: string, subject: string, message: string, threadId?: string): Promise<IEmailSentResponse>;
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    getThreads(threadId: string, format:EmailFormat ): Promise<any>;
+    getThreads(threadId: string, format?:EmailFormat ): Promise<any>;
     watchLabel?(): Promise<{ historyId: string; expiration: string }>;
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    getHistoryByHistoryId?(historyId: string): Promise<any>;
 }

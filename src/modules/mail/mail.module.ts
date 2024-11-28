@@ -16,6 +16,7 @@ import { GeneratedEmailManagementModule } from '../generated-email-management/ge
 import { MeassageStorageModule } from './meassage-storage/meassage-storage.module';
 import { SendGridService } from './send-grid/services/send-grid.service';
 import { MailboxAccountRepository } from './services/mail-account.repository';
+import { MailServiceFactory } from './mail-service-factory';
 
 @Module({
   imports:[
@@ -34,12 +35,14 @@ import { MailboxAccountRepository } from './services/mail-account.repository';
     EmailService,
     EnrichmentService,
     SendGridService,
-    MailboxAccountRepository
+    MailboxAccountRepository,
+    MailServiceFactory
   ],
   exports: [
     MailService,
     EnrichmentService,
-    EmailService
+    EmailService,
+    MailServiceFactory
   ]
 })
 export class MailModule {}
