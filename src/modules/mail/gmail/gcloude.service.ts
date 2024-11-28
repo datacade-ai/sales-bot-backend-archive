@@ -2,7 +2,6 @@ import {PubSub, Message} from '@google-cloud/pubsub';
 import { Inject, Injectable } from '@nestjs/common';
 import { Logger,forwardRef } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { GmailService } from './gmail.service';
 import { MailService } from '../mail.service';
 import { GmailHistoryProvider } from './history.service';
 import { InputHistoryDto } from './dto/inputHistory.dto';
@@ -14,6 +13,7 @@ import { Events } from 'src/events/events.enum';
 import { EmailThreads } from '../meassage-storage/entities/emailThread.entity';
 import { LeadRepliedDto } from 'src/modules/lead-management/dto/lead-replied.dto';
 import { BOUNCED_EMAIL_SENDER } from 'src/common/constants';
+import { MailServiceFactory } from '../mail-service-factory';
 
 @Injectable()
 export class GCloudProvider{
@@ -23,9 +23,6 @@ export class GCloudProvider{
     constructor(
         @Inject(ConfigService)
         private readonly configService: ConfigService,
-
-        @Inject(GmailService)
-        private readonly gmailService: GmailService,
 
         @Inject(forwardRef(() => MailService))
         private readonly mailService: MailService,
@@ -38,6 +35,8 @@ export class GCloudProvider{
 
         @Inject(EventEmitter2)
         private readonly eventEmitter: EventEmitter2,
+
+        private readonly mailServiceFactory: MailServiceFactory 
     ){
         this.logger.log('Connecting to google cloud');
         this.pubsub = new PubSub({
@@ -81,8 +80,9 @@ export class GCloudProvider{
           
           this.logger.debug(`Existing History in DB: ${JSON.stringify(history)}`);
 
-          await this.gmailService.setCredentials(mailboxAccount.id.toString());
-          const historyInfo = await this.gmailService.getHistoryByHistoryId(history.historyId.toString());
+          const gmailService = this.mailServiceFactory.getMailServiceProvider(mailboxAccount);
+          const historyInfo = await gmailService.getHistoryByHistoryId(history.historyId.toString());
+
           this.history.commitHistory(messageData);
                     
           if (historyInfo.length === 0) {

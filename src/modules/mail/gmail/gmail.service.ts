@@ -1,47 +1,36 @@
-import { Inject, Injectable, forwardRef } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { OAuth2Client } from 'google-auth-library';
 import { gmail_v1, google } from 'googleapis';
-import { MailService } from '../mail.service';
 import { EmailFormat, IEmailSentResponse, IEmailServerAPI } from '../interfaces/EmailServerAPI.interface';
 import { Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { MailboxAccount } from '../entities/mailboxAccount.entity';
 import { createMimeMessage } from 'mimetext';
 import { MailboxStatus } from '../dto/mailbox-status.dto';
-import { CronExpression } from '@nestjs/schedule';
-import { Cron } from '@nestjs/schedule';
-import { GmailHistoryProvider } from './history.service';
+import { Events } from 'src/events/events.enum';
+import { EventEmitter2 } from '@nestjs/event-emitter';
+import { UpdateMailboxDto } from '../dto/update-mailbox.dto';
 
 @Injectable()
 export class GmailService implements IEmailServerAPI {
   private oauth2Client: OAuth2Client;
-  private mailBoxAccountId: number;
   private logger = new Logger(GmailService.name);
   private mailboxAccount: MailboxAccount
   private environment: string
 
   constructor(
-    @Inject(forwardRef(() => MailService))
-    private readonly mailService: MailService,
-    private readonly historyProvider: GmailHistoryProvider,
-    private readonly configService: ConfigService
+    private readonly configService: ConfigService,
+    private readonly eventEmitter: EventEmitter2,
+    mailboxAccount: MailboxAccount
   ) {
+    this.logger.debug('GmailService constructor');
     this.oauth2Client = new google.auth.OAuth2(
       configService.get('GOOGLE_OAUTH_CLIENT_ID'),
       configService.get('GOOGLE_OAUTH_CLIENT_SECRET'),
       configService.get('GOOGLE_OAUTH_REDIRECT_URIS'),
     );
 
-    this.environment = configService.get('SENTRY_ENVIRONMENT','local');
-  }
-
-  async setCredentials(mailboxAccountId: string):Promise<void> {
-    const mailboxAccount = await this.mailService.findMailboxById(+mailboxAccountId)
-    if (!mailboxAccount) {
-      throw new Error('Mailbox account not found for id : '+ mailboxAccountId);
-    }
     this.mailboxAccount = mailboxAccount;
-    this.mailBoxAccountId = mailboxAccount.id;
 
     // Remove any existing token listeners before adding a new one
     this.oauth2Client.removeAllListeners('tokens');
@@ -54,33 +43,48 @@ export class GmailService implements IEmailServerAPI {
     // Add new token listener
     this.oauth2Client.on('tokens', (tokens) => {
       this.logger.debug('Gmail Tokens are refreshed');
-      if (tokens.refresh_token) {
-        mailboxAccount.refreshToken = tokens.refresh_token;
+
+      const updateMailboxDto:UpdateMailboxDto = {
+        id: this.mailboxAccount.id,
+        mailboxAccountUpdate: {
+          accessToken: tokens.access_token,
+         ...( tokens.refresh_token && { refreshToken: tokens.refresh_token })
+        }
       }
-      mailboxAccount.accessToken = tokens.access_token;
-      this.mailService.updateMailbox(mailboxAccount)
+
+      this.eventEmitter.emit(Events.UPDATE_MAILBOX,updateMailboxDto)  
     });
+
+    this.environment = configService.get('SENTRY_ENVIRONMENT','local');
   }
 
   async sendEmail(to: string, subject: string, message: string, threadId?: string): Promise<IEmailSentResponse> {
-
+    let label:gmail_v1.Schema$Label;
     if (['local','development'].includes( this.environment )) {
         to = "redacted@example.invalid"
     }
 
-    try {
-      // await this.ensureValidTokens();
-      this.logger.debug('Tokens are valid');
-    } catch (error) {
-      this.logger.error('Error ensuring valid tokens:', error);
-      await this.mailService.updateStatus(this.mailBoxAccountId, MailboxStatus.DISCONNECTED);
-      throw new Error('Failed to ensure valid tokens');
-    }
-
     this.logger.debug(`Sending email to: ${to}`);
     const gmail = google.gmail({ version: 'v1', auth: this.oauth2Client });
-    const label = await this.getOrCreateLabel();
+    try {
 
+      label = await this.getOrCreateLabel();
+
+    } catch (error) {
+      
+      this.logger.error('Error ensuring valid tokens:', error);
+
+      const updateMailboxDto:UpdateMailboxDto = {
+        id: this.mailboxAccount.id,
+        mailboxAccountUpdate: {
+          status: MailboxStatus.DISCONNECTED
+        }
+      }
+
+      this.eventEmitter.emit(Events.UPDATE_MAILBOX,updateMailboxDto)
+      throw new Error('Failed to ensure valid tokens');
+
+    }
     const raw = await this.createEmail(to, subject, message, threadId);
     const res = await gmail.users.messages.send({
       userId: 'REDACTED',
@@ -195,12 +199,7 @@ export class GmailService implements IEmailServerAPI {
       });
 
       const { historyId, expiration } = response.data;
-      this.logger.debug(`Watch established - History ID: ${historyId}, Expiration: ${expiration}`);
       
-      this.historyProvider.commitHistory({
-        historyId: parseInt(historyId),
-        emailAddress: this.mailboxAccount.email
-      })  
 
       return { historyId, expiration };
     } catch (error) {
@@ -295,44 +294,7 @@ export class GmailService implements IEmailServerAPI {
     return flattenedMessages;
   }
 
-  async ensureValidTokens() {
-    const currentTime = Math.floor(Date.now() / 1000);
-    const tokenExpiryTime = this.oauth2Client.credentials.expiry_date ? Math.floor(this.oauth2Client.credentials.expiry_date / 1000) : null;
-
-    this.logger.debug(`Current time: ${currentTime}, Token expiry time: ${tokenExpiryTime}`);
-
-    if (!tokenExpiryTime) {
-      this.logger.warn('Token expiry time is not set. Refreshing token.');
-      await this.refreshToken();
-    } else if (tokenExpiryTime < currentTime + 300) {
-      this.logger.debug('Token is about to expire. Refreshing token.');
-      await this.refreshToken();
-    } else {
-      this.logger.debug('Token is still valid.');
-    }
-  }
-
-  private async refreshToken() {
-    try {
-      this.logger.debug('Refreshing access token');
-      const { credentials } = await this.oauth2Client.refreshAccessToken();
-      const mailboxAccount = await this.mailService.findMailboxById(this.mailBoxAccountId);
-      
-      mailboxAccount.accessToken = credentials.access_token;
-      if (credentials.refresh_token) {
-        mailboxAccount.refreshToken = credentials.refresh_token;
-      }
-      
-      await this.mailService.updateMailbox(mailboxAccount);
-      this.logger.debug('Token refreshed successfully');
-    } catch (error) {
-      this.logger.error('Error refreshing token:', error);
-      throw new Error('Failed to refresh token');
-    }
-  }
-
   async getHistoryByHistoryId(historyId: string): Promise<gmail_v1.Schema$HistoryMessageAdded[]|[]> {
-    // await this.ensureValidTokens();
     const gmail = google.gmail({ version: 'v1', auth: this.oauth2Client });
     try{
       const res = await gmail.users.history.list({
@@ -350,23 +312,6 @@ export class GmailService implements IEmailServerAPI {
     } catch (error) {
       this.logger.error(`Error fetching history by history id: ${error}`);
       return [];
-    }
-  }
-
-
-  @Cron(CronExpression.EVERY_12_HOURS)
-  async refreshHistoryForGmailAccounts() {
-    const gmailAccounts = await this.mailService.getAllGmailAccounts();
-
-    for (const gmailAccount of gmailAccounts) {
-      try {
-        this.logger.debug(`Refreshing history for account: ${gmailAccount.email}`);
-        await this.setCredentials(gmailAccount.id.toString());
-        await this.watchLabel();
-      } catch (error) {
-        this.logger.error(`Failed to refresh history for account ${gmailAccount.email}:`, error);
-        continue;
-      }
     }
   }
 }

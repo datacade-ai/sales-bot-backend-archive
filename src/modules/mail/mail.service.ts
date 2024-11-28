@@ -1,4 +1,4 @@
-import { Injectable, Inject, forwardRef} from '@nestjs/common';
+import { Injectable, Inject, forwardRef, Logger} from '@nestjs/common';
 import { MailboxAccount } from './entities/mailboxAccount.entity';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
@@ -9,11 +9,18 @@ import { Organizations } from '../organization/entities/organization.entity';
 import { SetMailboxActiveDto } from './dto/mailbox-active.dto';
 import { MailboxStatus } from './dto/mailbox-status.dto';
 import { MailboxAccountRepository } from './services/mail-account.repository';
-import { GmailService } from './gmail/gmail.service';
-import { IEmailServerAPI } from './interfaces/EmailServerAPI.interface';
+import { Events } from 'src/events/events.enum';
+import { UpdateMailboxDto } from './dto/update-mailbox.dto';
+import { Cron } from '@nestjs/schedule';
+import { CronExpression } from '@nestjs/schedule';
+import { GmailHistoryProvider } from './gmail/history.service';
+import { MailServiceFactory } from './mail-service-factory';
+import { OnEvent } from '@nestjs/event-emitter';
 
 @Injectable()
 export class MailService {
+
+    private readonly logger = new Logger(MailService.name);
 
     constructor(
         @InjectRepository(MailboxAccount)
@@ -24,8 +31,10 @@ export class MailService {
 
         private readonly mailboxAccountRepositoryService: MailboxAccountRepository,
 
-        @Inject(forwardRef(() => GmailService))
-        private readonly gmailService: IEmailServerAPI
+        @Inject(forwardRef(() => GmailHistoryProvider))
+        private readonly gmailHistoryProvider: GmailHistoryProvider,
+
+        private readonly mailServiceFactory: MailServiceFactory
     ) {}
 
     async createMailbox(mailboxAccountDto: MailboxAccountDto): Promise<MailboxAccount> {
@@ -39,11 +48,14 @@ export class MailService {
             newMailboxAccount = await this.mailboxAccountRepository.findOne({where: {id:existingMailbox.id}})
         }
 
-        if (mailboxAccountDto.host === Hosts.GMAIL) {
-            await this.gmailService.setCredentials(newMailboxAccount.id.toString());
-            await this.gmailService.watchLabel();
-        }
+        const gmailService = this.mailServiceFactory.getMailServiceProvider(newMailboxAccount);
+        const { historyId } = await gmailService.watchLabel();
         
+        await this.gmailHistoryProvider.commitHistory({
+            emailAddress: newMailboxAccount.email,
+            historyId: parseInt(historyId)
+        });
+
         return newMailboxAccount;
     }
 
@@ -63,6 +75,11 @@ export class MailService {
         const existingMailbox = await this.mailboxAccountRepository.findOne({ where: { id: mailboxAccount.id } });
         const newMailbox = this.mailboxAccountRepository.merge(mailboxAccount, existingMailbox); 
         return this.mailboxAccountRepository.save(newMailbox);
+    }
+
+    @OnEvent(Events.UPDATE_MAILBOX)
+    async updateMailBoxById(payload: UpdateMailboxDto) {
+        await this.mailboxAccountRepository.update(payload.id,payload.mailboxAccountUpdate)
     }
 
     async getMailboxesByUserOrganizationIdsAndOrganization( userOrganizationIds:number[], organizationId:number ): Promise<MailboxAccount[]> {
@@ -157,4 +174,24 @@ export class MailService {
     async getAllGmailAccounts() {
         return this.mailboxAccountRepositoryService.findAllGmailAccounts()
     }
+
+  @Cron(CronExpression.EVERY_12_HOURS)
+  async refreshHistoryForGmailAccounts() {
+    const gmailAccounts = await this.getAllGmailAccounts();
+
+    for (const gmailAccount of gmailAccounts) {
+      try {
+        this.logger.debug(`Refreshing history for account: ${gmailAccount.email}`);
+        const gmailService = this.mailServiceFactory.getMailServiceProvider(gmailAccount);
+        const { historyId } = await gmailService.watchLabel();
+        await this.gmailHistoryProvider.commitHistory({
+          emailAddress: gmailAccount.email,
+          historyId: parseInt(historyId)
+        });
+      } catch (error) {
+        this.logger.error(`Failed to refresh history for account ${gmailAccount.email}:`, error);
+        continue;
+      }
+    }
+  }
 }

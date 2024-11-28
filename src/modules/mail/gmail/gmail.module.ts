@@ -1,5 +1,4 @@
 import { Module } from "@nestjs/common";
-import { GmailService } from "./gmail.service";
 import { GCloudProvider } from "./gcloude.service";
 import { GmailHistoryProvider } from "./history.service";
 import { GoogleStrategy } from "./google.strategy";
@@ -21,14 +20,12 @@ import { GeneratedEmailManagementModule } from "src/modules/generated-email-mana
     ],
     controllers: [],
     providers: [
-        GmailService,
         GCloudProvider,
         GmailHistoryProvider,
         GoogleStrategy,
         SessionSerializer
     ],
     exports: [
-        GmailService,
         GCloudProvider,
         GmailHistoryProvider,
         GoogleStrategy,

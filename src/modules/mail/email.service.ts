@@ -1,5 +1,4 @@
 import { Injectable,Inject, Logger, forwardRef } from "@nestjs/common";
-import { GmailService } from "./gmail/gmail.service"; 
 import { MailService } from "./mail.service";
 import { EmailDto } from "./dto/email.dto";
 import { Hosts } from "./entities/mailHosts.enum";
@@ -10,15 +9,14 @@ import { EventEmitter2 } from "@nestjs/event-emitter";
 import { Events } from "src/events/events.enum";
 import { GeneratedMessageService } from "../generated-email-management/generatedMessage.service";
 import { IEmailServerAPI } from "./interfaces/EmailServerAPI.interface";
+import { MailboxAccount } from "./entities/mailboxAccount.entity";
+import { MailServiceFactory } from "./mail-service-factory";
 @Injectable()
 export class EmailService {
 
     private readonly logger = new Logger(EmailService.name);
 
     constructor(
-        @Inject(GmailService)
-        private readonly gmailService: GmailService,
-
         @Inject(forwardRef(() => MailService))
         private readonly mailService: MailService,
 
@@ -29,18 +27,19 @@ export class EmailService {
         private readonly eventEmitter: EventEmitter2,
 
         @Inject(GeneratedMessageService)
-        private readonly generatedMessageService: GeneratedMessageService
+        private readonly generatedMessageService: GeneratedMessageService,
+
+        private readonly mailServiceFactory: MailServiceFactory 
     ) {}
 
     async sendEmail(mailboxAccountId:number ,emailDto:EmailDto):Promise<EmailSentResponse> {
         const mailboxAccount = await this.mailService.findMailboxById(+mailboxAccountId);
-        const mailbox = this.getProvider(mailboxAccount.host);
+        const mailbox = this.getProvider(mailboxAccount);
 
         this.logger.log("signature added to mail",mailboxAccount.signature);
         emailDto.message = emailDto.message + "<br>" + mailboxAccount.signature
 
         var returnData:EmailSentResponse;
-        await mailbox.setCredentials(mailboxAccountId.toString());
         
         const response = await mailbox.sendEmail(emailDto.to, emailDto.subject, emailDto.message,emailDto.threadId);
         returnData = {
@@ -66,10 +65,10 @@ export class EmailService {
         return returnData;
     }
 
-    getProvider(host:Hosts):IEmailServerAPI {
-        if (host === Hosts.GMAIL) {
-            return this.gmailService;
-        } else if (host === Hosts.OUTLOOK) {
+    getProvider(mailboxAccount:MailboxAccount):IEmailServerAPI {
+        if (mailboxAccount.host === Hosts.GMAIL) {
+            return this.mailServiceFactory.getMailServiceProvider(mailboxAccount);
+        } else if (mailboxAccount.host === Hosts.OUTLOOK) {
             return this.graphProvider;
         }
     }
