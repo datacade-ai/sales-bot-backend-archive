@@ -1,6 +1,7 @@
 import { Organizations } from "src/modules/organization/entities/organization.entity";
 import { Lead } from "../entities/leads.entity";
 import { RecipientCompany } from "src/modules/recipient-company/entities/recipientCompany.entity"
+import { LeadStatus } from "../enum/lead-status.enum";
 
 export class OrganizationLeadDto {
     organization: Organizations;
@@ -11,4 +12,5 @@ export class OrganizationLeadDto {
     campaignId:number;
     personaId:number;
     userOrganizationId:number;
+    leadStatus:LeadStatus;
 }

@@ -100,7 +100,8 @@ export class LeadListenerService {
           recipientCompany:data.recipientCompany,
           talkingPoints:data.response.research,
           campaignId:data.response.campaign_id,
-          userOrganizationId
+          userOrganizationId,
+          leadStatus:LeadStatus.RESEARCHING
       } 
       const where:FindOptionsWhere<OrganizationLead> = {
           leadId:data.lead.id,
@@ -133,7 +134,8 @@ export class LeadListenerService {
           recipientCompany:data.recipientCompany,
           talkingPoints:{}, // TODO: Add research to this
           campaignId:data.response.campaignId,
-          userOrganizationId
+          userOrganizationId,
+          leadStatus:LeadStatus.RESEARCHING
       } 
       const where:FindOptionsWhere<OrganizationLead> = {
           leadId:data.lead.id,
