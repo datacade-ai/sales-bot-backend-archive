@@ -59,14 +59,19 @@ export class GmailService implements IEmailServerAPI {
   }
 
   async sendEmail(to: string, subject: string, message: string, threadId?: string): Promise<IEmailSentResponse> {
-
+    let label:gmail_v1.Schema$Label;
     if (['local','development'].includes( this.environment )) {
         to = "redacted@example.invalid"
     }
 
+    this.logger.debug(`Sending email to: ${to}`);
+    const gmail = google.gmail({ version: 'v1', auth: this.oauth2Client });
     try {
-      this.logger.debug('Tokens are valid');
+
+      label = await this.getOrCreateLabel();
+
     } catch (error) {
+      
       this.logger.error('Error ensuring valid tokens:', error);
 
       const updateMailboxDto:UpdateMailboxDto = {
@@ -78,12 +83,8 @@ export class GmailService implements IEmailServerAPI {
 
       this.eventEmitter.emit(Events.UPDATE_MAILBOX,updateMailboxDto)
       throw new Error('Failed to ensure valid tokens');
+
     }
-
-    this.logger.debug(`Sending email to: ${to}`);
-    const gmail = google.gmail({ version: 'v1', auth: this.oauth2Client });
-    const label = await this.getOrCreateLabel();
-
     const raw = await this.createEmail(to, subject, message, threadId);
     const res = await gmail.users.messages.send({
       userId: 'REDACTED',
