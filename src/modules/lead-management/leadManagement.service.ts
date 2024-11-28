@@ -10,10 +10,12 @@ import { FilterOperator, PaginateQuery, paginate } from 'nestjs-paginate'
 import { ReturnLeadGridDto } from "./dto/return-lead-grid.dto";
 import { BulkLeadCommunicationDto } from "./dto/bulk-lead-communication.dto";
 import { Events } from "src/events/events.enum";
-import { EventEmitter2 } from "@nestjs/event-emitter";
+import { EventEmitter2, OnEvent } from "@nestjs/event-emitter";
 import { SaveResearchBodyDto } from "./dto/save-research-body.dto";
 import { NotificationDto } from "../events/dto/notification.dto";
 import { NotificationMessage, NotificationType } from "src/common/enum/user-notification.enum";
+import { LeadStatus } from "./enum/lead-status.enum";
+import { UpdateOrganizationLeadDto } from "./dto/update-lead-dto";
 
 
 @Injectable()
@@ -31,6 +33,19 @@ export class LeadManagementService {
 
         private readonly eventEmitter: EventEmitter2
     ) {}
+
+    @OnEvent(Events.UPDATE_ORGANIZATION_LEAD)
+    async updateOrganizationLead(payload:UpdateOrganizationLeadDto){
+        const { leadId, campaignId, organizationLeadUpdate } = payload
+        await this.organizationLeadRepository.update({
+            leadId,
+            campaignId
+        },{
+            ...organizationLeadUpdate
+        }).catch((error)=>{
+            throw new BadRequestException(error)
+        })
+    }
 
     async getCommunicationHistoryBulk(organizationLeadIds: number[]): Promise<Record<number, BulkLeadCommunicationDto[]>> {
         const query = this.leadCommunicationRepository.createQueryBuilder('leadCommunication')
@@ -275,7 +290,10 @@ export class LeadManagementService {
             research_results
         }
 
-        await this.organizationLeadRepository.update( { id : organizationLeadId },{ talkingPoints: talkingPoints}).catch((error)=>{
+        await this.organizationLeadRepository.update( { id : organizationLeadId },{ 
+            talkingPoints: talkingPoints,
+            leadStatus:LeadStatus.WRITING_EMAIL
+        }).catch((error)=>{
                 throw new BadRequestException(error)
         })
         

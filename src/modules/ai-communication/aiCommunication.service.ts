@@ -12,7 +12,6 @@ import { UserSignupDto } from "./dto/user-signup.dto";
 import { CommonUtils } from "src/utils/common-utils";
 import { ClassificationType } from "./enum/classfication-type.enum";
 import { QueueMessageGroup } from "../messaging-queue/enum/sqs-messages-groups.enum";
-import { RedisService } from "../redis/service/redis.service";
 import { QueueEvent } from "../messaging-queue/interface/queue.event.interface";
 
 @Injectable()
@@ -22,8 +21,7 @@ export class AiCommunicationService {
 
     constructor(
         private configService: ConfigService,
-        private readonly eventEmitter: EventEmitter2,
-        private readonly redisService: RedisService
+        private readonly eventEmitter: EventEmitter2
     ){
         this.url = new URL(configService.get('BASE_URL_APOLO'))
     }
