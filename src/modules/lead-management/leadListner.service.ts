@@ -20,6 +20,7 @@ import { EventLeadHistoryDtoV2 } from "./dto/event-lead-dto-v2";
 import { Lead } from "./entities/leads.entity";
 import { EmployeeHistoryCreationDto } from "../campaign-v2/dto/employee-history-creation.dto";
 import { CustomQueryRunner } from "src/db-transaction-manager/queryRunner.service";
+import { NotificationMessage, NotificationType } from "src/common/enum/user-notification.enum";
 
 @Injectable()
 export class LeadListenerService {
@@ -210,8 +211,8 @@ export class LeadListenerService {
     const notificationDto:NotificationDto = {
       userId: userId,
       data:{
-        type: "lead-replied",
-        message: "lead replied successfully",
+        type: NotificationType.LEAD_REPLIED,
+        message: NotificationMessage.LEAD_REPLIED,
         data
       }
     }
