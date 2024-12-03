@@ -8,13 +8,15 @@ import { ConfigService } from "@nestjs/config";
 import { Request } from "express";
 import { PayloadDto } from "src/guards/dto/payload.dto";
 import { MailboxStatus } from "../dto/mailbox-status.dto";
-
+import { Events } from "src/events/events.enum";
+import { EventEmitter2 } from "@nestjs/event-emitter";
 @Injectable()
 export class GoogleStrategy extends PassportStrategy(Strategy, 'google') {
     constructor(
         @Inject(MailService)
         private readonly mailService: MailService,
-        private readonly configService: ConfigService
+        private readonly configService: ConfigService,
+        private readonly eventEmitter: EventEmitter2
     ) {
         super({
             clientID: configService.get('GOOGLE_OAUTH_CLIENT_ID'),
@@ -52,6 +54,13 @@ export class GoogleStrategy extends PassportStrategy(Strategy, 'google') {
             }
         }
         const newMailBox = await this.mailService.createMailbox(mailboxAccount);
-        return newMailBox;
+
+        try {
+            const verifiedMailbox = await this.mailService.verifyStatus(newMailBox);
+            this.eventEmitter.emit(Events.START_PLACEMENT_TEST,{mailboxAccountId:verifiedMailbox.id});
+            return verifiedMailbox;
+        } catch (error) {
+            console.log(error);
+        }
     }
 }

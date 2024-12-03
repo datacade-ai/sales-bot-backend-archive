@@ -17,12 +17,14 @@ import { MeassageStorageModule } from './meassage-storage/meassage-storage.modul
 import { SendGridService } from './send-grid/services/send-grid.service';
 import { MailboxAccountRepository } from './services/mail-account.repository';
 import { MailServiceFactory } from './mail-service-factory';
+import { MailboxHealthModule } from '../mailbox-health/mailboxHealth.module';
 
 @Module({
   imports:[
     TypeOrmModule.forFeature([MailboxAccount,Users]),
     AuthModule,
     RolesModule,
+    MailboxHealthModule,
     forwardRef(()=>UsersModule),
     forwardRef(()=>GmailModule),
     forwardRef(()=>OutlookModule),

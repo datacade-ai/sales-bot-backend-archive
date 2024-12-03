@@ -5,12 +5,14 @@ import { Hosts } from "./entities/mailHosts.enum";
 import { GraphProvider } from "./outlook/graph.provider";
 import { EmailSentResponse } from "./outlook/dto/email-sent-response.dto";
 import { EmailThreadDto } from "./meassage-storage/dto/emailThread.dto";
-import { EventEmitter2 } from "@nestjs/event-emitter";
+import { EventEmitter2, OnEvent } from "@nestjs/event-emitter";
 import { Events } from "src/events/events.enum";
 import { GeneratedMessageService } from "../generated-email-management/generatedMessage.service";
 import { IEmailServerAPI } from "./interfaces/EmailServerAPI.interface";
 import { MailboxAccount } from "./entities/mailboxAccount.entity";
 import { MailServiceFactory } from "./mail-service-factory";
+import { TestEmailDto } from "./dto/testEmail.dto";
+import { Cron, CronExpression } from "@nestjs/schedule";
 @Injectable()
 export class EmailService {
 
@@ -71,5 +73,28 @@ export class EmailService {
         } else if (mailboxAccount.host === Hosts.OUTLOOK) {
             return this.graphProvider;
         }
+    }
+
+    @OnEvent(Events.SEND_TEST_EMAIL)
+    async sendTestEmail(testEmailDto:TestEmailDto):Promise<EmailSentResponse>{
+        const mailboxAccount = await this.mailService.findMailboxById(+testEmailDto.mailboxAccountId);
+        const mailbox = this.getProvider(mailboxAccount);
+        return mailbox.sendEmail(testEmailDto.to, "test email by agent smith", testEmailDto.message,null);
+    }
+
+    @OnEvent(Events.UPDATE_MAILBOX_LAST_PLACEMENT_TEST_DATE)
+    async updateLastPlacementTestDate(mailboxAccountId:number){
+        await this.mailService.updateLastPlacementTestDate(mailboxAccountId);
+    }
+
+    @Cron(CronExpression.EVERY_WEEK)
+    async performPlacementTest(){
+        const mailboxAccounts = await this.mailService.getMailboxesForPlacementTest();
+        this.logger.log(`Found ${mailboxAccounts.length} mailboxes for placement test`);
+        mailboxAccounts.forEach((mailboxAccount)=>{
+            this.eventEmitter.emit(Events.START_PLACEMENT_TEST, {
+                mailboxAccountId:mailboxAccount.id
+            })
+        })
     }
 }
