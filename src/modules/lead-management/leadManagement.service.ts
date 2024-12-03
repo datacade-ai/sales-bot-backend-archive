@@ -297,7 +297,28 @@ export class LeadManagementService {
         }).catch((error)=>{
                 throw new BadRequestException(error)
         })
+
+        const organizationLeadWithRelations = await this.sendEventToWriteEmail(organizationLeadId)
         
+        const researchNotification:NotificationDto ={
+            userId: organizationLeadWithRelations.userOrganization.userId,
+            data: {
+                type: NotificationType.LEAD_RESEARCH_GENERATED,
+                message: NotificationMessage.LEAD_RESEARCH_GENERATED,
+                data: {
+                    organizationLeadId: organizationLeadWithRelations.id,
+                    campaignId: organizationLeadWithRelations.campaignId,
+                    photoURL: organizationLeadWithRelations.lead.photoURL,
+                    leadName: `${organizationLeadWithRelations.lead.firstName} ${organizationLeadWithRelations.lead.lastName}`.trim(),
+                }
+            }
+        }
+
+        this.eventEmitter.emit(Events.SEND_NOTIFICATION, researchNotification )
+    }
+
+    @OnEvent(Events.START_WRITE_EMAIL_EVENT)
+    async sendEventToWriteEmail( organizationLeadId:number){
         const organizationLeadWithRelations = await this.organizationLeadRepository.findOne({
             where:{
                 id: organizationLeadId
@@ -316,23 +337,9 @@ export class LeadManagementService {
                     userOrganization:true
                 }
             });
-         
-        const researchNotification:NotificationDto ={
-            userId: organizationLeadWithRelations.userOrganization.userId,
-            data: {
-                type: NotificationType.LEAD_RESEARCH_GENERATED,
-                message: NotificationMessage.LEAD_RESEARCH_GENERATED,
-                data: {
-                    organizationLeadId: organizationLeadWithRelations.id,
-                    campaignId: organizationLeadWithRelations.campaignId,
-                    photoURL: organizationLeadWithRelations.lead.photoURL,
-                    leadName: `${organizationLeadWithRelations.lead.firstName} ${organizationLeadWithRelations.lead.lastName}`.trim(),
-                }
-            }
-        }
 
-        this.eventEmitter.emit(Events.SEND_EMAIL_EVENT_TO_AI, organizationLeadWithRelations)
-        this.eventEmitter.emit(Events.SEND_NOTIFICATION, researchNotification )
+        this.eventEmitter.emit(Events.SEND_EMAIL_EVENT_TO_AI, organizationLeadWithRelations);
+        return organizationLeadWithRelations;
     }
 
     async getOrganizationLeadWithLatestCampaign(campaignId:number,leadId:number){

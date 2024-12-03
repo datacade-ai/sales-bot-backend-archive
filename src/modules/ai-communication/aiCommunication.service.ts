@@ -13,6 +13,9 @@ import { CommonUtils } from "src/utils/common-utils";
 import { ClassificationType } from "./enum/classfication-type.enum";
 import { QueueMessageGroup } from "../messaging-queue/enum/sqs-messages-groups.enum";
 import { QueueEvent } from "../messaging-queue/interface/queue.event.interface";
+import { ErrorEvents } from "src/common/enum/error-events.enum";
+import { HandleErrorBody } from "./dto/handle-error.dto";
+import { CampaignLeadGenerationDto } from "./dto/campaign-lead-generation.dto";
 
 @Injectable()
 export class AiCommunicationService {
@@ -100,8 +103,9 @@ export class AiCommunicationService {
     }
 
     @OnEvent(Events.CREATED_CAMPAIGN_V2)
-    async sendCampaignToAIV2(campaign: Campaign & { orgId:number }) {
+    async sendCampaignToAIV2(campaignPayload: CampaignLeadGenerationDto) {
         this.logger.log('Sending campaign to AI V2');
+        const { campaign, organizationId, isNewCampaign } = campaignPayload;
 
         const structureData = {
             keywords: campaign.keywords,
@@ -120,7 +124,7 @@ export class AiCommunicationService {
             blacklist_domains: [],
             context: {
                 campaignId: campaign.id,
-                organizationId: campaign.orgId,
+                organizationId,
                 parentCampaignId: campaign.parentId
             }
         }
@@ -129,7 +133,7 @@ export class AiCommunicationService {
 
         const queueMessage : QueueEvent = {
             payload: structureData,
-            groupId: QueueMessageGroup.SEARCH_LEADS_FOR_NEW_CAMPAIGN,
+            groupId: isNewCampaign ? QueueMessageGroup.SEARCH_LEADS_FOR_NEW_CAMPAIGN : QueueMessageGroup.SEARCH_LEADS_FOR_EXISTING_CAMPAIGN,
             isParallelGroup: false,
             deduplicationId: campaign.id.toString()
         };
@@ -245,5 +249,19 @@ export class AiCommunicationService {
         };
 
         this.eventEmitter.emit(Events.SEND_MESSAGE_TO_QUEUE, queueMessage);
+    }
+
+
+    async handleError(handleErrorBody:HandleErrorBody){
+        const { context, error} = handleErrorBody;
+        switch(error){
+            case ErrorEvents.ERROR_ON_RESEARCH:
+                this.eventEmitter.emit(Events.START_RESEARCH_EVENT, context.organizationLeadId)
+                break;
+            
+            case ErrorEvents.ERROR_ON_WRITING_EMAIL:
+                this.eventEmitter.emit(Events.START_WRITE_EMAIL_EVENT, context.organizationLeadId)
+                break;
+        }
     }
 }

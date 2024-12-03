@@ -35,7 +35,16 @@ export class LeadTransaction {
         
         try{
             const organizationLead = await this.createLead(response,queryRunner);
-            return await this.generateResearchAndNotifyUser(queryRunner,organizationLead);
+
+            this.eventEmitter.emit(Events.NOTIFY_USER_FOR_LEAD_UPDATE, 
+                { 
+                    campaignId: organizationLead.campaign.id , 
+                    type: NotificationType.LEAD_CREATED,
+                    message: NotificationMessage.LEAD_CREATED , 
+                    lead: organizationLead.lead
+                });
+
+            return await this.generateResearch(queryRunner,organizationLead.id);
         } catch (error) {
             await queryRunner.rollbackTransaction();
             this.logger.error(error.message)
@@ -52,7 +61,14 @@ export class LeadTransaction {
         
         try{
             const organizationLead = await this.createLeadFromDto(leadCreationRequestDto,queryRunner);
-            return await this.generateResearchAndNotifyUser(queryRunner,organizationLead);
+            this.eventEmitter.emit(Events.NOTIFY_USER_FOR_LEAD_UPDATE, 
+                { 
+                    campaignId: organizationLead.campaign.id , 
+                    type: NotificationType.LEAD_CREATED,
+                    message: NotificationMessage.LEAD_CREATED , 
+                    lead: organizationLead.lead
+                });
+            return await this.generateResearch(queryRunner,organizationLead.id);
         } catch (error) {
             await queryRunner.rollbackTransaction();
             console.log(error)
@@ -64,11 +80,10 @@ export class LeadTransaction {
         }
     }
 
-
-    async generateResearchAndNotifyUser(queryRunner:CustomQueryRunner,organizationLead:OrganizationLead){
+    async generateResearch(queryRunner:CustomQueryRunner,organizationLeadId:number){
         const organizationLeadWithRelations = await queryRunner.read(OrganizationLead,{
             where:{
-                id:organizationLead.id
+                id:organizationLeadId
             },
             relations:{
                 lead:true,
@@ -83,20 +98,10 @@ export class LeadTransaction {
                 }
             }
         });
-        
-        const { lead  } = organizationLeadWithRelations
 
         await queryRunner.commitTransaction();
         await queryRunner.release();
-
-        this.eventEmitter.emit(Events.NOTIFY_USER_FOR_LEAD_UPDATE, 
-            { 
-                campaignId: organizationLeadWithRelations.campaign.id , 
-                type: NotificationType.LEAD_CREATED,
-                message: NotificationMessage.LEAD_CREATED , 
-                lead 
-            });
-
+        
         this.eventEmitter.emit(Events.CREATE_RESEARCH_DATA ,{
             context:{
                 organizationLeadId: organizationLeadWithRelations.id
@@ -114,6 +119,15 @@ export class LeadTransaction {
         })    
 
         return { message:"Data saved successfully" }
+    }
+
+    @OnEvent(Events.START_RESEARCH_EVENT)
+    async startResearchEvent(organizationLeadId:number){
+
+        this.logger.log("starting research event")
+        const queryRunner = new CustomQueryRunner();
+        await this.generateResearch(queryRunner,organizationLeadId)
+    
     }
 
     async createRecipientCompany(response:MainResponseDto, queryRunner:CustomQueryRunner) {
