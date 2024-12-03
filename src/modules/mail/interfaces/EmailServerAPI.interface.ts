@@ -19,5 +19,5 @@ export interface IEmailServerAPI {
     getThreads(threadId: string, format?:EmailFormat ): Promise<any>;
     watchLabel?(): Promise<{ historyId: string; expiration: string }>;
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    getHistoryByHistoryId?(historyId: string): Promise<any>;
+    getHistoryByHistoryId?(historyId: string): Promise<Array<{threadId: string, from: string}>>;
 }

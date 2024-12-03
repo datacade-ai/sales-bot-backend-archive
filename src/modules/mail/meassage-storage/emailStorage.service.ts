@@ -18,6 +18,7 @@ import { AiCommunicationService } from "src/modules/ai-communication/aiCommunica
 import { ClassificationType } from "src/modules/ai-communication/enum/classfication-type.enum";
 import { ScheduleFollowUpDto } from "src/modules/generated-email-management/dto/schedule-follow-up.dto";
 import { BOUNCED_EMAIL, BOUNCED_EMAIL_SENDER } from "src/common/constants";
+import { LeadRepliedDto } from "src/modules/lead-management/dto/lead-replied.dto";
 @Injectable()
 export class EmailStorage{
 
@@ -56,13 +57,13 @@ export class EmailStorage{
         return savedThread;
     }
 
-    async createSentRec(sentRecDto: EmailSentRecDto , senderEmail:string ): Promise<EmailThreadCommunication>{
-        let mailClassfication:ClassificationType = null;
+    async createSentRec(sentRecDto: EmailSentRecDto, senderEmail: string): Promise<EmailThreadCommunication> {
+        let mailClassfication: ClassificationType = null;
         const sentRec = this.emailSentRecRepository.create(sentRecDto);
 
-        const existingMessage = await this.emailSentRecRepository.findOne({where: {messageId: sentRecDto.messageId}});
-        
-        if (existingMessage) {
+        const existingMessage = await this.emailSentRecRepository.findOne({ where: { messageId: sentRecDto.messageId } });
+
+        if (existingMessage && existingMessage.body) {
             this.logger.debug(`Message not saved to db: message already exists. MessageId: ${sentRecDto.messageId}`);
             return null;
         }
@@ -79,6 +80,23 @@ export class EmailStorage{
             sentRec.classificationType = mailClassfication;
         }
 
+        if (existingMessage) {
+            if (!existingMessage.body && sentRecDto.body) {
+                await this.emailSentRecRepository.update(
+                    { messageId: sentRecDto.messageId },
+                    { 
+                        body: sentRecDto.body,
+                        classificationType: mailClassfication
+                    }
+                );
+
+                this.logger.debug(`Message body updated to db from null: ${sentRecDto.messageId}`);
+                return existingMessage;
+            }
+            this.logger.debug(`Message not saved to db: message already exists. MessageId: ${sentRecDto.messageId}`);
+            return null;
+        }
+  
         const newMessage = await this.emailSentRecRepository.save(sentRec);
         this.updateLastInteractedAt(sentRecDto.threadId, newMessage.createdAt);
 
@@ -91,6 +109,16 @@ export class EmailStorage{
         
         this.eventEmitter.emit(Events.LEAD_COMMUNICATED, leadCommunicationDto);
         this.eventEmitter.emit(Events.UPDATE_THREAD, { threadId: sentRecDto.threadId, classificationType: mailClassfication , isIncoming: sentRecDto.isIncoming });
+
+        if(sentRecDto.isIncoming && mailClassfication !== ClassificationType.BOUNCED){
+            const payload: LeadRepliedDto = {
+                generatedMessageId: sentRecDto.generatedMessageId,
+                subject: sentRecDto.subject
+            }
+
+            this.eventEmitter.emit(Events.RECIEVED_NOTIFICATION, payload);
+        }
+        
         return newMessage;
     }
 

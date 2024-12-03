@@ -21,4 +21,12 @@ export class EmailSentRecDto {
     @IsNotEmpty()
     @IsBoolean()
     isIncoming: boolean;
+
+    @IsOptional()
+    @IsString()
+    subject?: string;
+
+    @IsOptional()
+    @IsString()
+    generatedMessageId?: number;
 }
