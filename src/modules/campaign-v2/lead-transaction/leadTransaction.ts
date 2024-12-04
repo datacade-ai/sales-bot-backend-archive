@@ -63,7 +63,7 @@ export class LeadTransaction {
             const organizationLead = await this.createLeadFromDto(leadCreationRequestDto,queryRunner);
             this.eventEmitter.emit(Events.NOTIFY_USER_FOR_LEAD_UPDATE, 
                 { 
-                    campaignId: organizationLead.campaign.id , 
+                    campaignId: organizationLead.campaignId , 
                     type: NotificationType.LEAD_CREATED,
                     message: NotificationMessage.LEAD_CREATED , 
                     lead: organizationLead.lead
@@ -127,7 +127,6 @@ export class LeadTransaction {
         this.logger.log("starting research event")
         const queryRunner = new CustomQueryRunner();
         await this.generateResearch(queryRunner,organizationLeadId)
-    
     }
 
     async createRecipientCompany(response:MainResponseDto, queryRunner:CustomQueryRunner) {
