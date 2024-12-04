@@ -52,12 +52,14 @@ export class MailService {
         }
 
         const gmailService = this.mailServiceFactory.getMailServiceProvider(newMailboxAccount);
-        const { historyId } = await gmailService.watchLabel();
-        
-        await this.gmailHistoryProvider.commitHistory({
-            emailAddress: newMailboxAccount.email,
-            historyId: parseInt(historyId)
-        });
+        if (newMailboxAccount.host === Hosts.GMAIL) {
+            const { historyId } = await gmailService.watchLabel();
+            
+            await this.gmailHistoryProvider.commitHistory({
+                emailAddress: newMailboxAccount.email,
+                historyId: parseInt(historyId)
+            });
+        }
 
         return newMailboxAccount;
     }
