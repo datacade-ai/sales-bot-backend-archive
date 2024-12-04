@@ -2,6 +2,13 @@ import { IsEnum, IsNotEmpty, IsNumber, ValidateNested } from "class-validator";
 import { Type } from "class-transformer";
 import { ErrorEvents } from "src/common/enum/error-events.enum";
 
+
+export class HandleErrorContext {
+    @IsNotEmpty()
+    @IsNumber()
+    organizationLeadId:number;
+}
+
 export class HandleErrorBody {
     @IsNotEmpty()
     @ValidateNested()
@@ -11,11 +18,4 @@ export class HandleErrorBody {
     @IsNotEmpty()
     @IsEnum(ErrorEvents)
     error: ErrorEvents;
-}
-
-
-export class HandleErrorContext {
-    @IsNotEmpty()
-    @IsNumber()
-    organizationLeadId:number;
 }
