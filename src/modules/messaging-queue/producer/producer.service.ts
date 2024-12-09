@@ -44,8 +44,6 @@ export class QueueProducerService {
         groupId: parallelGroupId
       }
       
-      this.logger.log("Message payload ->",payloadForQueue)
-      
       await this.sqsService.send( this.queueName, payloadForQueue );
 
       this.logger.log(`Message sent to queue: ${this.queueName} on group: ${parallelGroupId}`)

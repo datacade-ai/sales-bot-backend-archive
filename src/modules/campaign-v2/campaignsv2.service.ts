@@ -267,7 +267,7 @@ export class CampaignsV2Service {
         const { firstName , lastName, photoURL } = lead
         const relations:FindOptionsRelations<Campaign> = {
           baseColumn:{
-            userOrganization:true
+            userOrganization: true
           }
         }
         
