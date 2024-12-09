@@ -24,6 +24,8 @@ import { EmailStatus } from "../generated-email-management/dto/statuses.enum";
 import { SaveGeneratedMessageDto } from "./dto/save-email.dto";
 import { QueueEvent } from "../messaging-queue/interface/queue.event.interface";
 import { QueueMessageGroup } from "../messaging-queue/enum/sqs-messages-groups.enum";
+import { LeadStatus } from "../lead-management/enum/lead-status.enum";
+import { UpdateOrganizationLeadDto } from "../lead-management/dto/update-lead-dto";
 
 @Injectable()
 export class GenerateEmailService {
@@ -169,6 +171,16 @@ export class GenerateEmailService {
         const generatedMessage = await this.generatedMessageService.createGeneratedMessage(generatedMessageDto);
         const followupsToBeSaved = this.createFollowups(followups, generatedMessage.id);
         await this.followupService.insertFollowups(followupsToBeSaved);
+
+        const updateOrganizationLeadDto:UpdateOrganizationLeadDto = {
+            leadId: generatedMessage.leadId,
+            campaignId: generatedMessage.campaignId,
+            organizationLeadUpdate: {
+                leadStatus: LeadStatus.EMAIL_GENERATED
+            }
+        }
+
+        this.eventEmitter.emit(Events.UPDATE_ORGANIZATION_LEAD, updateOrganizationLeadDto )
 
         this.eventEmitter.emit(Events.NOTIFY_USER_FOR_LEAD_UPDATE, 
             { 

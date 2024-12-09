@@ -1,4 +1,5 @@
 import { IsBoolean, IsDate, IsEmail, IsNumber, IsOptional, IsString } from 'class-validator';
+import { LeadStatus } from '../enum/lead-status.enum';
 
 export class ReturnLeadGridDto {
   @IsBoolean()
@@ -33,4 +34,6 @@ export class ReturnLeadGridDto {
 
   @IsDate()
   campaignCreatedAt: Date;
+
+  leadStatus:LeadStatus; 
 }

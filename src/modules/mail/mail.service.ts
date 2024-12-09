@@ -16,6 +16,7 @@ import { CronExpression } from '@nestjs/schedule';
 import { GmailHistoryProvider } from './gmail/history.service';
 import { MailServiceFactory } from './mail-service-factory';
 import { OnEvent } from '@nestjs/event-emitter';
+import { MailboxHealthService } from '../mailbox-health/mailboxHealth.service';
 
 @Injectable()
 export class MailService {
@@ -34,7 +35,9 @@ export class MailService {
         @Inject(forwardRef(() => GmailHistoryProvider))
         private readonly gmailHistoryProvider: GmailHistoryProvider,
 
-        private readonly mailServiceFactory: MailServiceFactory
+        private readonly mailServiceFactory: MailServiceFactory,
+
+        private readonly mailboxHealthService: MailboxHealthService
     ) {}
 
     async createMailbox(mailboxAccountDto: MailboxAccountDto): Promise<MailboxAccount> {
@@ -49,12 +52,14 @@ export class MailService {
         }
 
         const gmailService = this.mailServiceFactory.getMailServiceProvider(newMailboxAccount);
-        const { historyId } = await gmailService.watchLabel();
-        
-        await this.gmailHistoryProvider.commitHistory({
-            emailAddress: newMailboxAccount.email,
-            historyId: parseInt(historyId)
-        });
+        if (newMailboxAccount.host === Hosts.GMAIL) {
+            const { historyId } = await gmailService.watchLabel();
+            
+            await this.gmailHistoryProvider.commitHistory({
+                emailAddress: newMailboxAccount.email,
+                historyId: parseInt(historyId)
+            });
+        }
 
         return newMailboxAccount;
     }
@@ -75,6 +80,12 @@ export class MailService {
         const existingMailbox = await this.mailboxAccountRepository.findOne({ where: { id: mailboxAccount.id } });
         const newMailbox = this.mailboxAccountRepository.merge(mailboxAccount, existingMailbox); 
         return this.mailboxAccountRepository.save(newMailbox);
+    }
+
+    async updateLastPlacementTestDate(mailboxAccountId:number){
+        return this.mailboxAccountRepository.update(mailboxAccountId, {
+            lastPlacementTestDate: new Date()
+        });
     }
 
     @OnEvent(Events.UPDATE_MAILBOX)
@@ -192,6 +203,27 @@ export class MailService {
         this.logger.error(`Failed to refresh history for account ${gmailAccount.email}:`, error);
         continue;
       }
+        }
     }
-  }
+
+    async verifyStatus(mailboxAccount: MailboxAccount) {
+        const updatedMailboxAccount = await this.mailboxHealthService.checkMailboxHealth(mailboxAccount.email);
+        
+        await this.mailboxAccountRepository.update(mailboxAccount.id, {
+            isDmarcVerified: updatedMailboxAccount.isDmarcVerified,
+            isSpfVerified: updatedMailboxAccount.isSpfVerified,
+            isDkimVerified: updatedMailboxAccount.isDkimVerified
+        });
+        
+        return mailboxAccount;
+    }
+
+    async getMailboxesForPlacementTest(){
+        const limit = 50;
+        const query = this.mailboxAccountRepository.createQueryBuilder("mailbox")
+        .where("mailbox.lastPlacementTestDate IS NULL")
+        .orWhere("mailbox.lastPlacementTestDate IS NOT NULL AND (SELECT COUNT(distinct id) FROM email_thread thread WHERE thread.mailboxAccountId = mailbox.id AND thread.createdAt > mailbox.lastPlacementTestDate) >= :limit", { limit })
+        .getMany();
+        return query;
+    }
 }

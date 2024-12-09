@@ -1,10 +1,11 @@
-import { Entity,Column,JoinColumn, ManyToOne, OneToOne } from "typeorm";
+import { Entity,Column,JoinColumn, ManyToOne, OneToOne, OneToMany } from "typeorm";
 import { Hosts } from "./mailHosts.enum";
 import { Organizations } from "src/modules/organization/entities/organization.entity";
 import { BaseEntity } from "src/entity-base/base.entity";
 import { History } from "../gmail/entities/history.entity";
 import { MailboxStatus } from "../dto/mailbox-status.dto";
 import { BaseEmbeddedEntity } from "src/entity-base/base-embedded.entity";
+import { PlacementTest } from "src/modules/mailbox-health/entities/placemantTests.entity";
 
 @Entity({name:"mailbox_account"})
 export class MailboxAccount extends BaseEntity {
@@ -50,4 +51,19 @@ export class MailboxAccount extends BaseEntity {
 
     @Column({name:"status", default: MailboxStatus.ACTIVE})
     status: MailboxStatus;
+
+    @Column({name:"last_placement_test_date", type:"timestamp", nullable:true})
+    lastPlacementTestDate: Date;
+
+    @OneToMany(()=> PlacementTest, placementTest => placementTest.mailboxAccount)
+    placementTests: PlacementTest[];
+
+    @Column({name:"is_dkim_verified", default: false})
+    isDkimVerified: boolean;
+
+    @Column({name:"is_spf_verified", default: false})
+    isSpfVerified: boolean;
+
+    @Column({name:"is_dmarc_verified", default: false})
+    isDmarcVerified: boolean;
 }

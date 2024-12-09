@@ -240,75 +240,36 @@ export class GmailService implements IEmailServerAPI {
     }
   }
 
-  async augmentMessages(historyList:gmail_v1.Schema$ListHistoryResponse):Promise<gmail_v1.Schema$HistoryMessageAdded[]> {
-    for (const historyItem of historyList.history) {
-        if (historyItem.messagesAdded) {
-            for (const messageAdded of historyItem.messagesAdded) {
-                let messageDetails: gmail_v1.Schema$Message;
-                try {
-                  messageDetails = await this.getMessageDetails(messageAdded.message.id);
-                } catch {
-                  this.logger.error(`Error fetching message details for message with id ${messageAdded.message.id}`);
-                  continue;
-                }
-                const headers = messageDetails.payload.headers;
-
-                // Extracting specific fields from the message headers
-                const subject = headers.find(header => header.name === 'Subject')?.value;
-                const from = headers.find(header => header.name === 'From')?.value;
-                const to = headers.find(header => header.name === 'To')?.value;
-
-                // New body extraction logic, keeping base64 data
-                let body: string | undefined;
-                if (messageDetails.payload.parts) {
-                  // Check for HTML part first
-                  const htmlPart = messageDetails.payload.parts.find(part => part.mimeType === 'text/html');
-                  if (htmlPart && htmlPart.body.data) {
-                    body = htmlPart.body.data;
-                  } else {
-                    // If no HTML, try plain text
-                    const plainPart = messageDetails.payload.parts.find(part => part.mimeType === 'text/plain');
-                    if (plainPart && plainPart.body.data) {
-                      body = plainPart.body.data;
-                    }
-                  }
-                } else if (messageDetails.payload.body && messageDetails.payload.body.data) {
-                  // If no parts, use the main body
-                  body = messageDetails.payload.body.data;
-                }
-
-                if (!body) {
-                  this.logger.warn(`No body found for message with id ${messageAdded.message.id}`);
-                }
-
-                messageAdded.message["subject"] = subject;
-                messageAdded.message["from"] = from;
-                messageAdded.message["to"] = to;
-                messageAdded.message["body"] = body;
-            }
-        }
-    }
-    const flattenedMessages = historyList.history
-      .flatMap(item => item.messagesAdded)
-      .filter(message => message !== null && message !== undefined);
-    return flattenedMessages;
-  }
-
-  async getHistoryByHistoryId(historyId: string): Promise<gmail_v1.Schema$HistoryMessageAdded[]|[]> {
+  async getHistoryByHistoryId(historyId: string): Promise<Array<{threadId: string, from: string}>> {
     const gmail = google.gmail({ version: 'v1', auth: this.oauth2Client });
-    try{
+    try {
       const res = await gmail.users.history.list({
         userId: 'REDACTED',
         startHistoryId: historyId
       });
-      if (!res.data.history) {
-        const messageAdded = [];
-        return messageAdded
-      }
-      this.logger.debug('History received: ');
-      const augmentedHistory = await this.augmentMessages(res.data);
       
-      return augmentedHistory;
+      if (!res.data.history) {
+        return [];
+      }
+
+      const threadsInfo = res.data.history.flatMap(item => {
+        const threads = [];
+        
+        if (item.messagesAdded) {
+          threads.push(...item.messagesAdded.map(m => ({
+            threadId: m.message.threadId,
+            from: m.message.payload?.headers?.find(h => h.name.toLowerCase() === 'from')?.value || ''
+          })));
+        }
+        return threads;
+      }).filter((thread, index, self) => 
+        thread.threadId && // Remove nulls
+        self.findIndex(t => t.threadId === thread.threadId) === index // Remove duplicates
+      );
+      
+      this.logger.debug(`Found ${threadsInfo.length} unique thread IDs`);
+      
+      return threadsInfo;
     } catch (error) {
       this.logger.error(`Error fetching history by history id: ${error}`);
       return [];

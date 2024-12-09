@@ -39,16 +39,4 @@ export class CampaignAIController {
   async getCampaigns(@Query('campaignId') campaignId: number) {
     return this.campaignsService.getCampaignById(campaignId);
   }
-
-  @SkipAuth()
-  @SkipOrganization()
-  @SkipPermission()
-  @Get('finishedProcessing')
-  async finishedProcessing(@Query('campaignId') campaignId: number) {
-    if (!campaignId) {
-      // return this.campaignsService.startProcess();
-      console.log('campaignId is required');
-    }
-    return this.campaignsService.finishedProcessing(campaignId);
-  }
 }

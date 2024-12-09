@@ -7,7 +7,6 @@ import { Persona } from "./entities/personas.entity";
 import { CustomQueryRunner } from "src/db-transaction-manager/queryRunner.service";
 import { EventEmitter2 } from "@nestjs/event-emitter";
 import { Events } from "src/events/events.enum";
-import { EmailPollDto } from "../ai-communication/dto/email-poll.dto";
 import { CommonUtils } from "src/utils/common-utils";
 import { NotificationDto } from "../events/dto/notification.dto";
 import { LeadNotificationDto } from "./dto/user-notification.dto";
@@ -15,12 +14,16 @@ import { CampaignEditDto } from "./dto/campaign-edit.dto";
 import { ClassificationType } from "../ai-communication/enum/classfication-type.enum";
 import { DailyStats } from "./interface/daily-stat.interface";
 import { ConfigService } from "@nestjs/config";
+import { CampaignLeadGenerationDto } from "../ai-communication/dto/campaign-lead-generation.dto";
+import { Cron } from "@nestjs/schedule";
+import { CronExpression } from "@nestjs/schedule";
 
 @Injectable()
 export class CampaignsV2Service {
 
     logger = new Logger(CampaignsV2Service.name)
     isFindLeadsV2Enabled: boolean = this.configService.get('IS_FIND_LEADS_V2_ENABLED') === 'true';
+    environment: string = this.configService.get('SENTRY_ENVIRONMENT','local');
 
     constructor(
         @InjectRepository(Campaign)
@@ -110,10 +113,10 @@ export class CampaignsV2Service {
 
             const createdCampaign = await this.getCampaignWithDetails(newCampaign.id)
 
-            const payloadForAi = {
-            ...createdCampaign,
-            orgId:createdCampaign.baseColumn.userOrganization.organization.id,
-            companyName:createdCampaign.baseColumn.userOrganization.organization.name
+            const payloadForAi:CampaignLeadGenerationDto = {
+                campaign: createdCampaign,
+                organizationId:createdCampaign.baseColumn.userOrganization.organization.id,
+                isNewCampaign: true
             }
 
             this.isFindLeadsV2Enabled 
@@ -226,43 +229,13 @@ export class CampaignsV2Service {
         return campaign
     }
 
-    async finishedProcessing(campaignId: number) {
-        const campaign = await this.campaignRepository.findOne({
-            where: { id: campaignId }
-        });
-        campaign.lastProcessedAt = new Date();
-        this.campaignRepository.save(campaign);
-
-        const unprocessedCampaigns = await this.campaignRepository
-            .createQueryBuilder('campaign')
-            .leftJoinAndSelect('campaign.baseColumn.userOrganization', 'userOrganization')
-            .leftJoinAndSelect('campaign.personas', 'personas')
-            .where('DATE(campaign.lastProcessedAt) < DATE(:threshold)', { threshold: new Date().toISOString().split('T')[0] })
-            .andWhere('campaign.isActive = :isActive', { isActive: true })
-            .getOne();
-
-        if (unprocessedCampaigns && ! this.isFindLeadsV2Enabled ) {
-            const pollDto:EmailPollDto = {
-                campaignId: unprocessedCampaigns.id,
-                organizationId: unprocessedCampaigns.baseColumn.userOrganization.organizationId,
-                numEmails: unprocessedCampaigns.leadsPerDay
-            }
-            console.log("pollDto",pollDto)
-            this.eventEmitter.emit(Events.PROCESS_CAMPAIGNS, pollDto);
-        }
-
-        if (unprocessedCampaigns && this.isFindLeadsV2Enabled) {
-            const campaignDetails = {
-                ...unprocessedCampaigns,
-                orgId: unprocessedCampaigns.baseColumn.userOrganization.organizationId,
-            }
-            this.eventEmitter.emit(Events.CREATED_CAMPAIGN_V2, campaignDetails );
-        }
-
-        return null;
-    }
-
+    @Cron(CronExpression.EVERY_DAY_AT_MIDNIGHT)
     async startProcess(){
+
+        if (['local','development'].includes( this.environment )) {
+            return;
+        }
+
         const unprocessedCampaigns = await this.campaignRepository
             .createQueryBuilder('campaign')
             .leftJoinAndSelect('campaign.baseColumn.userOrganization', 'userOrganization')
@@ -275,12 +248,18 @@ export class CampaignsV2Service {
         }
 
         if ( unprocessedCampaigns && this.isFindLeadsV2Enabled) {
-            const campaignDetails = {
-                ...unprocessedCampaigns,
-                orgId: unprocessedCampaigns.baseColumn.userOrganization.organizationId
+            const campaignDetails:CampaignLeadGenerationDto = {
+                campaign: unprocessedCampaigns,
+                organizationId: unprocessedCampaigns.baseColumn.userOrganization.organizationId,
+                isNewCampaign: false
             }
+
             this.eventEmitter.emit(Events.CREATED_CAMPAIGN_V2, campaignDetails );
         }
+
+        await this.campaignRepository.update( { id: unprocessedCampaigns.id }, { lastProcessedAt: new Date() }).catch((error)=>{
+            throw new BadRequestException(error)
+        })
     }
 
     async notifyUserForLeadCreation(payload: LeadNotificationDto){

@@ -1,6 +1,6 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import {  In, Repository } from 'typeorm';
+import { Repository } from 'typeorm';
 import { MailboxAccount } from '../entities/mailboxAccount.entity';
 import { Hosts } from '../entities/mailHosts.enum';
 
@@ -11,17 +11,45 @@ export class MailboxAccountRepository {
     private readonly mailAccountRepository: Repository<MailboxAccount>,
   ) {}
 
-  async findByUserOrganizationIdsAndOrganization( userOrganizationIds:number[], organizationId:number ) {
-    return this.mailAccountRepository.find({
-        where: {
-            baseColumn:{
-                userOrganizationId: In(userOrganizationIds)
-            },
-            organizationId
-        }
-    }).catch((error)=>{
-        throw new BadRequestException(error)
-    })
+  async findByUserOrganizationIdsAndOrganization(userOrganizationIds: number[], organizationId: number) {
+    const query = this.mailAccountRepository
+    .createQueryBuilder('mailAccount')
+    .select([
+      'mailAccount.id AS "id"',
+      'mailAccount.email AS "email"',
+      'mailAccount.host AS "host"',
+      'mailAccount.dailyCapacity AS "dailyCapacity"',
+      'mailAccount.status AS "status"',
+      'mailAccount.health AS "health"',
+      'mailAccount.userOrganizationId AS "userOrganizationId"',
+      'mailAccount.organizationId AS "organizationId"',
+      'mailAccount.lastPlacementTestDate AS "lastPlacementTestDate"',
+      'mailAccount.isDkimVerified AS "isDkimVerified"',
+      'mailAccount.isSpfVerified AS "isSpfVerified"',
+      'mailAccount.isDmarcVerified AS "isDmarcVerified"'
+    ])
+    .leftJoinAndSelect(
+      subQuery => {
+        return subQuery.subQuery()
+          .select([
+            'pt.testEmails',
+            'pt.createdAt AS "testCreatedAt"',
+            'pt.status AS "testStatus"',
+            'pt.mailboxAccountId AS "mailboxAccountId"'
+          ])
+          .from('placement_test', 'pt')
+          .where('pt.id in (SELECT max(pt2.id) FROM placement_test pt2 group by pt2.mailbox_account_id)')
+      },
+      'placementTests',
+      '"placementTests"."mailboxAccountId" = "REDACTED"."id"'
+    )
+    .where('mailAccount.userOrganizationId IN (:...userOrganizationIds)', { userOrganizationIds })
+    .andWhere('mailAccount.organizationId = :organizationId', { organizationId })
+
+    return query.getRawMany()
+      .catch((error) => {
+        throw new BadRequestException(error);
+      });
   }
 
   async findByUserOrganizationId(userOrganizationId:number) {

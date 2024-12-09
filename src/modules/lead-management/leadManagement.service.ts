@@ -10,10 +10,12 @@ import { FilterOperator, PaginateQuery, paginate } from 'nestjs-paginate'
 import { ReturnLeadGridDto } from "./dto/return-lead-grid.dto";
 import { BulkLeadCommunicationDto } from "./dto/bulk-lead-communication.dto";
 import { Events } from "src/events/events.enum";
-import { EventEmitter2 } from "@nestjs/event-emitter";
+import { EventEmitter2, OnEvent } from "@nestjs/event-emitter";
 import { SaveResearchBodyDto } from "./dto/save-research-body.dto";
 import { NotificationDto } from "../events/dto/notification.dto";
 import { NotificationMessage, NotificationType } from "src/common/enum/user-notification.enum";
+import { LeadStatus } from "./enum/lead-status.enum";
+import { UpdateOrganizationLeadDto } from "./dto/update-lead-dto";
 
 
 @Injectable()
@@ -31,6 +33,19 @@ export class LeadManagementService {
 
         private readonly eventEmitter: EventEmitter2
     ) {}
+
+    @OnEvent(Events.UPDATE_ORGANIZATION_LEAD)
+    async updateOrganizationLead(payload:UpdateOrganizationLeadDto){
+        const { leadId, campaignId, organizationLeadUpdate } = payload
+        await this.organizationLeadRepository.update({
+            leadId,
+            campaignId
+        },{
+            ...organizationLeadUpdate
+        }).catch((error)=>{
+            throw new BadRequestException(error)
+        })
+    }
 
     async getCommunicationHistoryBulk(organizationLeadIds: number[]): Promise<Record<number, BulkLeadCommunicationDto[]>> {
         const query = this.leadCommunicationRepository.createQueryBuilder('leadCommunication')
@@ -119,7 +134,8 @@ export class LeadManagementService {
                     campaignCreatedAt: item.campaign.createdAt,
                     lastCommunication: item.lastContactedAt,
                     communicationHistory: communications[item.id],
-                    organizationLeadCreatedAt: item.createdAt
+                    organizationLeadCreatedAt: item.createdAt,
+                    leadStatus: item.leadStatus
                 }
             })
 
@@ -275,10 +291,34 @@ export class LeadManagementService {
             research_results
         }
 
-        await this.organizationLeadRepository.update( { id : organizationLeadId },{ talkingPoints: talkingPoints}).catch((error)=>{
+        await this.organizationLeadRepository.update( { id : organizationLeadId },{ 
+            talkingPoints: talkingPoints,
+            leadStatus:LeadStatus.WRITING_EMAIL
+        }).catch((error)=>{
                 throw new BadRequestException(error)
         })
+
+        const organizationLeadWithRelations = await this.sendEventToWriteEmail(organizationLeadId)
         
+        const researchNotification:NotificationDto ={
+            userId: organizationLeadWithRelations.userOrganization.userId,
+            data: {
+                type: NotificationType.LEAD_RESEARCH_GENERATED,
+                message: NotificationMessage.LEAD_RESEARCH_GENERATED,
+                data: {
+                    organizationLeadId: organizationLeadWithRelations.id,
+                    campaignId: organizationLeadWithRelations.campaignId,
+                    photoURL: organizationLeadWithRelations.lead.photoURL,
+                    leadName: `${organizationLeadWithRelations.lead.firstName} ${organizationLeadWithRelations.lead.lastName}`.trim(),
+                }
+            }
+        }
+
+        this.eventEmitter.emit(Events.SEND_NOTIFICATION, researchNotification )
+    }
+
+    @OnEvent(Events.START_WRITE_EMAIL_EVENT)
+    async sendEventToWriteEmail( organizationLeadId:number){
         const organizationLeadWithRelations = await this.organizationLeadRepository.findOne({
             where:{
                 id: organizationLeadId
@@ -297,23 +337,9 @@ export class LeadManagementService {
                     userOrganization:true
                 }
             });
-         
-        const researchNotification:NotificationDto ={
-            userId: organizationLeadWithRelations.userOrganization.userId,
-            data: {
-                type: NotificationType.LEAD_RESEARCH_GENERATED,
-                message: NotificationMessage.LEAD_RESEARCH_GENERATED,
-                data: {
-                    organizationLeadId: organizationLeadWithRelations.id,
-                    campaignId: organizationLeadWithRelations.campaignId,
-                    photoURL: organizationLeadWithRelations.lead.photoURL,
-                    leadName: `${organizationLeadWithRelations.lead.firstName} ${organizationLeadWithRelations.lead.lastName}`.trim(),
-                }
-            }
-        }
 
-        this.eventEmitter.emit(Events.SEND_EMAIL_EVENT_TO_AI, organizationLeadWithRelations)
-        this.eventEmitter.emit(Events.SEND_NOTIFICATION, researchNotification )
+        this.eventEmitter.emit(Events.SEND_EMAIL_EVENT_TO_AI, organizationLeadWithRelations);
+        return organizationLeadWithRelations;
     }
 
     async getOrganizationLeadWithLatestCampaign(campaignId:number,leadId:number){

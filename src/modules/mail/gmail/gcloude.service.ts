@@ -11,8 +11,6 @@ import { gmail_v1 } from 'googleapis';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { Events } from 'src/events/events.enum';
 import { EmailThreads } from '../meassage-storage/entities/emailThread.entity';
-import { LeadRepliedDto } from 'src/modules/lead-management/dto/lead-replied.dto';
-import { BOUNCED_EMAIL_SENDER } from 'src/common/constants';
 import { MailServiceFactory } from '../mail-service-factory';
 
 @Injectable()
@@ -65,6 +63,27 @@ export class GCloudProvider{
         });
     }
 
+    private extractBodyFromMessage(message: gmail_v1.Schema$Message): string | null {
+      if (!message?.payload) {
+        return null;
+      }
+
+      if (message.payload.parts?.length) {
+        const htmlPart = message.payload.parts.find(part => part.mimeType === 'text/html');
+
+        if (htmlPart && htmlPart.body?.data) {
+          return htmlPart.body.data;
+        }
+
+        const plainPart = message.payload.parts.find(part => part.mimeType === 'text/plain');
+        
+        if (plainPart && plainPart.body?.data) {
+          return plainPart.body.data;
+        }
+
+      }
+      return message.payload.body?.data || null;
+    }
 
     async messageHandler(message: Message) {
         try {
@@ -88,64 +107,28 @@ export class GCloudProvider{
           if (historyInfo.length === 0) {
             return;
           } else {
-            historyInfo.forEach(async (history:gmail_v1.Schema$HistoryMessageAdded) => {
+            historyInfo.forEach(async (history) => {
               let thread:EmailThreads;
-              thread = await this.emailStorage.getThread(history.message.threadId);
+              thread = await this.emailStorage.getThread(history.threadId);
               
               if (!thread){
-                thread = await this.emailStorage.getThreadByEmails(messageData.emailAddress,history.message.from);
+                thread = await this.emailStorage.getThreadByEmails(messageData.emailAddress,history.from);
               }
 
               if(!thread){
-                this.logger.debug(`email received from ${history.message.from} but it was ignores since the thread id did not exist in the database`);
+                this.logger.debug(`email received from ${history.from} but it was ignores since the thread id did not exist in the database`);
                 return;
               }
 
-              const threadId = thread.threadId;
-              
-              if(history.message.labelIds.includes('SENT')){
-                
-                const emailSentRec:EmailSentRecDto = {
-                  messageId: history.message.id,
-                  threadId: threadId,
-                  s3Location: null,
-                  body: history.message.body,
-                  isIncoming: false
-                };
-                
-                const sentRec = await this.emailStorage.createSentRec(emailSentRec, history.message.subject );
-                
-                this.logger.debug(sentRec);
-                this.logger.debug(`Email sent to ${history.message.to}`);
-                
-                return;
+              const threadDetails:gmail_v1.Schema$Thread = await gmailService.getThreads(thread.threadId); 
 
-              } else if (history.message.labelIds.includes('INBOX')) {
-                
-                const emailSentRec:EmailSentRecDto = {
-                  messageId: history.message.id,
-                  threadId: threadId,
-                  s3Location: null,
-                  body: history.message.body,
-                  isIncoming: true
-                };
-                
-                this.logger.debug(`Email received from ${history.message.from}`); 
-                const sentRec = await this.emailStorage.createSentRec(emailSentRec, history.message.from );
-                this.logger.debug(sentRec);
-                this.eventEmitter.emit(Events.CANCEL_FOLLOWUP, thread.generatedMessage.id); 
+              const sentRecPromises = threadDetails.messages.map(async (message) => {
+                return this.createOrUpdateSentRec(message,thread);
+              });
 
-                const payload:LeadRepliedDto = {
-                  generatedMessageId: thread.generatedMessage.id,
-                  subject: history.message.subject
-                }
-                if( history.message.from !== BOUNCED_EMAIL_SENDER ){
-                  this.eventEmitter.emit(Events.RECIEVED_NOTIFICATION, payload );
-                }
-
-                return;
-              }
+              await Promise.all(sentRecPromises);
             });
+
             this.logger.debug('History received');
           }
         } catch (error) {
@@ -153,5 +136,40 @@ export class GCloudProvider{
         } finally {
           message.ack();
         }
+    }
+
+    async createOrUpdateSentRec(message:gmail_v1.Schema$Message , thread:EmailThreads){
+      const body = this.extractBodyFromMessage(message);
+      if (message.labelIds.includes('SENT')) {
+                    
+        const emailSentRec: EmailSentRecDto = {
+            messageId: message.id,
+            threadId: thread.threadId,
+            s3Location: null,
+            body,
+            isIncoming: false
+        };
+        
+        const sentRec = await this.emailStorage.createSentRec(emailSentRec, message.from);
+        
+        this.logger.debug(sentRec);
+        this.logger.debug(`Email sent to ${message.to}`);
+        
+    } else if (message.labelIds.includes('INBOX')) {
+        
+        const emailSentRec: EmailSentRecDto = {
+            messageId: message.id,
+            threadId: thread.threadId,
+            body,
+            isIncoming: true,
+            generatedMessageId: thread.generatedMessage.id,
+            subject: thread.generatedMessage.subject
+        };
+        
+        this.logger.debug(`Email received from ${message.from}`); 
+        const sentRec = await this.emailStorage.createSentRec(emailSentRec, message.from);
+        this.logger.debug(sentRec);
+        this.eventEmitter.emit(Events.CANCEL_FOLLOWUP, thread.generatedMessage.id); 
+      }
     }
 }

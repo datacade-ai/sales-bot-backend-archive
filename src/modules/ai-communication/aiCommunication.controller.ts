@@ -8,12 +8,15 @@ import { PersonalityService } from "./service/personality.service";
 import { LanguageService } from "./service/language.service";
 import { SkipAuth, SkipOrganization, SkipPermission } from "src/guards/skip.decorator";
 import { SaveGeneratedMessageDto } from "./dto/save-email.dto";
+import { HandleErrorBody } from "./dto/handle-error.dto";
+import { AiCommunicationService } from "./aiCommunication.service";
 
 @Controller('ai')
 export class AiCommunicationController {
 
     constructor(
         private readonly generateEmailService: GenerateEmailService,
+        private readonly aiCommunicationService: AiCommunicationService,
         private readonly toneService: ToneService,
         private readonly personalityService: PersonalityService,
         private readonly languageService: LanguageService
@@ -34,6 +37,23 @@ export class AiCommunicationController {
     async saveEmail(@Body() saveGeneratedMessageDto: SaveGeneratedMessageDto) {
         try {
             await this.generateEmailService.saveGeneratedMessage(saveGeneratedMessageDto);
+            return {
+                message: "Email saved successfully"
+            }
+        } catch (error) {
+            throw new BadRequestException(error.message);
+        }
+    }
+
+
+    @SkipAuth()
+    @SkipOrganization()
+    @SkipPermission()
+    @UsePipes(new ValidationPipe({ transform: true }))
+    @Post('error')
+    async handleError(@Body() error: HandleErrorBody) {
+        try {
+            await this.aiCommunicationService.handleError(error);
             return {
                 message: "Email saved successfully"
             }
