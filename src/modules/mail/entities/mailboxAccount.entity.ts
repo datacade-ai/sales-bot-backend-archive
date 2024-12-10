@@ -6,6 +6,7 @@ import { History } from "../gmail/entities/history.entity";
 import { MailboxStatus } from "../dto/mailbox-status.dto";
 import { BaseEmbeddedEntity } from "src/entity-base/base-embedded.entity";
 import { PlacementTest } from "src/modules/mailbox-health/entities/placemantTests.entity";
+import { CampaignMailbox } from "src/modules/campaign-v2/entities/campaign-mailbox.entity";
 
 @Entity({name:"mailbox_account"})
 export class MailboxAccount extends BaseEntity {
@@ -66,4 +67,7 @@ export class MailboxAccount extends BaseEntity {
 
     @Column({name:"is_dmarc_verified", default: false})
     isDmarcVerified: boolean;
+
+    @OneToMany(() => CampaignMailbox, campaignMailbox => campaignMailbox.mailbox)
+    campaignMailboxes: CampaignMailbox[];
 }

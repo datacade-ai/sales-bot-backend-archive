@@ -14,7 +14,7 @@ import { GeneratedEmailManagementModule } from "src/modules/generated-email-mana
     imports: [
         forwardRef(() => MailModule),
         TypeOrmModule.forFeature([History]),
-        CampaignV2Module,
+        forwardRef(()=>CampaignV2Module),
         forwardRef(()=>MeassageStorageModule),
         forwardRef(()=>GeneratedEmailManagementModule)
     ],
