@@ -68,6 +68,12 @@ export class NotificationService {
   }
     
   private async handleSlackNotification(type: NotificationType, data: SlackNotificationData) {
+    const slackIntegration = await this.slackService.findSlackIntegrationByOrganizationId(data.organizationId);
+
+    if(! slackIntegration.enabled){
+      return;
+    }
+
     const slackMessage = this.formatSlackMessage(type, data);
     await this.slackService.sendMessageToChannel({
       organizationId: data.organizationId,
@@ -77,13 +83,7 @@ export class NotificationService {
 
   private async handleWhatsAppNotification(type: NotificationType, data: WhatsAppNotificationData) {
     const template = this.getWhatsAppTemplate(type);
-    const phoneNumbers = await this.userOrganizationService.findUserPhoneNumbersByOrganizationAndRoles(data.organizationId, [ Roles.ORGANIZATION_ADMIN, Roles.ORGANIZATION_OWNER ]);
-    const isPhoneNumberPresent = phoneNumbers.some(phoneNumber => phoneNumber === data.to);
-
-    if(! isPhoneNumberPresent){
-      phoneNumbers.push(data.to);
-    }
-
+    const phoneNumbers = await this.userOrganizationService.findUserPhoneNumbersByOrganizationAndRoles(data.userOrganizationId,data.organizationId, [ Roles.ORGANIZATION_ADMIN, Roles.ORGANIZATION_OWNER ]);
     const promises = phoneNumbers.map(phoneNumber => this.whatsAppService.sendTemplateMessage(phoneNumber, template, data.parameters));
     await Promise.all(promises);
   }
@@ -94,7 +94,7 @@ export class NotificationService {
       data: {
         type,
         message: data.message,
-        ...data.additionalData
+        data: data.additionalData
       }
     });
   }

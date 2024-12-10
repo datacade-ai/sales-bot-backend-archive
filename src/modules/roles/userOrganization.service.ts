@@ -1,4 +1,4 @@
-import { Inject, Injectable, NotFoundException, UnauthorizedException } from '@nestjs/common';
+import { BadRequestException, Inject, Injectable, NotFoundException, UnauthorizedException } from '@nestjs/common';
 import { CreateRoleDto } from './dto/create-role.dto';
 import { InjectRepository } from '@nestjs/typeorm';
 import { UserOrganizations } from './entities/userOrganization.entity';
@@ -99,15 +99,34 @@ export class UserOrganizationService {
     });
   }
 
-  private async findByOrganizationIdAndRoles(organizationId:number, roles:Roles[]): Promise<UserOrganizations[]> {
+  private async validateUserOrganization(userOrganizationId:number): Promise<UserOrganizations> {
+    const userOrganization = await this.findOneByIdWithRoleAndOrganization(userOrganizationId);
+
+    if(!userOrganization){
+      throw new NotFoundException('User organization not found');
+    }
+
+    return userOrganization;
+  }
+
+  async updateById(userOrganizationId:number, data:Partial<UserOrganizations>): Promise<void> {
+    await this.userOrganizationRepository.update(userOrganizationId, data);
+  }
+
+  private async findByOrganizationIdAndRolesForWhatsapp(userOrganizationId:number,organizationId:number, roles:Roles[]): Promise<UserOrganizations[]> {
     return this.userOrganizationRepository.find({
-      where: {
-        organization: { id:organizationId },
-        role: { name: In(roles) }
-      },
-      relations:{
-        user:true
-      }
+      where: [
+        {
+          organization: { id:organizationId },
+          role: { name: In(roles) },
+          isWhatsappEnabled: true
+        },
+        {
+          id: userOrganizationId,
+          isWhatsappEnabled: true,
+          organization: { id:organizationId }
+        }
+      ]
     })
   }
 
@@ -227,8 +246,37 @@ export class UserOrganizationService {
     await queryRunner.create<UserOrganizations>(UserOrganizations,userOrganizationDto);
   }
 
-  async findUserPhoneNumbersByOrganizationAndRoles(organizationId:number, roles:Roles[]): Promise<string[]>{
-    const userOrganizations = await this.findByOrganizationIdAndRoles(organizationId, roles);
-    return userOrganizations.map(userOrganization => userOrganization.user.phone);
+  async findUserPhoneNumbersByOrganizationAndRoles(userOrganizationId:number,organizationId:number, roles:Roles[]): Promise<string[]>{
+    const userOrganizations = await this.findByOrganizationIdAndRolesForWhatsapp(userOrganizationId,organizationId, roles);
+    return userOrganizations.map(userOrganization => userOrganization.whatsappPhoneNumber);
+  }
+
+  async toggleWhatsappNotification(userOrganizationId:number): Promise<void> {
+    const userOrganization = await this.findOneById(userOrganizationId);
+
+    if( ! userOrganization ){
+      throw new NotFoundException('User organization not found');
+    }
+
+    if ( !userOrganization.whatsappPhoneNumber) {
+      throw new BadRequestException('Whatsapp phone number is not set');
+    }
+
+    await this.updateById(userOrganizationId, { isWhatsappEnabled: !userOrganization.isWhatsappEnabled });
+  }
+
+  async getUserOrganizationDetails(userOrganizationId:number){
+    const userOrganization = await this.validateUserOrganization(userOrganizationId);
+
+    return {
+      isWhatsappEnabled: userOrganization.isWhatsappEnabled,
+      whatsappPhoneNumber: userOrganization.whatsappPhoneNumber
+    };
+  }
+
+  async addWhatsappPhoneNumber(userOrganizationId:number, whatsappPhoneNumber:string): Promise<void> {
+    const userOrganization = await this.validateUserOrganization(userOrganizationId);
+    await this.updateById( userOrganization.id, { whatsappPhoneNumber });
   }
 }
+
