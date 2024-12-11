@@ -2,7 +2,7 @@ import { Inject, Injectable, NotFoundException, UnauthorizedException } from '@n
 import { CreateRoleDto } from './dto/create-role.dto';
 import { InjectRepository } from '@nestjs/typeorm';
 import { UserOrganizations } from './entities/userOrganization.entity';
-import { Repository } from 'typeorm';
+import { In, Repository } from 'typeorm';
 import { OrganizationService } from 'src/modules/organization/organization.service';
 import { UsersService } from 'src/modules/home/redacted';
 import { NotFoundError } from 'rxjs';
@@ -97,6 +97,18 @@ export class UserOrganizationService {
         organization:true
       }
     });
+  }
+
+  private async findByOrganizationIdAndRoles(organizationId:number, roles:Roles[]): Promise<UserOrganizations[]> {
+    return this.userOrganizationRepository.find({
+      where: {
+        organization: { id:organizationId },
+        role: { name: In(roles) }
+      },
+      relations:{
+        user:true
+      }
+    })
   }
 
   async update(context:UserContext, roleToUpdate:Roles, userOrganizationId:number) {
@@ -213,5 +225,10 @@ export class UserOrganizationService {
       role:role
     }
     await queryRunner.create<UserOrganizations>(UserOrganizations,userOrganizationDto);
+  }
+
+  async findUserPhoneNumbersByOrganizationAndRoles(organizationId:number, roles:Roles[]): Promise<string[]>{
+    const userOrganizations = await this.findByOrganizationIdAndRoles(organizationId, roles);
+    return userOrganizations.map(userOrganization => userOrganization.user.phone);
   }
 }

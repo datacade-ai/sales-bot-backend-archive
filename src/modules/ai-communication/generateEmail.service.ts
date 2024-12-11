@@ -250,20 +250,27 @@ export class GenerateEmailService {
 
         const queryRunner = new CustomQueryRunner();
         const { generatedMessageDto, followups } = await this.writeEmailApi(generateEmailPayload);
+
         try {
             await queryRunner.startTransaction("READ UNCOMMITTED");
             generatedMessageDto.userOrganizationId = organizationLeadWithRelations.userOrganizationId;
-            const newGeneratedMessage = await this.generatedMessageService.createGeneratedMessageViaQueryRunner(queryRunner,generatedMessageDto,organizationLeadWithRelations.userOrganizationId);
-            const followupsToBeSaved = this.createFollowups(followups, newGeneratedMessage.id);
-            await this.followupService.createFollowupsViaQueryRunner(queryRunner,followupsToBeSaved);
-            if ( generatedMessage ){
+
+            if ( generatedMessage ) {
+                generatedMessageDto.createdAt = generatedMessage.createdAt;
                 await this.followupService.deleteFollowups(queryRunner, generatedMessage.id)
                 await this.generatedMessageService.deleteGeneratedMessage(queryRunner, generatedMessage.id)
             }
+
+            const newGeneratedMessage = await this.generatedMessageService.createGeneratedMessageViaQueryRunner(queryRunner,generatedMessageDto,organizationLeadWithRelations.userOrganizationId);
+            const followupsToBeSaved = this.createFollowups(followups, newGeneratedMessage.id);
+            await this.followupService.createFollowupsViaQueryRunner(queryRunner,followupsToBeSaved);
+
             await queryRunner.commitTransaction();
+
         } catch (error) {
             queryRunner.rollbackTransaction();
             throw new BadRequestException(error)
+
         } finally {
             await queryRunner.release();
         }

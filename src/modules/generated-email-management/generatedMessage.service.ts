@@ -329,6 +329,9 @@ export class GeneratedMessageService {
     }
 
     async deleteGeneratedMessage(queryRunner:CustomQueryRunner,id:number){
-        await queryRunner.delete(GenerateMessage,{ id });
+        await queryRunner.update(GenerateMessage,{ id },{
+            isDeleted:true,
+            isCurrent:false
+        });
     }
 }
