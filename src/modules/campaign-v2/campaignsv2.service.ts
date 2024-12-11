@@ -17,6 +17,9 @@ import { ConfigService } from "@nestjs/config";
 import { CampaignLeadGenerationDto } from "../ai-communication/dto/campaign-lead-generation.dto";
 import { Cron } from "@nestjs/schedule";
 import { CronExpression } from "@nestjs/schedule";
+import { MailService } from "../mail/mail.service";
+import { CampaignMailbox } from "./entities/campaign-mailbox.entity";
+
 
 @Injectable()
 export class CampaignsV2Service {
@@ -29,8 +32,17 @@ export class CampaignsV2Service {
         @InjectRepository(Campaign)
         private readonly campaignRepository: Repository<Campaign>,
         private readonly eventEmitter:EventEmitter2,
-        private readonly configService: ConfigService
+        private readonly configService: ConfigService,
+        private readonly mailService:MailService
     ) {}
+
+    private async validateMailboxIds(mailboxIds:number[] , permittedUserOrganizationIds:number[]){
+        const areMailboxesValid = await this.mailService.validateMailboxesForUserOrganization(mailboxIds,permittedUserOrganizationIds)
+
+        if( ! areMailboxesValid ){
+            throw new BadRequestException("Invalid mailbox ids")
+        }
+    }
 
     private async findCampaginById(campaignId:number , relations:FindOptionsRelations<Campaign>){
         return this.campaignRepository.findOne({
@@ -56,10 +68,12 @@ export class CampaignsV2Service {
         })
     }
 
-    private async campaignTransaction( userOrganizationId:number, dto:MainCampaignDto , queryRunner:CustomQueryRunner, parentId?:number){
+    private async campaignTransaction( userOrganizationId:number,permittedUserOrganizationIds:number[],dto:MainCampaignDto , queryRunner:CustomQueryRunner, parentId?:number){
         const personaDto = dto.campaignDetails.personas
         delete dto.campaignDetails.personas
         
+        await this.validateMailboxIds(dto.campaignMailboxes,permittedUserOrganizationIds)
+
         // TODO: Remove hardcoded values and replace with the actual values
         dto.campaignDetails.pricePerYearUSD = 1000
 
@@ -83,6 +97,17 @@ export class CampaignsV2Service {
 
         await queryRunner.create<Persona>(Persona,persona as DeepPartial<Persona>);
 
+        const campaignMailboxes = dto.campaignMailboxes.map(mailboxId => {
+            const campaginMailbox:Partial<CampaignMailbox> = {
+                mailboxId,
+                campaignId: newCampaign.id
+            }
+
+            return campaginMailbox
+        });
+
+        await queryRunner.create<CampaignMailbox>(CampaignMailbox,campaignMailboxes as DeepPartial<CampaignMailbox>);
+
         return newCampaign;
     }
 
@@ -103,11 +128,11 @@ export class CampaignsV2Service {
         })
     }
     
-    async createCampaign( userOrganizationId:number, dto:MainCampaignDto){
+    async createCampaign( userOrganizationId:number,permittedUserOrganizationIds:number[],dto:MainCampaignDto){
         const queryRunner = new CustomQueryRunner()
         try {
             await queryRunner.startTransaction()
-            const newCampaign = await this.campaignTransaction(userOrganizationId,dto,queryRunner)
+            const newCampaign = await this.campaignTransaction(userOrganizationId,permittedUserOrganizationIds,dto,queryRunner)
             await queryRunner.update<Campaign>(Campaign, { id: newCampaign.id }, { parentId: newCampaign.id });
             await queryRunner.commitTransaction()
 
@@ -130,6 +155,7 @@ export class CampaignsV2Service {
         } catch (error) {
             queryRunner.rollbackTransaction()
             this.logger.error(error)
+            throw new BadRequestException(error)
         } finally {
             await queryRunner.release()
         }
@@ -161,7 +187,7 @@ export class CampaignsV2Service {
         try {
             await queryRunner.startTransaction()
             await queryRunner.update<Campaign>(Campaign, { parentId: campaignEditDto.parentId }, { isCurrent: false, isActive: false });
-            const newCampaign = await this.campaignTransaction( parentCampaign.baseColumn.userOrganizationId,campaignEditDto.campaign,queryRunner,campaignEditDto.parentId )
+            const newCampaign = await this.campaignTransaction( parentCampaign.baseColumn.userOrganizationId,userOrganizationIds,campaignEditDto.campaign,queryRunner,campaignEditDto.parentId )
             await queryRunner.update<Campaign>(Campaign, { id: newCampaign.id }, { lastProcessedAt: parentCampaign.children[0].lastProcessedAt });
             await queryRunner.commitTransaction()
 

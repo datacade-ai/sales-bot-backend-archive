@@ -27,4 +27,8 @@ export class MainCampaignDto {
     @ValidateNested()
     @Type(() => SearchParamsDto)
     searchParameters: SearchParamsDto;
+
+    @ApiProperty({ type: Number, isArray: true })
+    @Type(() => Number)
+    campaignMailboxes: number[];
 }

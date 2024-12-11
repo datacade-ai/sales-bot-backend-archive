@@ -13,6 +13,7 @@ import { ToneEntity } from "src/modules/ai-communication/entities/tone.entity";
 import { PersonalityEntity } from "src/modules/ai-communication/entities/personality.entity";
 import { LanguageEntity } from "src/modules/ai-communication/entities/language.entity";
 import { GenerateMessage } from "src/modules/generated-email-management/entities/generateMessage.entity";
+import { CampaignMailbox } from "./campaign-mailbox.entity";
 
 @Entity()
 @Index(["name"])
@@ -151,4 +152,7 @@ export class Campaign extends BaseEntity {
 
     @OneToMany(() => GenerateMessage, generatedMessage => generatedMessage.campaign)
     generatedMessages: GenerateMessage[];
+
+    @OneToMany(() => CampaignMailbox, campaignMailbox => campaignMailbox.campaign)
+    campaignMailboxes: CampaignMailbox[];
 }

@@ -1,7 +1,7 @@
 import { BadRequestException, forwardRef, Inject, Injectable, InternalServerErrorException, Logger, NotFoundException } from "@nestjs/common";
 import { MailService } from "../mail.service";
 import { EmailThreads } from "./entities/emailThread.entity";
-import { IsNull,MoreThanOrEqual, Not, Repository } from "typeorm";
+import { IsNull, Not, Repository } from "typeorm";
 import { In } from "typeorm";
 import { InjectRepository } from "@nestjs/typeorm";
 import { EmailThreadCommunication } from "./entities/emailSentRec.entity";
@@ -131,36 +131,42 @@ export class ThreadManagerService {
         return availableMailboxIds;
     }
 
-    async getValidMailboxes(userOrganizationId:number) {
-        const mailboxes = await this.mailService.getMailboxesByUserOrganizationId(userOrganizationId);
+    async getValidMailboxes(userOrganizationId:number, campaignId:number) {
+        const mailboxes = await this.mailService.getMailboxesByUserOrganizationId(userOrganizationId, campaignId);
         return mailboxes.filter(mailbox => mailbox.isActive)
         .filter(mailbox => mailbox.dailyCapacity > 0)
         .filter(mailbox => mailbox.status === MailboxStatus.ACTIVE);
     }
 
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    check(array:any[],message:string) {
+    check(array:number[],message:string) {
         if(array.length === 0) {
             throw new BadRequestException(message);
         }
     }
 
-    async getNextMailbox(userOrganizationId: number):Promise<MailboxAccount> {
-        let mailboxes = await this.getValidMailboxes(userOrganizationId);
-
-        this.check(mailboxes,"No available mailboxes! please add new mailboxes or activate existing ones!");
-
+    async validateMailboxes(mailboxesIds:number[] , userOrganizationId:number){
         const recentlyUsedMailboxes = await this.recentlyUsedMailboxes(userOrganizationId);
-        mailboxes = mailboxes.filter(mailbox => !recentlyUsedMailboxes.includes(mailbox.id));
+        mailboxesIds = mailboxesIds.filter(mailboxId => ! recentlyUsedMailboxes.includes( mailboxId ));
         
         this.logger.log("recently used mailboxes: ",recentlyUsedMailboxes.length)
-        this.check(mailboxes,"All your mailboxes are recently used! please wait and try again later. You can also schedule your emails");
+        this.check(mailboxesIds,"All your mailboxes are recently used! please wait and try again later. You can also schedule your emails");
 
-        const capacity = await this.checkCapacity(mailboxes.map(mailbox => mailbox.id));
+        const mailboxesIdsWRTCapacity = await this.checkCapacity(mailboxesIds);
         
-        this.check(capacity,"All your mailboxes are at full capacity! please wait and try again later. You can also schedule your emails");
+        this.check(mailboxesIdsWRTCapacity,"All your mailboxes are at full capacity! please wait and try again later. You can also schedule your emails");
 
-        const mailboxIdSelected = this.selectRendomFromArray(capacity);
+        return mailboxesIdsWRTCapacity;
+    }
+
+    async getNextMailbox(userOrganizationId: number, campaignId:number ):Promise<MailboxAccount> {
+        let mailboxes = await this.getValidMailboxes(userOrganizationId , campaignId);
+        const mailboxesIds = mailboxes.map(mailbox => mailbox.id);
+
+        this.check(mailboxesIds,"No available mailboxes! please add new mailboxes or activate existing ones!");
+
+        const validMailboxes = await this.validateMailboxes(mailboxesIds, userOrganizationId);
+
+        const mailboxIdSelected = this.selectRendomFromArray(validMailboxes);
 
         return this.mailService.getMailboxById(mailboxIdSelected);
     }
@@ -189,7 +195,7 @@ export class ThreadManagerService {
             .having('COUNT(emailThreads.id) < MAX(mailboxAccount.dailyCapacity)')
             .getRawMany();
 
-        return capacityUsed.map(mailbox => mailbox.mailboxId);
+        return capacityUsed.map(mailbox => mailbox.mailboxId) as number[];
     }
 
     async recentlyUsedMailboxes(userOrganizationId:number) {
@@ -206,7 +212,7 @@ export class ThreadManagerService {
             .groupBy('mailboxAccount.id')
         
         const recentlyUsed = await recentlyUsedQuery.getRawMany();
-        return recentlyUsed.map(mailbox => mailbox.mailboxId);
+        return recentlyUsed.map(mailbox => mailbox.mailboxId) as number[];
     }
 
     async getThreadByGeneratedMessageId(generatedMessageId: number) {
@@ -224,18 +230,6 @@ export class ThreadManagerService {
                 ]
             }
         );
-    }
-
-    async countThreadsByMailbox(mailboxId: number): Promise<number> {
-        const today = new Date();
-        today.setHours(0, 0, 0, 0);
-
-        return this.threadRepository.count({
-            where: {
-                mailboxAccount: { id: mailboxId },
-                createdAt: MoreThanOrEqual(today)
-            }
-        });
     }
 
     async replyToThread(replyEmailDto:ReplyEmailDto) {

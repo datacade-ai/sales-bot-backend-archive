@@ -1,6 +1,6 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { In, Repository } from 'typeorm';
 import { MailboxAccount } from '../entities/mailboxAccount.entity';
 import { Hosts } from '../entities/mailHosts.enum';
 
@@ -52,15 +52,19 @@ export class MailboxAccountRepository {
       });
   }
 
-  async findByUserOrganizationId(userOrganizationId:number) {
+  async findByUserOrganizationId(userOrganizationId:number, campaignId:number) {
     return this.mailAccountRepository.find({
         where: {
             baseColumn: {
                 userOrganizationId
+            },
+            campaignMailboxes:{
+              campaignId
             }
         },
         relations:{
-            organization: true
+            organization: true,
+            campaignMailboxes:true
         }
     })
   }
@@ -70,5 +74,11 @@ export class MailboxAccountRepository {
       where: { host: Hosts.GMAIL }
     })
   } 
+
+  async findMailboxesByUserOrganizationIdAndIds(permittedUserOrganizationIds:number[],mailboxIds:number[]){
+    return this.mailAccountRepository.find({
+      where: { baseColumn: { userOrganizationId: In( permittedUserOrganizationIds) }, id: In( mailboxIds ) }
+    })
+  }
 }
 

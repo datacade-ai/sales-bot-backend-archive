@@ -22,9 +22,10 @@ export class CampaignController {
   @UsePipes(new ValidationPipe({ transform: true }))
   async createCampaign(
     @UserOrganization() userOrganization:UserOrganizations,
-    @Body() mainCampaignDto: MainCampaignDto
+    @Body() mainCampaignDto: MainCampaignDto,
+    @UserOrganizationsPermissions() userOrganizationIds:number[]
   ) {
-    return this.campaignV2Service.createCampaign(userOrganization.id,mainCampaignDto)
+    return this.campaignV2Service.createCampaign(userOrganization.id,userOrganizationIds,mainCampaignDto)
   }
 
   @Role([ Roles.SUPER_USER, Roles.ORGANIZATION_OWNER, Roles.ORGANIZATION_MEMBER, Roles.ORGANIZATION_ADMIN ])
