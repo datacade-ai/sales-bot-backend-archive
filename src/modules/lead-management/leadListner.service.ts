@@ -190,9 +190,7 @@ export class LeadListenerService {
           },
           campaign:{
             baseColumn:{
-              userOrganization:{
-                user:true
-              }
+              userOrganization:true
             }
           }
         }
@@ -218,7 +216,7 @@ export class LeadListenerService {
       channels: [ NotificationChannel.WHATSAPP , NotificationChannel.SLACK, NotificationChannel.SSE ],
       data: {
        [ NotificationChannel.WHATSAPP ] : {
-          to: organizationLead.campaign.baseColumn.userOrganization.user.phone,
+          userOrganizationId: organizationLead.campaign.baseColumn.userOrganizationId,
           parameters: [data.name,organizationLead.campaign.name , new Date().toLocaleDateString() ],
           organizationId: organizationLead.organizationId,
         },
@@ -234,7 +232,7 @@ export class LeadListenerService {
         }
       }
     }
-    
+    console.log("notificationEvent", notificationEvent);
     this.eventEmitter.emit( Events.SEND_NOTIFICATION_EVENT, notificationEvent )
   } 
 }

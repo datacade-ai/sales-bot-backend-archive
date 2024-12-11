@@ -15,7 +15,7 @@ export enum NotificationChannel {
   }
   
   export interface WhatsAppNotificationData extends BaseNotificationData {
-    to: string;
+    userOrganizationId: number;
     parameters: string[];
   }
   
