@@ -276,7 +276,7 @@ export class UserOrganizationService {
 
   async addWhatsappPhoneNumber(userOrganizationId:number, whatsappPhoneNumber:string): Promise<void> {
     const userOrganization = await this.validateUserOrganization(userOrganizationId);
-    await this.updateById( userOrganization.id, { whatsappPhoneNumber });
+    await this.updateById( userOrganization.id, { whatsappPhoneNumber , isWhatsappEnabled:true });
   }
 }
 
