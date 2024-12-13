@@ -244,7 +244,8 @@ export class CampaignsV2Service {
             relations:{
                 tone: true,
                 personality: true,
-                personas: true
+                personas: true,
+                campaignMailboxes: true
             }
         });
 
