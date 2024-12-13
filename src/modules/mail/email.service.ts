@@ -13,10 +13,12 @@ import { MailboxAccount } from "./entities/mailboxAccount.entity";
 import { MailServiceFactory } from "./mail-service-factory";
 import { TestEmailDto } from "./dto/testEmail.dto";
 import { Cron, CronExpression } from "@nestjs/schedule";
+import { ConfigService } from "@nestjs/config";
 @Injectable()
 export class EmailService {
 
     private readonly logger = new Logger(EmailService.name);
+    private readonly environment:string;
 
     constructor(
         @Inject(forwardRef(() => MailService))
@@ -31,8 +33,13 @@ export class EmailService {
         @Inject(GeneratedMessageService)
         private readonly generatedMessageService: GeneratedMessageService,
 
-        private readonly mailServiceFactory: MailServiceFactory 
-    ) {}
+        private readonly mailServiceFactory: MailServiceFactory,
+
+        @Inject(ConfigService)
+        private readonly configService: ConfigService
+    ) {
+        this.environment = configService.get('SENTRY_ENVIRONMENT','local');
+    }
 
     async sendEmail(mailboxAccountId:number ,emailDto:EmailDto):Promise<EmailSentResponse> {
         const mailboxAccount = await this.mailService.findMailboxById(+mailboxAccountId);
@@ -87,8 +94,14 @@ export class EmailService {
         await this.mailService.updateLastPlacementTestDate(mailboxAccountId);
     }
 
-    @Cron(CronExpression.EVERY_WEEK)
+    @Cron(CronExpression.EVERY_12_HOURS)
     async performPlacementTest(){
+
+        if (['local','development'].includes( this.environment )) {
+            this.logger.log("Skipping placement test in development environment");
+            return;
+        }
+
         const mailboxAccounts = await this.mailService.getMailboxesForPlacementTest();
         this.logger.log(`Found ${mailboxAccounts.length} mailboxes for placement test`);
         mailboxAccounts.forEach((mailboxAccount)=>{

@@ -329,6 +329,47 @@ export class GeneratedMessageService {
     }
 
     async deleteGeneratedMessage(queryRunner:CustomQueryRunner,id:number){
-        await queryRunner.delete(GenerateMessage,{ id });
+        await queryRunner.update(GenerateMessage,{ id },{
+            isDeleted:true,
+            isCurrent:false
+        });
+    }
+
+    async getCurrentCampaignFromGeneratedMessage(generatedMessageId:number){
+        const generatedMessage = await this.generatedMessageRepository.findOne({
+            where:{
+                id:generatedMessageId,
+                campaign:{
+                    parent:{
+                        children:{
+                            isCurrent:true,
+                            isActive:true
+                        }
+                    }
+                }
+            },
+            relations:{
+                campaign:{
+                    parent:{
+                        children:true
+                    }
+                }
+            },
+            select:{
+                campaign:{
+                    id:true,
+                    parent:{
+                        id:true,
+                        children:{
+                            id:true
+                        }
+                    }
+                }
+            }
+        }).catch((error)=>{
+            throw new BadRequestException(error)
+        })
+        
+        return generatedMessage.campaign.parent.children[0].id;
     }
 }

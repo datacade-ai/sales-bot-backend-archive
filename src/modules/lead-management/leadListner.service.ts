@@ -13,7 +13,6 @@ import { LeadCommunication } from "./entities/leadCommunication.entity";
 import { EventEmitter2, OnEvent } from "@nestjs/event-emitter";
 import { Events } from "src/events/events.enum";
 import { LeadStatus } from "./enum/lead-status.enum";
-import { NotificationDto } from "../events/dto/notification.dto";
 import { LeadRepliedDto } from "./dto/lead-replied.dto";
 import { CampaignsV2Service } from "../campaign-v2/campaignsv2.service";
 import { EventLeadHistoryDtoV2 } from "./dto/event-lead-dto-v2";
@@ -21,6 +20,8 @@ import { Lead } from "./entities/leads.entity";
 import { EmployeeHistoryCreationDto } from "../campaign-v2/dto/employee-history-creation.dto";
 import { CustomQueryRunner } from "src/db-transaction-manager/queryRunner.service";
 import { NotificationMessage, NotificationType } from "src/common/enum/user-notification.enum";
+import { NotificationChannel } from "../events/dto/notification-interface";
+import { NotificationEvent } from "../events/dto/notification-interface";
 
 @Injectable()
 export class LeadListenerService {
@@ -208,16 +209,30 @@ export class LeadListenerService {
       photoURL
     }
 
-    const notificationDto:NotificationDto = {
-      userId: userId,
-      data:{
-        type: NotificationType.LEAD_REPLIED,
-        message: NotificationMessage.LEAD_REPLIED,
-        data
+    const slackMessage = `Message received from ${data.name} from  ${ organizationLead.campaign.name } Campaign 🚀`
+
+    const notificationEvent: NotificationEvent = {
+      type: NotificationType.LEAD_REPLIED,
+      channels: [ NotificationChannel.WHATSAPP , NotificationChannel.SLACK, NotificationChannel.SSE ],
+      data: {
+       [ NotificationChannel.WHATSAPP ] : {
+          userOrganizationId: organizationLead.campaign.baseColumn.userOrganizationId,
+          parameters: [data.name,organizationLead.campaign.name , new Date().toLocaleDateString() ],
+          organizationId: organizationLead.organizationId,
+        },
+        [ NotificationChannel.SLACK ] : {
+          organizationId: organizationLead.organizationId,
+          slackMessage
+        },
+        [ NotificationChannel.SSE ] : {
+          userId,
+          message: NotificationMessage.LEAD_REPLIED,
+          additionalData: data,
+          organizationId: organizationLead.organizationId,
+        }
       }
     }
-    
-
-    this.eventEmitter.emit( Events.SEND_NOTIFICATION, notificationDto )
+    console.log("notificationEvent", notificationEvent);
+    this.eventEmitter.emit( Events.SEND_NOTIFICATION_EVENT, notificationEvent )
   } 
 }

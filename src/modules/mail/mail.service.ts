@@ -40,6 +40,11 @@ export class MailService {
         private readonly mailboxHealthService: MailboxHealthService
     ) {}
 
+    async validateMailboxesForUserOrganization(mailboxIds: number[], permittedUserOrganizationIds: number[]): Promise<boolean> {
+        const mailboxes = await this.mailboxAccountRepositoryService.findMailboxesByUserOrganizationIdAndIds(permittedUserOrganizationIds,mailboxIds)
+        return mailboxes.length === mailboxIds.length;
+    }
+
     async createMailbox(mailboxAccountDto: MailboxAccountDto): Promise<MailboxAccount> {
         let newMailboxAccount:MailboxAccount;
         const existingMailbox = await this.mailboxAccountRepository.findOne({ where: { email: mailboxAccountDto.email,host:mailboxAccountDto.host } });
@@ -97,8 +102,8 @@ export class MailService {
         return this.mailboxAccountRepositoryService.findByUserOrganizationIdsAndOrganization(userOrganizationIds,organizationId)
     }
 
-    async getMailboxesByUserOrganizationId(userOrganizationId:number): Promise<MailboxAccount[]> {
-        return this.mailboxAccountRepositoryService.findByUserOrganizationId(userOrganizationId)
+    async getMailboxesByUserOrganizationId(userOrganizationId:number, campaignId:number): Promise<MailboxAccount[]> {
+        return this.mailboxAccountRepositoryService.findByUserOrganizationId(userOrganizationId, campaignId)
     }
 
     async getMailboxes(organizationId:number): Promise<MailboxAccount[]> {
@@ -128,17 +133,15 @@ export class MailService {
 
     async getMailboxAndValidate(id: number): Promise<MailboxAccount> {
         const mailbox = await this.mailboxAccountRepository.findOne({
-            where: { id }
+            where: { id },
+            relations:{
+                baseColumn:true
+            }
         });
         if (!mailbox) {
             throw new Error('Mailbox not found');
         }
-
-        const threadCount = await this.threadManagerService.countThreadsByMailbox(mailbox.id);
-
-        if (threadCount >= mailbox.dailyCapacity) {
-            return null;
-        }
+        await this.threadManagerService.validateMailboxes([ mailbox.id ],mailbox.baseColumn.userOrganizationId);
 
         return mailbox;
     }
