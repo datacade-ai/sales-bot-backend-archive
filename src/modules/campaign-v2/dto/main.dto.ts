@@ -3,8 +3,9 @@ import { CampaignDetailsDto } from "./create-campaign-detail.dto";
 import { SearchParamsDto } from "./search-params.dto";
 import { CreateCampaignDto } from "./create-campaign.dto";
 import { ApiProperty } from "@nestjs/swagger";
-import { ValidateNested } from "class-validator";
+import { IsEnum, IsNotEmpty, ValidateNested } from "class-validator";
 import { Type } from "class-transformer";
+import { LeadSource } from "../enum/lead-source";
 
 export class MainCampaignDto {
 
@@ -31,4 +32,9 @@ export class MainCampaignDto {
     @ApiProperty({ type: Number, isArray: true })
     @Type(() => Number)
     campaignMailboxes: number[];
+
+    @ApiProperty({ type: String, enum: LeadSource })
+    @IsEnum(LeadSource)
+    @IsNotEmpty()
+    leadSource: LeadSource;
 }

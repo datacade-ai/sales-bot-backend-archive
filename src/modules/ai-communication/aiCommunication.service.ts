@@ -16,6 +16,7 @@ import { QueueEvent } from "../messaging-queue/interface/queue.event.interface";
 import { ErrorEvents } from "src/common/enum/error-events.enum";
 import { HandleErrorBody } from "./dto/handle-error.dto";
 import { CampaignLeadGenerationDto } from "./dto/campaign-lead-generation.dto";
+import { ResearchParamsDto } from "./dto/research-param.dto";
 
 @Injectable()
 export class AiCommunicationService {
@@ -211,21 +212,7 @@ export class AiCommunicationService {
     }
 
     @OnEvent(Events.CREATE_RESEARCH_DATA)
-    async getResearchData(params: {
-        companyName: string;
-        companyDomain: string;
-        companyDescription: string;
-        leadName: string;
-        leadTitle: string;
-        productName: string;
-        productDescription: string;
-        productServiceName: string;
-        keyFeatures: string[];
-        companyWebsite: string;
-        context:{
-            organizationLeadId:number
-        }
-    }) {
+    async getResearchData(params: ResearchParamsDto ) {
         const data = {
             company_name: params.companyName,
             company_domain: params.companyDomain,
