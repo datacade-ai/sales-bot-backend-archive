@@ -15,6 +15,7 @@ import { NotificationMessage, NotificationType } from 'src/common/enum/user-noti
 import { LeadCreationRequestDto } from '../dto/response/lead-creation-request.dto';
 import { EventLeadHistoryDtoV2 } from 'src/modules/lead-management/dto/event-lead-dto-v2';
 import { CommonUtils } from 'src/utils/common-utils';
+import { LeadSource } from '../enum/lead-source';
 
 @Injectable()
 export class LeadTransaction {
@@ -168,7 +169,8 @@ export class LeadTransaction {
             state: response.recipient_employee_apollo.state,
             country: response.recipient_employee_apollo.country,
             phoneNumbers: phonrNumbers,
-            referenceId: response.recipient_employee_apollo.id
+            referenceId: response.recipient_employee_apollo.id,
+            leadSource: LeadSource.LEAD_DATABASE
         }
 
         const lead = await queryRunner.getOrCreate<Lead>(

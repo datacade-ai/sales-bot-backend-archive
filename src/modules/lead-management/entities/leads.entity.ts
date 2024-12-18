@@ -13,18 +13,14 @@ import { LeadEmploymentHistory } from './leadEmploymentHistory.entity';
 import { GenerateMessage } from 'src/modules/generated-email-management/entities/generateMessage.entity';
 import { OrganizationLead } from './organizationLeads.entity';
 import { BaseEmbeddedEntity } from 'src/entity-base/base-embedded.entity';
-
-export enum LeadSource {
-    CSV = 'CSV',
-    AI_SERVICE = 'AI Service',
-}
+import { LeadSource } from 'src/modules/campaign-v2/enum/lead-source';
 
 @Entity("leads")
 export class Lead extends BaseEntity {
     @Column(() => BaseEmbeddedEntity, { prefix: false } )
     baseColumn: BaseEmbeddedEntity
 
-    @Column({ type: 'varchar',name:'reference_id',unique:true})
+    @Column({ type: 'varchar',name:'reference_id',unique:true , nullable:true })
     referenceId: string;
     
     @Column({ type: 'varchar',name:'first_name'})
@@ -36,7 +32,7 @@ export class Lead extends BaseEntity {
     @Column({ type: 'varchar',name:'linkedin_url',nullable:true})
     linkedinURL: string;
 
-    @Column({ type: 'varchar',name:'title'})
+    @Column({ type: 'varchar',name:'title',nullable:true })
     title: string;
 
     @Column({ type: 'varchar',name:'photo_url',nullable:true})
@@ -90,4 +86,10 @@ export class Lead extends BaseEntity {
 
     @Column({ type: 'text',name:'smtp_provider',nullable:true})
     smtpProvider:string;
+
+    @Column({ type: 'text',name:'domain',nullable:true})
+    domain:string;
+
+    @Column({ type: 'text',name:'lead_source',nullable:true , default:LeadSource.LEAD_DATABASE })
+    leadSource: LeadSource;
 }

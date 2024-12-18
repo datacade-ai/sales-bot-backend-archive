@@ -46,7 +46,7 @@ export class LeadManagementController {
     async unDiscardLead(@Organization() organization:Organizations,@Body() leadUnDiscardDto:RequestLeadUnDiscardDto){
         return this.leadManagementService.unDiscardLead(organization,leadUnDiscardDto);
     }
-
+    
 
     @SkipAuth()
     @SkipOrganization()

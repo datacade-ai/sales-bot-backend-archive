@@ -26,7 +26,8 @@ export class MailboxAccountRepository {
       'mailAccount.lastPlacementTestDate AS "lastPlacementTestDate"',
       'mailAccount.isDkimVerified AS "isDkimVerified"',
       'mailAccount.isSpfVerified AS "isSpfVerified"',
-      'mailAccount.isDmarcVerified AS "isDmarcVerified"'
+      'mailAccount.isDmarcVerified AS "isDmarcVerified"',
+      'mailAccount.isActive AS "isActive"'
     ])
     .leftJoinAndSelect(
       subQuery => {
