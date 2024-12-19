@@ -19,6 +19,9 @@ import { Cron } from "@nestjs/schedule";
 import { CronExpression } from "@nestjs/schedule";
 import { MailService } from "../mail/mail.service";
 import { CampaignMailbox } from "./entities/campaign-mailbox.entity";
+import { LeadSource } from "./enum/lead-source";
+import { LeadUploadDto } from "./dto/lead-upload.dto";
+import { CreateLeadListDto } from "../lead-management/dto/create-lead-list.dto";
 
 
 @Injectable()
@@ -55,6 +58,22 @@ export class CampaignsV2Service {
         })
     }
 
+    private findManualLeadCampaign( userOrganizationId:number , campaignId:number ){
+        return this.campaignRepository.findOne({
+            where: {
+                id: campaignId,
+                baseColumn: { userOrganizationId },
+                leadSource: LeadSource.CSV
+            },
+            relations:{
+                baseColumn:{
+                    userOrganization: true
+                },
+                personas: true
+            }
+        })
+    }
+
     private async getCurrentCampaignsByUserOrganizationIds( userOrganizationIds:number[] ){
         return this.campaignRepository.find({
             where: { 
@@ -84,6 +103,7 @@ export class CampaignsV2Service {
             ...dto.searchParameters,
             approachInstructions: dto.campaignDetails.instructions,
             isCurrent:true,
+            leadSource: dto.leadSource,
             ...( parentId && { parentId } )
         } as unknown as Partial<Campaign>;
 
@@ -144,14 +164,18 @@ export class CampaignsV2Service {
                 isNewCampaign: true
             }
 
-            this.isFindLeadsV2Enabled 
-            ? this.eventEmitter.emit(Events.CREATED_CAMPAIGN_V2,payloadForAi) 
-            : this.eventEmitter.emit(Events.CREATED_CAMPAIGN,payloadForAi);
+            if( dto.leadSource === LeadSource.LEAD_DATABASE ){
+                console.log(" hello I am here at sending campaign to ai ")
+                this.isFindLeadsV2Enabled 
+                ? this.eventEmitter.emit(Events.CREATED_CAMPAIGN_V2,payloadForAi) 
+                : this.eventEmitter.emit(Events.CREATED_CAMPAIGN,payloadForAi);
+            }
 
             return {
                 message: "Campaign created successfully",
                 campaignId: newCampaign.id
             }
+
         } catch (error) {
             queryRunner.rollbackTransaction()
             this.logger.error(error)
@@ -503,5 +527,25 @@ export class CampaignsV2Service {
                 language:true
             }
         })
+    }
+
+
+
+    async uploadLeadList( userOrganizationId:number, leadListDto: LeadUploadDto ){
+        const { leads, campaignId } = leadListDto
+
+        const campaign = await this.findManualLeadCampaign( userOrganizationId , campaignId )
+
+        if(! campaign ){
+            throw new BadRequestException("Campaign not found")
+        }
+
+        const payload: CreateLeadListDto = {
+            campaign,
+            leads,
+            userOrganizationId
+        }
+
+        this.eventEmitter.emit(Events.UPLOAD_LEAD_LIST, payload)
     }
 }

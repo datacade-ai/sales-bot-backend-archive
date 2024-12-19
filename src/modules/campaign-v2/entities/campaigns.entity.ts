@@ -14,6 +14,7 @@ import { PersonalityEntity } from "src/modules/ai-communication/entities/persona
 import { LanguageEntity } from "src/modules/ai-communication/entities/language.entity";
 import { GenerateMessage } from "src/modules/generated-email-management/entities/generateMessage.entity";
 import { CampaignMailbox } from "./campaign-mailbox.entity";
+import { LeadSource } from "../enum/lead-source";
 
 @Entity()
 @Index(["name"])
@@ -155,4 +156,7 @@ export class Campaign extends BaseEntity {
 
     @OneToMany(() => CampaignMailbox, campaignMailbox => campaignMailbox.campaign)
     campaignMailboxes: CampaignMailbox[];
+
+    @Column({ name: 'lead_source',type: 'varchar', default: LeadSource.LEAD_DATABASE })
+    leadSource: LeadSource;
 }
