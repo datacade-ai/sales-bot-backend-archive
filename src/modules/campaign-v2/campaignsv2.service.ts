@@ -102,6 +102,8 @@ export class CampaignsV2Service {
             ...dto.campaignSettings,
             ...dto.searchParameters,
             approachInstructions: dto.campaignDetails.instructions,
+            personParams: dto.peopleFilters,
+            companyParams: dto.companiesFilters,
             isCurrent:true,
             leadSource: dto.leadSource,
             ...( parentId && { parentId } )
@@ -165,7 +167,6 @@ export class CampaignsV2Service {
             }
 
             if( dto.leadSource === LeadSource.LEAD_DATABASE ){
-                console.log(" hello I am here at sending campaign to ai ")
                 this.isFindLeadsV2Enabled 
                 ? this.eventEmitter.emit(Events.CREATED_CAMPAIGN_V2,payloadForAi) 
                 : this.eventEmitter.emit(Events.CREATED_CAMPAIGN,payloadForAi);

@@ -15,6 +15,7 @@ import { LanguageEntity } from "src/modules/ai-communication/entities/language.e
 import { GenerateMessage } from "src/modules/generated-email-management/entities/generateMessage.entity";
 import { CampaignMailbox } from "./campaign-mailbox.entity";
 import { LeadSource } from "../enum/lead-source";
+import { PeopleFiltersDto, CompaniesFiltersDto } from "../dto/ocean-search-params.dto";
 
 @Entity()
 @Index(["name"])
@@ -159,4 +160,12 @@ export class Campaign extends BaseEntity {
 
     @Column({ name: 'lead_source',type: 'varchar', default: LeadSource.LEAD_DATABASE })
     leadSource: LeadSource;
+
+    // person search params
+    @Column({type:'jsonb',name:'person_params',nullable:true})
+    personParams:PeopleFiltersDto;
+
+    // company search params
+    @Column({type:'jsonb',name:'company_params',nullable:true})
+    companyParams:CompaniesFiltersDto;
 }

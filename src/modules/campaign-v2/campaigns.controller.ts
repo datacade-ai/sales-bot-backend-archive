@@ -20,7 +20,7 @@ export class CampaignController {
   @Role([ Roles.SUPER_USER, Roles.ORGANIZATION_OWNER, Roles.ORGANIZATION_MEMBER, Roles.ORGANIZATION_ADMIN ])
   @Post()
   @ApiOperation({summary:'Create Campaign'})
-  @UsePipes(new ValidationPipe({ transform: true }))
+  @UsePipes(new ValidationPipe({ transform: true,whitelist:true,forbidNonWhitelisted:true }))
   async createCampaign(
     @UserOrganization() userOrganization:UserOrganizations,
     @Body() mainCampaignDto: MainCampaignDto,

@@ -17,6 +17,7 @@ import { ErrorEvents } from "src/common/enum/error-events.enum";
 import { HandleErrorBody } from "./dto/handle-error.dto";
 import { CampaignLeadGenerationDto } from "./dto/campaign-lead-generation.dto";
 import { ResearchParamsDto } from "./dto/research-param.dto";
+import { FindLeadsRequestDto } from "../campaign-v2/dto/ocean-search-params.dto";
 
 @Injectable()
 export class AiCommunicationService {
@@ -109,25 +110,14 @@ export class AiCommunicationService {
         const { campaign, organizationId, isNewCampaign } = campaignPayload;
 
         const structureData = {
-            keywords: campaign.keywords,
-            locations: campaign.locations,
-            personas: campaign.personas.map(persona => ({
-                id: persona.id,
-                job_titles: persona.jobTitles,
-                seniority: persona.seniority
-            })),
-            employee_range: [{
-                minimum: campaign.numEmployeesRange.minimum,
-                maximum: campaign.numEmployeesRange.maximum
-            }],
-            number_of_leads: campaign.leadsPerDay,
-            whitelist_domains: [],
-            blacklist_domains: [],
+            people_filters:campaign.personParams,
+            companies_filters:campaign.companyParams,
             context: {
                 campaignId: campaign.id,
                 organizationId,
                 parentCampaignId: campaign.parentId
-            }
+            },
+            target: campaign.leadsPerDay
         }
         
         this.logger.log("sending search leads for campaign to queue for id ", campaign.id );
@@ -250,5 +240,16 @@ export class AiCommunicationService {
                 this.eventEmitter.emit(Events.START_WRITE_EMAIL_EVENT, context.organizationLeadId)
                 break;
         }
+    }
+
+    async searchSampleLeads(payload: FindLeadsRequestDto){
+        const url = this.url.href + "v2/find-leads-ocean-sample"
+
+        const response:AxiosResponse = await axios.post(url, payload, {
+            validateStatus: () => {
+                return true;
+            }
+        })
+        return response.data
     }
 }

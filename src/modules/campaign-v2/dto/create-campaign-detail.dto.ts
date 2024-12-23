@@ -47,11 +47,6 @@ export class CampaignDetailsDto {
     pricePerYearUSD: number;
 
     @ApiProperty()
-    @IsArray()
-    @IsString({ each: true })
-    jobTitles: string[];
-
-    @ApiProperty()
     @IsNotEmpty()
     @IsNumber()
     toneId: number;
@@ -69,13 +64,9 @@ export class CampaignDetailsDto {
     @ApiProperty()
     @IsArray()
     @ValidateNested({each: true})
+    @Type(() => EmailInstructions)
     @ArrayNotEmpty()
     instructions: EmailInstructions[];
-
-    @ApiProperty({type: String})
-    @IsString({each:true})
-    @ArrayNotEmpty()    
-    proofPoints: string[];
 
     @ApiProperty( { type: Number } )
     @Min(5)
