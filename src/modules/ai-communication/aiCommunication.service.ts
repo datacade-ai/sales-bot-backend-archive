@@ -110,8 +110,8 @@ export class AiCommunicationService {
         const { campaign, organizationId, isNewCampaign } = campaignPayload;
 
         const structureData = {
-            people_filters:campaign.personParams,
-            companies_filters:campaign.companyParams,
+            peopleFilters:campaign.personParams,
+            companiesFilters:campaign.companyParams,
             context: {
                 campaignId: campaign.id,
                 organizationId,
