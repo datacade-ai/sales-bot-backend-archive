@@ -43,9 +43,8 @@ export class QueueProducerService {
         deduplicationId: finalDeduplicationId,
         groupId: parallelGroupId
       }
-      
+
       await this.sqsService.send( this.queueName, payloadForQueue );
-      console.log(payloadForQueue)
       this.logger.log(`Message sent to queue: ${this.queueName} on group: ${parallelGroupId}`)
 
       await this.eventMessageService.createEventLog({

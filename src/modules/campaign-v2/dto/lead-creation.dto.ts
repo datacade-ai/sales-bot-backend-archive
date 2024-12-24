@@ -1,4 +1,4 @@
-import { IsString, IsNotEmpty, IsOptional, IsUrl, IsEmail, IsArray, ValidateNested, IsInt } from 'class-validator';
+import { IsString, IsNotEmpty, IsOptional, IsUrl, IsEmail, IsArray, ValidateNested } from 'class-validator';
 import { RecipientCompanyCreationDto } from './recipient-company-creation.dto';
 import { EmployeeHistoryCreationDto } from './employee-history-creation.dto';
 import { Type } from 'class-transformer';
@@ -89,8 +89,4 @@ export class LeadCreationDto {
   @ValidateNested({ each: true })
   @Type(() => EmployeeHistoryCreationDto)
   lead_employment_history:EmployeeHistoryCreationDto[];
-
-  @Type(() => Number)
-  @IsInt()
-  persona_id: number;
 }
