@@ -306,7 +306,7 @@ export class LeadTransaction {
             organization_name: organizationLeadWithRelations.organization.name,
             recipient_employee_name: organizationLeadWithRelations.lead.firstName + " " + organizationLeadWithRelations.lead.lastName,
             recipient_employee_title: organizationLeadWithRelations.lead.title,
-            recipient_company_name: organizationLeadWithRelations.recipientCompany?.companyName,
+            recipient_company_name: organizationLeadWithRelations.recipientCompany?.companyName || organizationLeadWithRelations.lead.domain,
             product_service_description: organizationLeadWithRelations.campaign.productServiceDescription,
             product_service: organizationLeadWithRelations.campaign.productService,
             product_service_name: organizationLeadWithRelations.campaign.productServiceName,
