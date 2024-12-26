@@ -265,7 +265,7 @@ export class LeadTransaction {
             lead,
             response: context,
             queryRunner,
-            personaId: leadCreationDto.persona_id
+            personaId: context.personaId
         };
     
         return this.leadListenerService.createOrganizationLeadV2(organizationLeadDto);
