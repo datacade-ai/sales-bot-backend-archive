@@ -2,17 +2,32 @@ import { Type } from 'class-transformer';
 import { IsString, IsNotEmpty,IsNumber,IsArray, IsEnum, ValidateNested, ArrayNotEmpty, Min, Max } from 'class-validator';
 import { Campaign } from '../entities/campaigns.entity';
 import { ApiProperty } from '@nestjs/swagger';
-import { CreatePersonaDto } from './create-persona.dto';
 import { ProductService } from '../entities/campaignsDetails.entity';
 import { EmailInstructions } from '../entities/campaign.enum';
 
 export class CampaignDetailsDto {
     campaign?: Campaign;
 
-    @ApiProperty({ type: CreatePersonaDto, isArray: true })
-    @ValidateNested()
-    @Type(() => CreatePersonaDto)
-    personas?: CreatePersonaDto[];
+    @ApiProperty()
+    @IsNotEmpty()
+    @IsString({each: true})
+    @ArrayNotEmpty()
+    @IsArray()
+    painPoints: string[];
+
+    @ApiProperty()
+    @IsNotEmpty()
+    @IsString({each: true})
+    @ArrayNotEmpty()
+    @IsArray()
+    keyFeatures: string[];
+
+    @ApiProperty()
+    @IsNotEmpty()
+    @IsString({each: true})
+    @ArrayNotEmpty()
+    @IsArray()
+    proofPoints:string[]
 
     createdBy?: number;
 

@@ -90,7 +90,6 @@ export class LeadTransaction {
                 lead:true,
                 organization:true,
                 recipientCompany:true,
-                persona:true,
                 campaign:{
                     approach:true,
                     tone:true,
@@ -116,7 +115,7 @@ export class LeadTransaction {
             productName: organizationLeadWithRelations.campaign.productService,
             productDescription: organizationLeadWithRelations.campaign.productServiceDescription,
             productServiceName: organizationLeadWithRelations.campaign.productServiceName,
-            keyFeatures: organizationLeadWithRelations.persona.keyFeatures
+            keyFeatures: organizationLeadWithRelations.campaign.keyFeatures
         })    
 
         return { message:"Data saved successfully" }
@@ -264,8 +263,7 @@ export class LeadTransaction {
             recipientCompany,
             lead,
             response: context,
-            queryRunner,
-            personaId: context.personaId
+            queryRunner
         };
     
         return this.leadListenerService.createOrganizationLeadV2(organizationLeadDto);
@@ -288,8 +286,9 @@ export class LeadTransaction {
 
         const { lead } = organizationLeadWithRelations;
 
-        const random = CommonUtils.selectRandomFromArray(organizationLeadWithRelations.persona.painPoints.length);
+        const random = CommonUtils.selectRandomFromArray(organizationLeadWithRelations.campaign.painPoints.length);
         const randomProofPoint = CommonUtils.selectRandomFromArray(organizationLeadWithRelations.campaign.proofPoints.length);
+        
         const formattedTalkingPoints = this.formatTalkingPoints(organizationLeadWithRelations.talkingPoints);
 
         //TODO: remove the whole lead object from the context
@@ -310,8 +309,8 @@ export class LeadTransaction {
             product_service_description: organizationLeadWithRelations.campaign.productServiceDescription,
             product_service: organizationLeadWithRelations.campaign.productService,
             product_service_name: organizationLeadWithRelations.campaign.productServiceName,
-            pain_point: organizationLeadWithRelations.persona.painPoints[random],
-            key_feature: organizationLeadWithRelations.persona.keyFeatures[random],
+            pain_point: organizationLeadWithRelations.campaign.painPoints[random],
+            key_feature: organizationLeadWithRelations.campaign.keyFeatures[random],
             proof_point: organizationLeadWithRelations.campaign.proofPoints[randomProofPoint],
             research: formattedTalkingPoints,
             approach: {
@@ -320,7 +319,7 @@ export class LeadTransaction {
                 language: organizationLeadWithRelations.campaign.language.language
             },
         };
-
+        console.log(generateEmailPayload)
         this.logger.log("emitting email event to AI")
         
         this.eventEmitter.emit(Events.LEAD_CREATED,  generateEmailPayload );

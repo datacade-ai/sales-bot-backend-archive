@@ -6,7 +6,4 @@ export class LeadCreationContextDto {
 
     @IsInt()
     organizationId:number;
-
-    @IsInt()
-    personaId:number;
 }

@@ -108,41 +108,28 @@ export class AiCommunicationService {
     async sendCampaignToAIV2(campaignPayload: CampaignLeadGenerationDto) {
         this.logger.log('Sending campaign to AI V2');
         const { campaign, organizationId, isNewCampaign } = campaignPayload;
-
-        let remainingLeads = campaign.leadsPerDay;
-        const numPersonas = campaign.personas.length;
-        const baseLeadsPerPersona = Math.floor(remainingLeads / numPersonas);
         
-        campaign.personas.forEach((persona, index) => {
-            const personaLeads = index === numPersonas - 1
-                ? remainingLeads
-                : baseLeadsPerPersona;
+        const structureData:FindLeadsRequestDto = {
+            peopleFilters: campaign.personParams,
+            companiesFilters: campaign.companyParams,
+            context: {
+                campaignId: campaign.id,
+                organizationId,
+                parentCampaignId: campaign.parentId,
+            },
+            target: campaign.leadsPerDay
+        };
+        
+        this.logger.log(`Sending search leads for campaign ${campaign.id}`);
 
-            remainingLeads -= baseLeadsPerPersona;
+        const queueMessage: QueueEvent = {
+            payload: structureData,
+            groupId: isNewCampaign ? QueueMessageGroup.SEARCH_LEADS_FOR_NEW_CAMPAIGN : QueueMessageGroup.SEARCH_LEADS_FOR_EXISTING_CAMPAIGN,
+            isParallelGroup: false,
+            deduplicationId: campaign.id.toString()
+        };
 
-            const structureData = {
-                peopleFilters: campaign.personParams,
-                companiesFilters: campaign.companyParams,
-                context: {
-                    campaignId: campaign.id,
-                    organizationId,
-                    parentCampaignId: campaign.parentId,
-                    personaId: persona.id
-                },
-                target: personaLeads
-            };
-            
-            this.logger.log(`Sending search leads for campaign ${campaign.id} with persona ${persona.id} (${personaLeads} leads)`);
-
-            const queueMessage: QueueEvent = {
-                payload: structureData,
-                groupId: isNewCampaign ? QueueMessageGroup.SEARCH_LEADS_FOR_NEW_CAMPAIGN : QueueMessageGroup.SEARCH_LEADS_FOR_EXISTING_CAMPAIGN,
-                isParallelGroup: false,
-                deduplicationId: `${campaign.id}-${persona.id}`
-            };
-
-            this.eventEmitter.emit(Events.SEND_MESSAGE_TO_QUEUE, queueMessage);
-        });
+        this.eventEmitter.emit(Events.SEND_MESSAGE_TO_QUEUE, queueMessage);
     }
 
     @OnEvent(Events.PROCESS_CAMPAIGNS)
@@ -228,7 +215,6 @@ export class AiCommunicationService {
             key_features: params.keyFeatures,
             context: params.context
         };
-
         this.logger.log("sending request to research data for organization lead id ", params.context.organizationLeadId )
 
         const queueMessage : QueueEvent = {
