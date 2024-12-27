@@ -144,6 +144,7 @@ export class GenerateEmailService {
 
         if (response.status !== 200) {
             this.logger.error('Failed to generate email');
+            this.logger.log(response.data)
             throw new BadRequestException(response.data)
         }
         const mainMessage = response.data.find(dict => dict.type === 'email')
