@@ -60,17 +60,21 @@ export class CountriesCountDto {
 
 export class EmployeeCountDto {
   @ApiPropertyOptional()
+  @IsNumber()
   to?: number;
 
   @ApiPropertyOptional()
+  @IsNumber()
   from?: number;
 }
 
 export class WebTrafficVisitsDto {
   @ApiPropertyOptional()
+  @IsNumber()
   to?: number;
 
   @ApiPropertyOptional()
+  @IsNumber()
   from?: number;
 }
 
@@ -84,12 +88,15 @@ export class MobileAppsDto {
 
 export class GeolocationDto {
   @ApiPropertyOptional()
+  @IsNumber()
   radius?: number;
 
   @ApiPropertyOptional()
+  @IsNumber()
   latitude?: number;
 
   @ApiPropertyOptional()
+  @IsNumber()
   longitude?: number;
 }
 
@@ -135,9 +142,12 @@ export class StateDto {
 
 export class IndustriesDto {
   @ApiPropertyOptional()
+  @IsString()
   mode?: string;
 
   @ApiPropertyOptional({ type: [String] })
+  @IsArray()
+  @IsString({each:true})
   industries?: string[];
 }
 
@@ -151,9 +161,12 @@ export class IndustryCategoriesDto {
 
 export class TechnologiesDto {
   @ApiPropertyOptional()
+  @IsString()
   mode?: string;
 
   @ApiPropertyOptional({ type: [String] })
+  @IsArray()
+  @IsString({each:true})
   technologies?: string[];
 }
 
@@ -338,11 +351,7 @@ export class CompaniesFiltersDto {
   @Type(() => GeolocationDto)
   headquarterGeolocation?: GeolocationDto;
 
-  @ApiPropertyOptional()
-  @IsObject()
-  @ValidateNested()
-  @IsOptional()
-  @Type(() => GeolocationDto)
+
   geolocation?: GeolocationDto;
 
   @ApiPropertyOptional()
