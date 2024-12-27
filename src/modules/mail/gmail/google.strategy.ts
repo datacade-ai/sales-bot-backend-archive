@@ -58,6 +58,7 @@ export class GoogleStrategy extends PassportStrategy(Strategy, 'google') {
         try {
             const verifiedMailbox = await this.mailService.verifyStatus(newMailBox);
             this.eventEmitter.emit(Events.START_PLACEMENT_TEST,{mailboxAccountId:verifiedMailbox.id});
+            this.eventEmitter.emit(Events.START_BLACKLIST_TEST,{mailboxAccountId:verifiedMailbox.id,email:verifiedMailbox.email});
             return verifiedMailbox;
         } catch (error) {
             console.log(error);

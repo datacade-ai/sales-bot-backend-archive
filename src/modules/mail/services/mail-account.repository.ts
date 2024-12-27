@@ -29,21 +29,21 @@ export class MailboxAccountRepository {
       'mailAccount.isDmarcVerified AS "isDmarcVerified"',
       'mailAccount.isActive AS "isActive"'
     ])
-    .leftJoinAndSelect(
-      subQuery => {
-        return subQuery.subQuery()
-          .select([
-            'pt.testEmails',
-            'pt.createdAt AS "testCreatedAt"',
-            'pt.status AS "testStatus"',
-            'pt.mailboxAccountId AS "mailboxAccountId"'
-          ])
-          .from('placement_test', 'pt')
-          .where('pt.id in (SELECT max(pt2.id) FROM placement_test pt2 group by pt2.mailbox_account_id)')
-      },
-      'placementTests',
-      '"placementTests"."mailboxAccountId" = "REDACTED"."id"'
-    )
+    // .leftJoinAndSelect(
+    //   subQuery => {
+    //     return subQuery.subQuery()
+    //       .select([
+    //         'pt.testEmails',
+    //         'pt.createdAt AS "testCreatedAt"',
+    //         'pt.status AS "testStatus"',
+    //         'pt.mailboxAccountId AS "mailboxAccountId"'
+    //       ])
+    //       .from('placement_test', 'pt')
+    //       .where('pt.id in (SELECT max(pt2.id) FROM placement_test pt2 group by pt2.mailbox_account_id)')
+    //   },
+    //   'placementTests',
+    //   '"placementTests"."mailboxAccountId" = "REDACTED"."id"'
+    // )
     .where('mailAccount.userOrganizationId IN (:...userOrganizationIds)', { userOrganizationIds })
     .andWhere('mailAccount.organizationId = :organizationId', { organizationId })
 
