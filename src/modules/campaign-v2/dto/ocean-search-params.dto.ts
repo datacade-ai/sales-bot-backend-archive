@@ -257,15 +257,8 @@ export class PeopleFiltersDto {
 }
 
 export class CompaniesFiltersDto {
-  @IsArray()
-  @IsString({ each: true })
-  @IsOptional()
-  @ApiPropertyOptional({ type: [String], maxItems: 10 })
   lookalikeDomains?: string[];
 
-  @IsNumber()
-  @IsOptional()
-  @ApiPropertyOptional()
   minScore?: number;
 
   @ApiPropertyOptional({ type: [String] })
@@ -294,10 +287,6 @@ export class CompaniesFiltersDto {
   @ApiPropertyOptional({ default: false })
   ecommerce?: boolean;
 
-  @IsObject()
-  @ValidateNested()
-  @IsOptional()
-  @ApiPropertyOptional()
   socialMedias?: SocialMediasDto;
 
   @ApiPropertyOptional()
