@@ -15,6 +15,7 @@ import { LanguageEntity } from "src/modules/ai-communication/entities/language.e
 import { GenerateMessage } from "src/modules/generated-email-management/entities/generateMessage.entity";
 import { CampaignMailbox } from "./campaign-mailbox.entity";
 import { LeadSource } from "../enum/lead-source";
+import { PeopleFiltersDto, CompaniesFiltersDto } from "../dto/ocean-search-params.dto";
 
 @Entity()
 @Index(["name"])
@@ -31,6 +32,14 @@ export class Campaign extends BaseEntity {
     })
     status: CampaignStatus;
 
+    @Column({name:"pain_points",type:"text",array:true,nullable:true})
+    painPoints:string[]
+
+    @Column({type:"text",name: 'proof_points', array: true, nullable: true})
+    proofPoints: string[];
+
+    @Column({type:"text", name: 'key_features', array: true, nullable: true})
+    keyFeatures: string[];
     
     @Column({ default: true,name:'is_active' })
     isActive: boolean;
@@ -68,9 +77,6 @@ export class Campaign extends BaseEntity {
 
     @Column({name: 'target_previous_leads',default:false, nullable: true})
     targetPreviousLeads: boolean;
-
-    @Column({type:"text",name: 'proof_points', array: true, nullable: true})
-    proofPoints: string[];
 
     @OneToMany(() => Persona, persona => persona.campaign, { nullable: true })
     personas: Persona[];
@@ -159,4 +165,12 @@ export class Campaign extends BaseEntity {
 
     @Column({ name: 'lead_source',type: 'varchar', default: LeadSource.LEAD_DATABASE })
     leadSource: LeadSource;
+
+    // person search params
+    @Column({type:'jsonb',name:'person_params',nullable:true})
+    personParams:PeopleFiltersDto;
+
+    // company search params
+    @Column({type:'jsonb',name:'company_params',nullable:true})
+    companyParams:CompaniesFiltersDto;
 }

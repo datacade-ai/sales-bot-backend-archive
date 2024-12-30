@@ -17,6 +17,7 @@ import { ErrorEvents } from "src/common/enum/error-events.enum";
 import { HandleErrorBody } from "./dto/handle-error.dto";
 import { CampaignLeadGenerationDto } from "./dto/campaign-lead-generation.dto";
 import { ResearchParamsDto } from "./dto/research-param.dto";
+import { FindLeadsRequestDto } from "../campaign-v2/dto/ocean-search-params.dto";
 
 @Injectable()
 export class AiCommunicationService {
@@ -107,32 +108,21 @@ export class AiCommunicationService {
     async sendCampaignToAIV2(campaignPayload: CampaignLeadGenerationDto) {
         this.logger.log('Sending campaign to AI V2');
         const { campaign, organizationId, isNewCampaign } = campaignPayload;
-
-        const structureData = {
-            keywords: campaign.keywords,
-            locations: campaign.locations,
-            personas: campaign.personas.map(persona => ({
-                id: persona.id,
-                job_titles: persona.jobTitles,
-                seniority: persona.seniority
-            })),
-            employee_range: [{
-                minimum: campaign.numEmployeesRange.minimum,
-                maximum: campaign.numEmployeesRange.maximum
-            }],
-            number_of_leads: campaign.leadsPerDay,
-            whitelist_domains: [],
-            blacklist_domains: [],
+        
+        const structureData:FindLeadsRequestDto = {
+            peopleFilters: campaign.personParams,
+            companiesFilters: campaign.companyParams,
             context: {
                 campaignId: campaign.id,
                 organizationId,
-                parentCampaignId: campaign.parentId
-            }
-        }
+                parentCampaignId: campaign.parentId,
+            },
+            target: campaign.leadsPerDay
+        };
         
-        this.logger.log("sending search leads for campaign to queue for id ", campaign.id );
+        this.logger.log(`Sending search leads for campaign ${campaign.id}`);
 
-        const queueMessage : QueueEvent = {
+        const queueMessage: QueueEvent = {
             payload: structureData,
             groupId: isNewCampaign ? QueueMessageGroup.SEARCH_LEADS_FOR_NEW_CAMPAIGN : QueueMessageGroup.SEARCH_LEADS_FOR_EXISTING_CAMPAIGN,
             isParallelGroup: false,
@@ -225,7 +215,6 @@ export class AiCommunicationService {
             key_features: params.keyFeatures,
             context: params.context
         };
-
         this.logger.log("sending request to research data for organization lead id ", params.context.organizationLeadId )
 
         const queueMessage : QueueEvent = {
@@ -250,5 +239,16 @@ export class AiCommunicationService {
                 this.eventEmitter.emit(Events.START_WRITE_EMAIL_EVENT, context.organizationLeadId)
                 break;
         }
+    }
+
+    async searchSampleLeads(payload: FindLeadsRequestDto){
+        const url = this.url.href + "v2/find-leads-ocean-sample"
+
+        const response:AxiosResponse = await axios.post(url, payload, {
+            validateStatus: () => {
+                return true;
+            }
+        })
+        return response.data
     }
 }

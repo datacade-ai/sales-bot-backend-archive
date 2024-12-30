@@ -3,7 +3,6 @@ import { InjectRepository } from "@nestjs/typeorm";
 import { DeepPartial, FindOptionsRelations, In, Repository } from "typeorm";
 import { Campaign } from "./entities/campaigns.entity";
 import { MainCampaignDto } from "./dto/main.dto";
-import { Persona } from "./entities/personas.entity";
 import { CustomQueryRunner } from "src/db-transaction-manager/queryRunner.service";
 import { EventEmitter2 } from "@nestjs/event-emitter";
 import { Events } from "src/events/events.enum";
@@ -68,8 +67,7 @@ export class CampaignsV2Service {
             relations:{
                 baseColumn:{
                     userOrganization: true
-                },
-                personas: true
+                }
             }
         })
     }
@@ -88,9 +86,6 @@ export class CampaignsV2Service {
     }
 
     private async campaignTransaction( userOrganizationId:number,permittedUserOrganizationIds:number[],dto:MainCampaignDto , queryRunner:CustomQueryRunner, parentId?:number){
-        const personaDto = dto.campaignDetails.personas
-        delete dto.campaignDetails.personas
-        
         await this.validateMailboxIds(dto.campaignMailboxes,permittedUserOrganizationIds)
 
         // TODO: Remove hardcoded values and replace with the actual values
@@ -102,6 +97,8 @@ export class CampaignsV2Service {
             ...dto.campaignSettings,
             ...dto.searchParameters,
             approachInstructions: dto.campaignDetails.instructions,
+            personParams: dto.peopleFilters,
+            companyParams: dto.companiesFilters,
             isCurrent:true,
             leadSource: dto.leadSource,
             ...( parentId && { parentId } )
@@ -109,13 +106,6 @@ export class CampaignsV2Service {
 
         const campaignWithUserOrganizationId = CommonUtils.addUserOrganizationId(campaign,userOrganizationId)
         const newCampaign = await queryRunner.create<Campaign>(Campaign,campaignWithUserOrganizationId);
-
-        const persona = personaDto.map(persona => ({
-            ...persona,
-            campaignId: newCampaign.id
-        }));
-
-        await queryRunner.create<Persona>(Persona,persona as DeepPartial<Persona>);
 
         const campaignMailboxes = dto.campaignMailboxes.map(mailboxId => {
             const campaginMailbox:Partial<CampaignMailbox> = {
@@ -139,7 +129,6 @@ export class CampaignsV2Service {
                   userOrganization: {
                     organization: true
                 }},
-                personas: true,
                 tone: true,
                 personality: true
             }
@@ -165,7 +154,6 @@ export class CampaignsV2Service {
             }
 
             if( dto.leadSource === LeadSource.LEAD_DATABASE ){
-                console.log(" hello I am here at sending campaign to ai ")
                 this.isFindLeadsV2Enabled 
                 ? this.eventEmitter.emit(Events.CREATED_CAMPAIGN_V2,payloadForAi) 
                 : this.eventEmitter.emit(Events.CREATED_CAMPAIGN,payloadForAi);
@@ -268,7 +256,6 @@ export class CampaignsV2Service {
             relations:{
                 tone: true,
                 personality: true,
-                personas: true,
                 campaignMailboxes: true
             }
         });
@@ -290,7 +277,6 @@ export class CampaignsV2Service {
         const unprocessedCampaigns = await this.campaignRepository
             .createQueryBuilder('campaign')
             .leftJoinAndSelect('campaign.baseColumn.userOrganization', 'userOrganization')
-            .leftJoinAndSelect('campaign.personas', 'personas')
             .where('DATE(campaign.lastProcessedAt) < DATE(:threshold)', { threshold: new Date().toISOString().split('T')[0] })
             .getOne();
             

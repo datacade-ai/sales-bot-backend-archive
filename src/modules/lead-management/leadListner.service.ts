@@ -98,7 +98,6 @@ export class LeadListenerService {
       const organizationLead:OrganizationLeadDto = {
           lead:data.lead,
           organization:organization,
-          personaId:data.personaId,
           recipientCompany:data.recipientCompany,
           talkingPoints:data.response.research,
           campaignId:data.response.campaign_id,
@@ -132,7 +131,6 @@ export class LeadListenerService {
       const organizationLead:OrganizationLeadDto = {
           lead:data.lead,
           organization:organization,
-          personaId:data.personaId,
           recipientCompany:data.recipientCompany,
           talkingPoints:{}, // TODO: Add research to this
           campaignId:data.response.campaignId,

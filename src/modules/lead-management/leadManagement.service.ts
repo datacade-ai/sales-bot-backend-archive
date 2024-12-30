@@ -337,7 +337,6 @@ export class LeadManagementService {
                     lead:true,
                     organization:true,
                     recipientCompany:true,
-                    persona:true,
                     campaign:{
                         approach:true,
                         tone:true,
@@ -363,7 +362,6 @@ export class LeadManagementService {
                 lead:true,
                 organization:true,
                 recipientCompany:true,
-                persona:true
             }
         })
     }
@@ -372,7 +370,6 @@ export class LeadManagementService {
     @OnEvent(Events.UPLOAD_LEAD_LIST)
     async createLeadList(createLeadListDto:CreateLeadListDto){
         const { campaign, userOrganizationId, leads } = createLeadListDto
-        const persona = campaign.personas[0]
 
        const leadsToCreate = leads.map(lead=> {
         const leadToCreate : Partial<Lead> = {
@@ -388,12 +385,11 @@ export class LeadManagementService {
 
        const createdLeads = await this.leadRepository.createMany(leadsToCreate)
 
-       const organizationLeadsToCreate = createdLeads.map(lead=> {
+        const organizationLeadsToCreate = createdLeads.map(lead=> {
         const organizationLeadToCreate : Partial<OrganizationLead> = {
             lead: lead,
             campaignId: campaign.id,
             userOrganizationId,
-            personaId: persona.id,
             organizationId: campaign.baseColumn.userOrganization.organizationId
         }
         return organizationLeadToCreate
@@ -414,7 +410,7 @@ export class LeadManagementService {
                 productName: campaign.productServiceName,
                 productDescription: campaign.productServiceDescription,
                 productServiceName: campaign.productService,
-                keyFeatures: persona.keyFeatures,
+                keyFeatures: campaign.keyFeatures,
                 context: {
                     organizationLeadId: organizationLead.id
                 }
