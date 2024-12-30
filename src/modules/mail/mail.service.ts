@@ -17,6 +17,7 @@ import { GmailHistoryProvider } from './gmail/history.service';
 import { MailServiceFactory } from './mail-service-factory';
 import { OnEvent } from '@nestjs/event-emitter';
 import { MailboxHealthService } from '../mailbox-health/mailboxHealth.service';
+import { ConfigService } from '@nestjs/config';
 
 @Injectable()
 export class MailService {
@@ -37,7 +38,9 @@ export class MailService {
 
         private readonly mailServiceFactory: MailServiceFactory,
 
-        private readonly mailboxHealthService: MailboxHealthService
+        private readonly mailboxHealthService: MailboxHealthService,
+
+        private readonly configService:ConfigService
     ) {}
 
     async validateMailboxesForUserOrganization(mailboxIds: number[], permittedUserOrganizationIds: number[]): Promise<boolean> {
@@ -222,7 +225,7 @@ export class MailService {
     }
 
     async getMailboxesForPlacementTest(){
-        const limit = 50;
+        const limit = this.configService.get("TESTING_EMAIL_LIMIT") || 50;
         const query = this.mailboxAccountRepository.createQueryBuilder("mailbox")
         .where("mailbox.lastPlacementTestDate IS NULL")
         .orWhere("mailbox.lastPlacementTestDate IS NOT NULL AND (SELECT COUNT(distinct id) FROM email_thread thread WHERE thread.mailboxAccountId = mailbox.id AND thread.createdAt > mailbox.lastPlacementTestDate) >= :limit", { limit })

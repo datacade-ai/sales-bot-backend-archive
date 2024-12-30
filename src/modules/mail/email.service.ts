@@ -94,7 +94,7 @@ export class EmailService {
         await this.mailService.updateLastPlacementTestDate(mailboxAccountId);
     }
 
-    @Cron(CronExpression.EVERY_12_HOURS)
+    @Cron(CronExpression.EVERY_30_MINUTES)
     async performPlacementTest(){
 
         if (['local','development'].includes( this.environment )) {
@@ -108,6 +108,7 @@ export class EmailService {
             this.eventEmitter.emit(Events.START_PLACEMENT_TEST, {
                 mailboxAccountId:mailboxAccount.id
             })
+            this.eventEmitter.emit(Events.START_BLACKLIST_TEST,{mailboxAccountId:mailboxAccount.id,email:mailboxAccount.email});
         })
     }
 }
