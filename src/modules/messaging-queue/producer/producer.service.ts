@@ -28,6 +28,8 @@ export class QueueProducerService {
 
     const { payload,deduplicationId, groupId, isParallelGroup } = message;
     let parallelGroupId:string = groupId;
+    this.queueName = message.queueName || this.queueName;
+
     try {
       const id =  v4();
 
