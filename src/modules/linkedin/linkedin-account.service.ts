@@ -82,4 +82,8 @@ export class LinkedinAccountService {
         const linkedinAccounts = await this.linkedinAccountRepository.findByUserOrganizationIds(permittedUserOrganizationIds,linkedinAccountIds)
         return linkedinAccounts.length === linkedinAccountIds.length;
     }
+
+    async getAccounts(userOrganizationIds:number[],organizationId:number){
+        return this.linkedinAccountRepository.findLinkedinAccountsByUserOrganizationId(userOrganizationIds,organizationId)
+    }
 }

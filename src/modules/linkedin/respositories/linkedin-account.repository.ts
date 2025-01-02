@@ -65,4 +65,22 @@ export class LinkedinAccountRepository {
             }
         })
     }
+
+    async findLinkedinAccountsByUserOrganizationId(userOrganizationIds:number[],organizationId:number){
+        return this.linkedinAccountRepository.find({
+            where:{
+                userOrganizationId:In(userOrganizationIds),
+                organizationId:organizationId
+            },
+            select:{
+                id:true,
+                organizationId:true,
+                userOrganizationId:true,
+                isActive:true,
+                dailyConnectionCapacity:true,
+                dailyMessageCapacity:true,
+                isDisconnected:true
+            }
+        })
+    }
 }

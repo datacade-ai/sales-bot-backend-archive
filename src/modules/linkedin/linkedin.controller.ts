@@ -1,4 +1,4 @@
-import { Controller, Post, Body, UsePipes, ValidationPipe } from "@nestjs/common";
+import { Controller, Post, Body, UsePipes, ValidationPipe, Get } from "@nestjs/common";
 import { CreateLinkedinAccountDto } from "./dto/create-linkedin-account.dto";
 import { LinkedinAccount } from "./entities/linkedin-account.entity";
 import { LinkedinAccountService } from "./linkedin-account.service";
@@ -9,6 +9,7 @@ import { UserOrganizations } from "../roles/entities/userOrganization.entity";
 import { Role } from "src/guards/role.decorator";
 import { Roles } from "src/common/db/seeds/utils/enums";
 import { LinkedinActionsService } from "./linkedin-actions.service";
+import { UserOrganizationsPermissions } from "src/common/decorators/permission.decorator";
 
 @Controller("linkedin")
 export class LinkedinController{
@@ -28,6 +29,12 @@ export class LinkedinController{
         linkedinAccount.organizationId = organization.id;
         linkedinAccount.userOrganizationId = userOrganization.id;
         return this.linkedinAccountService.createLinkedinAccount(linkedinAccount);
+    }
+
+    @Get("accounts")
+    @Role([ Roles.SUPER_USER, Roles.ORGANIZATION_OWNER, Roles.ORGANIZATION_MEMBER, Roles.ORGANIZATION_ADMIN ])
+    async getAccounts(@Organization() organization: Organizations, @UserOrganizationsPermissions() userOrganizationIds: number[]){
+        return this.linkedinAccountService.getAccounts(userOrganizationIds,organization.id);
     }
 
     @Post("complete-action")
