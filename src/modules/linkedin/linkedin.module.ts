@@ -8,6 +8,9 @@ import { LinkedinCommunicationService } from "./linkedin-communication.service";
 import { LinkedinActionsService } from "./linkedin-actions.service";
 import { LinkedinActionsRepository } from "./respositories/linkedin-actions.repository";
 import { LinkedinActions } from "./entities/linkedin-actions.entity";
+import { LinkedinCampaignService } from "./linkedin-campaign.service";
+import { LinkedinCampaignRepository } from "./respositories/linkedin-campaign.repository";
+import { LinkedinCampaign } from "./entities/linkedin-campaign.entity";
 
 @Module({
     controllers:[LinkedinController],
@@ -16,9 +19,11 @@ import { LinkedinActions } from "./entities/linkedin-actions.entity";
         LinkedinAccountRepository, 
         LinkedinCommunicationService, 
         LinkedinActionsService, 
-        LinkedinActionsRepository
+        LinkedinActionsRepository,
+        LinkedinCampaignService,
+        LinkedinCampaignRepository
     ],
-    imports:[TypeOrmModule.forFeature([LinkedinAccount, LinkedinActions])],
-    exports:[]
+    imports:[TypeOrmModule.forFeature([LinkedinAccount, LinkedinActions, LinkedinCampaign])],
+    exports:[LinkedinAccountService,LinkedinCampaignService]
 })
 export class LinkedinModule{}

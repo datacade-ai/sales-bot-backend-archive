@@ -1,6 +1,6 @@
 import { Injectable } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
-import { Repository } from "typeorm";
+import { In, Repository } from "typeorm";
 import { LinkedinAccount } from "../entities/linkedin-account.entity";
 import { CreateLinkedinAccountDto } from "../dto/create-linkedin-account.dto";
 import { LinkedinActionType } from "../entities/linkedin-actions.entity";
@@ -55,5 +55,14 @@ export class LinkedinAccountRepository {
         return this.linkedinAccountRepository.update(accountId, {
             isDisconnected: true
         });
+    }
+
+    async findByUserOrganizationIds(permittedUserOrganizationIds:number[],linkedinAccountIds:number[]){
+        return this.linkedinAccountRepository.find({
+            where:{
+                id:In(linkedinAccountIds),
+                userOrganizationId:In(permittedUserOrganizationIds)
+            }
+        })
     }
 }

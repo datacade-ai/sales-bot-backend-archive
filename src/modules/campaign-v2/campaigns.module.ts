@@ -14,6 +14,7 @@ import { Persona } from './entities/personas.entity';
 import { CampaignListenerService } from './listners/campagin.listner';
 import { CampaignMailbox } from './entities/campaign-mailbox.entity';
 import { MailModule } from '../mail/mail.module';
+import { LinkedinModule } from '../linkedin/linkedin.module';
 
 @Module({
     providers: [
@@ -36,7 +37,8 @@ import { MailModule } from '../mail/mail.module';
         ]),
         forwardRef(()=>LeadManagementModule),
         forwardRef(()=>GeneratedEmailManagementModule),
-        forwardRef(()=>MailModule)
+        forwardRef(()=>MailModule),
+        LinkedinModule
     ],
     exports: [ CampaignsV2Service, LeadTransaction ],
 })

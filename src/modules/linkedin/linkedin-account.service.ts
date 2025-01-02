@@ -54,25 +54,32 @@ export class LinkedinAccountService {
                 );
             }
 
-            const sessionBlueprint = {
-                userOrganizationId: account.userOrganizationId,
-                organizationId: account.organizationId,
-                connections: connections,
-                messages: messages
-            }
+            if (connections.length > 0 || messages.length > 0){
+                const sessionBlueprint = {
+                    userOrganizationId: account.userOrganizationId,
+                    organizationId: account.organizationId,
+                    connections: connections,
+                    messages: messages
+                }
 
-            const data:QueueEvent = {
-                payload: sessionBlueprint,
-                deduplicationId: v4(),
-                groupId: QueueMessageGroup.LINKEDIN,
-                isParallelGroup: false
+                const data:QueueEvent = {
+                    payload: sessionBlueprint,
+                    deduplicationId: v4(),
+                    groupId: QueueMessageGroup.LINKEDIN,
+                    isParallelGroup: false
+                }
+                
+                this.eventEmitter.emit(Events.SEND_MESSAGE_TO_QUEUE, data);
             }
-            
-            this.eventEmitter.emit(Events.SEND_MESSAGE_TO_QUEUE, data);
         }
     }
 
     async flagDisconnected(accountId: number){
         return this.linkedinAccountRepository.flagDisconnected(accountId);
+    }
+
+    async validateLinkedinAccountsForUserOrganization(linkedinAccountIds:number[],permittedUserOrganizationIds:number[]){
+        const linkedinAccounts = await this.linkedinAccountRepository.findByUserOrganizationIds(permittedUserOrganizationIds,linkedinAccountIds)
+        return linkedinAccounts.length === linkedinAccountIds.length;
     }
 }

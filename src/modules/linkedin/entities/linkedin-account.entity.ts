@@ -3,6 +3,7 @@ import { BaseEntity } from 'src/entity-base/base.entity';
 import { Organizations } from "src/modules/organization/entities/organization.entity";
 import { UserOrganizations } from "src/modules/roles/entities/userOrganization.entity";
 import { LinkedinActions } from "./linkedin-actions.entity";
+import { LinkedinCampaign } from "./linkedin-campaign.entity";
 export class BrowserContextDto {
     viewport?: {
         width: number;
@@ -75,6 +76,9 @@ export class LinkedinAccount extends BaseEntity {
 
     @Column({name:"is_disconnected", default: false})
     isDisconnected: boolean;
+
+    @OneToMany(() => LinkedinCampaign, linkedinCampaign => linkedinCampaign.linkedinAccount)
+    campaigns: LinkedinCampaign[];
 }
 
 

@@ -46,6 +46,12 @@ export class MainCampaignDto {
     @IsNumber({},{each:true})
     campaignMailboxes: number[];
 
+    @ApiProperty({ type: Number, isArray: true })
+    @Type(() => Number)
+    @IsArray()
+    @IsNumber({},{each:true})
+    campaignLinkedinAccounts: number[];
+
     @ApiProperty({ type: String, enum: LeadSource })
     @IsEnum(LeadSource)
     @IsNotEmpty()
