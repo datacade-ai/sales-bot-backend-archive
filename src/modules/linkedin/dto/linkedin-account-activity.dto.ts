@@ -8,4 +8,5 @@ export class LinkedinAccountActivityDto {
     dailyMessageCapacity: number;
     userOrganizationId: number;
     organizationId: number;
+    uniqueId: string;
 }

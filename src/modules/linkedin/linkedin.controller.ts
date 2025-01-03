@@ -10,6 +10,7 @@ import { Role } from "src/guards/role.decorator";
 import { Roles } from "src/common/db/seeds/utils/enums";
 import { LinkedinActionsService } from "./linkedin-actions.service";
 import { UserOrganizationsPermissions } from "src/common/decorators/permission.decorator";
+import { SkipAuth, SkipOrganization, SkipPermission } from "src/guards/skip.decorator";
 
 @Controller("linkedin")
 export class LinkedinController{
@@ -37,9 +38,13 @@ export class LinkedinController{
         return this.linkedinAccountService.getAccounts(userOrganizationIds,organization.id);
     }
 
+    @SkipAuth()
+    @SkipOrganization()
+    @SkipPermission()
     @Post("complete-action/:actionId")
     async completeAction(@Param("actionId") actionId: number){
         return this.linkedinActionsService.completeAction(actionId);
+
     }
 
     @Post("flag-disconnected/:accountId")

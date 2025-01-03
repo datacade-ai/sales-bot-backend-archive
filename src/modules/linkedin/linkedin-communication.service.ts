@@ -34,8 +34,8 @@ export class LinkedinCommunicationService {
             this.logger.error(`Failed to create linkedin account: ${response.data}`);
             throw new Error("Failed to create linkedin account");
         }
-
-        return response.data;
+        
+        return response.data["id"];
     }
 
 }

@@ -2,6 +2,7 @@ import { Repository } from "typeorm";
 import { LinkedinActions, LinkedinActionStatus, LinkedinActionType} from "../entities/linkedin-actions.entity";
 import { CreateLinkedinActionsDto } from "../dto/create-linkedin-actions.dto";
 import { InjectRepository } from "@nestjs/typeorm";
+import { BadRequestException } from "@nestjs/common";
 
 export class LinkedinActionsRepository {
 
@@ -47,8 +48,10 @@ export class LinkedinActionsRepository {
     }
 
     async updateActionStatus(actionId: number,actionStatus: LinkedinActionStatus){
-        return this.linkedinActionsRepository.update(actionId, {
+        return this.linkedinActionsRepository.update({ id: actionId }, {
             actionStatus: actionStatus
+        }).catch((error)=>{
+            throw new BadRequestException(error.message);
         });
     }
 

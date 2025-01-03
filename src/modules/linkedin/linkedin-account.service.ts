@@ -22,19 +22,17 @@ export class LinkedinAccountService {
     ) {}
 
     async createLinkedinAccount(linkedinAccount: CreateLinkedinAccountDto): Promise<LinkedinAccount> {
-        await this.linkedinCommunicationService.createLinkedinAccount(linkedinAccount);
-        return this.linkedinAccountRepository.createLinkedinAccount(linkedinAccount);
+        const uniqueId = await this.linkedinCommunicationService.createLinkedinAccount(linkedinAccount);
+        const linkedinAccountData = {...linkedinAccount, uniqueId};
+        return this.linkedinAccountRepository.createLinkedinAccount(linkedinAccountData);
     }
 
     @Cron('0 * * * *')  
     async generateSessionBlueprint(){
         const accountInfo = await this.linkedinAccountRepository.getLinkedinAccountsActivity();
-        
         for (const account of accountInfo) {
-            
             const availableConnections = account.dailyConnectionCapacity - account.completedConnections
             const availableMessages = account.dailyMessageCapacity - account.completedMessages
-            console.log(availableConnections,availableMessages);
             let connections: LinkedinActions[] = [];
             let messages: LinkedinActions[] = [];
 
@@ -54,13 +52,11 @@ export class LinkedinAccountService {
                 );
             }
 
-            if (connections.length > 0 || messages.length > 0){
-                const sessionBlueprint = {
-                    userOrganizationId: account.userOrganizationId,
-                    organizationId: account.organizationId,
-                    connections: connections,
-                    messages: messages
-                }
+            const sessionBlueprint = {
+                id: account.uniqueId,
+                connections: connections,
+                messages: messages
+            }
 
                 const data:QueueEvent = {
                     payload: sessionBlueprint,
@@ -73,6 +69,7 @@ export class LinkedinAccountService {
             }
         }
     }
+    
 
     async flagDisconnected(accountId: number){
         return this.linkedinAccountRepository.flagDisconnected(accountId);
@@ -86,4 +83,5 @@ export class LinkedinAccountService {
     async getAccounts(userOrganizationIds:number[],organizationId:number){
         return this.linkedinAccountRepository.findLinkedinAccountsByUserOrganizationId(userOrganizationIds,organizationId)
     }
+    
 }

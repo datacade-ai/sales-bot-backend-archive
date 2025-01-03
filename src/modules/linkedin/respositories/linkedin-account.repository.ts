@@ -35,6 +35,7 @@ export class LinkedinAccountRepository {
 
             .addSelect("linkedinAccount.userOrganizationId", "userOrganizationId")
             .addSelect("linkedinAccount.organizationId", "organizationId")
+            .addSelect("linkedinAccount.uniqueId", "uniqueId")
 
             .where('actions.createdAt > :date', {
                 date: new Date(Date.now() - 24 * 60 * 60 * 1000)
