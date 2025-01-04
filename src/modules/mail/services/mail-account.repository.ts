@@ -1,6 +1,6 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { In, Repository } from 'typeorm';
 import { MailboxAccount } from '../entities/mailboxAccount.entity';
 import { Hosts } from '../entities/mailHosts.enum';
 
@@ -26,23 +26,24 @@ export class MailboxAccountRepository {
       'mailAccount.lastPlacementTestDate AS "lastPlacementTestDate"',
       'mailAccount.isDkimVerified AS "isDkimVerified"',
       'mailAccount.isSpfVerified AS "isSpfVerified"',
-      'mailAccount.isDmarcVerified AS "isDmarcVerified"'
+      'mailAccount.isDmarcVerified AS "isDmarcVerified"',
+      'mailAccount.isActive AS "isActive"'
     ])
-    .leftJoinAndSelect(
-      subQuery => {
-        return subQuery.subQuery()
-          .select([
-            'pt.testEmails',
-            'pt.createdAt AS "testCreatedAt"',
-            'pt.status AS "testStatus"',
-            'pt.mailboxAccountId AS "mailboxAccountId"'
-          ])
-          .from('placement_test', 'pt')
-          .where('pt.id in (SELECT max(pt2.id) FROM placement_test pt2 group by pt2.mailbox_account_id)')
-      },
-      'placementTests',
-      '"placementTests"."mailboxAccountId" = "REDACTED"."id"'
-    )
+    // .leftJoinAndSelect(
+    //   subQuery => {
+    //     return subQuery.subQuery()
+    //       .select([
+    //         'pt.testEmails',
+    //         'pt.createdAt AS "testCreatedAt"',
+    //         'pt.status AS "testStatus"',
+    //         'pt.mailboxAccountId AS "mailboxAccountId"'
+    //       ])
+    //       .from('placement_test', 'pt')
+    //       .where('pt.id in (SELECT max(pt2.id) FROM placement_test pt2 group by pt2.mailbox_account_id)')
+    //   },
+    //   'placementTests',
+    //   '"placementTests"."mailboxAccountId" = "REDACTED"."id"'
+    // )
     .where('mailAccount.userOrganizationId IN (:...userOrganizationIds)', { userOrganizationIds })
     .andWhere('mailAccount.organizationId = :organizationId', { organizationId })
 
@@ -52,15 +53,19 @@ export class MailboxAccountRepository {
       });
   }
 
-  async findByUserOrganizationId(userOrganizationId:number) {
+  async findByUserOrganizationId(userOrganizationId:number, campaignId:number) {
     return this.mailAccountRepository.find({
         where: {
             baseColumn: {
                 userOrganizationId
+            },
+            campaignMailboxes:{
+              campaignId
             }
         },
         relations:{
-            organization: true
+            organization: true,
+            campaignMailboxes:true
         }
     })
   }
@@ -70,5 +75,11 @@ export class MailboxAccountRepository {
       where: { host: Hosts.GMAIL }
     })
   } 
+
+  async findMailboxesByUserOrganizationIdAndIds(permittedUserOrganizationIds:number[],mailboxIds:number[]){
+    return this.mailAccountRepository.find({
+      where: { baseColumn: { userOrganizationId: In( permittedUserOrganizationIds) }, id: In( mailboxIds ) }
+    })
+  }
 }
 

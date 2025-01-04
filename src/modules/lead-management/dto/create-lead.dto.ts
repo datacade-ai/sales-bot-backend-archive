@@ -1,6 +1,7 @@
 import { IsString, IsOptional, IsEmail, IsArray, ValidateNested } from 'class-validator';
 import { Type } from 'class-transformer';
 import { RecipientCompany } from 'src/modules/recipient-company/entities/recipientCompany.entity';
+import { LeadSource } from 'src/modules/campaign-v2/enum/lead-source';
 
 export class LeadDto {
 
@@ -73,4 +74,8 @@ export class LeadDto {
     @IsOptional()
     @IsString()
     smtpProvider?: string;
+
+    @IsOptional()
+    @IsString()
+    leadSource?: LeadSource;
 }

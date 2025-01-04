@@ -142,13 +142,47 @@ export class SchedulingService {
     getScheduledMessages():Promise<ScheduledMessages[]>{
         const messages = this.scheduledMessagesRepository.find({
             where: {
-                status: ScheduleStatus.SCHEDULED
+                status: ScheduleStatus.SCHEDULED,
+                generatedMessage:{
+                    campaign:{
+                        parent:{
+                            children:{
+                                isCurrent:true,
+                                isActive:true
+                            }
+                        }
+                    }
+                }
             },
             relations: {
                 generatedMessage:{
-                    campaign: true
+                    campaign: {
+                        parent:{
+                            children:true
+                        }
+                    }
                 },
                 organization: true
+            },
+            select:{
+                generatedMessage:{
+                    id:true,
+                    subject:true,
+                    body:true,
+                    baseColumn:{
+                        userOrganizationId:true
+                    },
+                    campaign:{
+                        id:true,
+                        dayOfWeek:true,
+                        parent:{
+                            id:true,
+                            children:{
+                                id:true
+                            }
+                        }
+                    }
+                }
             }
         })
 
@@ -220,7 +254,8 @@ export class SchedulingService {
         for(const message of hydratedMessages){
             this.logger.log(`Sending message ${message.generatedMessage.id} to ${message.to}`);
             
-            const mailbox = await this.threadManagerService.getNextMailbox( message.baseColumn.userOrganizationId )
+            const currentCampaignId = message.generatedMessage.campaign.parent.children[0].id;
+            const mailbox = await this.threadManagerService.getNextMailbox( message.baseColumn.userOrganizationId, currentCampaignId )
             
             if(!mailbox){
                 this.logger.error('No available mailboxes found for organization. skipping message. retrying again soon');

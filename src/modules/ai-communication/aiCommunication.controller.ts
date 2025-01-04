@@ -10,6 +10,7 @@ import { SkipAuth, SkipOrganization, SkipPermission } from "src/guards/skip.deco
 import { SaveGeneratedMessageDto } from "./dto/save-email.dto";
 import { HandleErrorBody } from "./dto/handle-error.dto";
 import { AiCommunicationService } from "./aiCommunication.service";
+import { FindLeadsRequestDto } from "../campaign-v2/dto/ocean-search-params.dto";
 
 @Controller('ai')
 export class AiCommunicationController {
@@ -97,6 +98,16 @@ export class AiCommunicationController {
         } catch (error) {
             throw new BadRequestException(error.message);
         }
+    }
+
+    @Role([ Roles.SUPER_USER, Roles.ORGANIZATION_OWNER, Roles.ORGANIZATION_MEMBER, Roles.ORGANIZATION_ADMIN ])
+    @UsePipes(new ValidationPipe({ transform: true }))
+    @SkipAuth()
+    @SkipOrganization()
+    @SkipPermission()
+    @Post('search-leads')
+    async searchLeads(@Body() payload: FindLeadsRequestDto) {
+        return this.aiCommunicationService.searchSampleLeads(payload);
     }
 }
 

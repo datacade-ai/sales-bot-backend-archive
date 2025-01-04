@@ -12,6 +12,8 @@ import { GeneratedEmailManagementModule } from '../generated-email-management/ge
 import { CampaignsV2Service } from './campaignsv2.service';
 import { Persona } from './entities/personas.entity';
 import { CampaignListenerService } from './listners/campagin.listner';
+import { CampaignMailbox } from './entities/campaign-mailbox.entity';
+import { MailModule } from '../mail/mail.module';
 
 @Module({
     providers: [
@@ -24,9 +26,17 @@ import { CampaignListenerService } from './listners/campagin.listner';
         CampaignController,
     ],
     imports: [
-        TypeOrmModule.forFeature([Campaign,CampaignDetails,CampaignSettings,SearchParameters,Persona]),
+        TypeOrmModule.forFeature([
+            Campaign,
+            CampaignDetails,
+            CampaignSettings,
+            SearchParameters,
+            Persona,
+            CampaignMailbox
+        ]),
         forwardRef(()=>LeadManagementModule),
-        forwardRef(()=>GeneratedEmailManagementModule)
+        forwardRef(()=>GeneratedEmailManagementModule),
+        forwardRef(()=>MailModule)
     ],
     exports: [ CampaignsV2Service, LeadTransaction ],
 })

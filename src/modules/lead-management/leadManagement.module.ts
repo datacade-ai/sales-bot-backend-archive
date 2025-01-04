@@ -12,6 +12,8 @@ import { LeadManagementController } from './leadManagement.controller';
 import { LeadCommunication } from './entities/leadCommunication.entity';
 import { GeneratedEmailManagementModule } from '../generated-email-management/generatedMessageManagement.module';
 import { CampaignV2Module } from '../campaign-v2/campaigns.module';
+import { LeadRepository } from './services/lead.repository';
+import { OrganizationLeadRepository } from './services/organization-lead.dto';
 
 @Module({
     imports: [
@@ -28,7 +30,12 @@ import { CampaignV2Module } from '../campaign-v2/campaigns.module';
         forwardRef(()=>CampaignV2Module)
     ],
     controllers: [LeadManagementController],
-    providers: [LeadListenerService,LeadManagementService],
+    providers: [
+        LeadListenerService,
+        LeadManagementService,
+        LeadRepository,
+        OrganizationLeadRepository
+    ],
     exports: [LeadListenerService,LeadManagementService],
 })
 export class LeadManagementModule {}

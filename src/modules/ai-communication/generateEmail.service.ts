@@ -144,6 +144,7 @@ export class GenerateEmailService {
 
         if (response.status !== 200) {
             this.logger.error('Failed to generate email');
+            this.logger.log(response.data)
             throw new BadRequestException(response.data)
         }
         const mainMessage = response.data.find(dict => dict.type === 'email')
@@ -233,7 +234,7 @@ export class GenerateEmailService {
             organization_name: organizationLeadWithRelations.organization.name,
             recipient_employee_name: organizationLeadWithRelations.lead.firstName + " " + organizationLeadWithRelations.lead.lastName,
             recipient_employee_title: organizationLeadWithRelations.lead.title,
-            recipient_company_name: organizationLeadWithRelations.recipientCompany?.companyName,
+            recipient_company_name: organizationLeadWithRelations.recipientCompany?.companyName || organizationLeadWithRelations.lead.domain,
             product_service_description: campaign.productServiceDescription,
             product_service: campaign.productService,
             product_service_name: campaign.productServiceName,
@@ -250,20 +251,27 @@ export class GenerateEmailService {
 
         const queryRunner = new CustomQueryRunner();
         const { generatedMessageDto, followups } = await this.writeEmailApi(generateEmailPayload);
+
         try {
             await queryRunner.startTransaction("READ UNCOMMITTED");
             generatedMessageDto.userOrganizationId = organizationLeadWithRelations.userOrganizationId;
-            const newGeneratedMessage = await this.generatedMessageService.createGeneratedMessageViaQueryRunner(queryRunner,generatedMessageDto,organizationLeadWithRelations.userOrganizationId);
-            const followupsToBeSaved = this.createFollowups(followups, newGeneratedMessage.id);
-            await this.followupService.createFollowupsViaQueryRunner(queryRunner,followupsToBeSaved);
-            if ( generatedMessage ){
+
+            if ( generatedMessage ) {
+                generatedMessageDto.createdAt = generatedMessage.createdAt;
                 await this.followupService.deleteFollowups(queryRunner, generatedMessage.id)
                 await this.generatedMessageService.deleteGeneratedMessage(queryRunner, generatedMessage.id)
             }
+
+            const newGeneratedMessage = await this.generatedMessageService.createGeneratedMessageViaQueryRunner(queryRunner,generatedMessageDto,organizationLeadWithRelations.userOrganizationId);
+            const followupsToBeSaved = this.createFollowups(followups, newGeneratedMessage.id);
+            await this.followupService.createFollowupsViaQueryRunner(queryRunner,followupsToBeSaved);
+
             await queryRunner.commitTransaction();
+
         } catch (error) {
             queryRunner.rollbackTransaction();
             throw new BadRequestException(error)
+
         } finally {
             await queryRunner.release();
         }

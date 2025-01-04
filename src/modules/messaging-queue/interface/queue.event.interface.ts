@@ -4,5 +4,6 @@ export interface QueueEvent {
     payload: unknown;
     deduplicationId: string ; 
     groupId: QueueMessageGroup;
-    isParallelGroup:boolean
+    isParallelGroup:boolean;
+    queueName?: string;
   }

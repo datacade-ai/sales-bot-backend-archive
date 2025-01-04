@@ -74,8 +74,9 @@ export class MailController {
     @Body() requestEmailDto:RequestUpdateMessageDto,
   ) {
     let generatedMessage:GenerateMessage;
-    const mailbox = await this.threadManagerService.getNextMailbox(userOrganization.id);
 
+    const campaignId = await this.generatedMessageService.getCurrentCampaignFromGeneratedMessage(requestEmailDto.generatedMessageId);
+    const mailbox = await this.threadManagerService.getNextMailbox(userOrganization.id, campaignId);
     if (!requestEmailDto.generatedMessageId){
         throw new BadRequestException('generatedMessageId is required');
     } 

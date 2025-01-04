@@ -15,6 +15,7 @@ import { NotificationMessage, NotificationType } from 'src/common/enum/user-noti
 import { LeadCreationRequestDto } from '../dto/response/lead-creation-request.dto';
 import { EventLeadHistoryDtoV2 } from 'src/modules/lead-management/dto/event-lead-dto-v2';
 import { CommonUtils } from 'src/utils/common-utils';
+import { LeadSource } from '../enum/lead-source';
 
 @Injectable()
 export class LeadTransaction {
@@ -89,7 +90,6 @@ export class LeadTransaction {
                 lead:true,
                 organization:true,
                 recipientCompany:true,
-                persona:true,
                 campaign:{
                     approach:true,
                     tone:true,
@@ -115,7 +115,7 @@ export class LeadTransaction {
             productName: organizationLeadWithRelations.campaign.productService,
             productDescription: organizationLeadWithRelations.campaign.productServiceDescription,
             productServiceName: organizationLeadWithRelations.campaign.productServiceName,
-            keyFeatures: organizationLeadWithRelations.persona.keyFeatures
+            keyFeatures: organizationLeadWithRelations.campaign.keyFeatures
         })    
 
         return { message:"Data saved successfully" }
@@ -168,7 +168,8 @@ export class LeadTransaction {
             state: response.recipient_employee_apollo.state,
             country: response.recipient_employee_apollo.country,
             phoneNumbers: phonrNumbers,
-            referenceId: response.recipient_employee_apollo.id
+            referenceId: response.recipient_employee_apollo.id,
+            leadSource: LeadSource.LEAD_DATABASE
         }
 
         const lead = await queryRunner.getOrCreate<Lead>(
@@ -262,8 +263,7 @@ export class LeadTransaction {
             recipientCompany,
             lead,
             response: context,
-            queryRunner,
-            personaId: leadCreationDto.persona_id
+            queryRunner
         };
     
         return this.leadListenerService.createOrganizationLeadV2(organizationLeadDto);
@@ -286,8 +286,9 @@ export class LeadTransaction {
 
         const { lead } = organizationLeadWithRelations;
 
-        const random = CommonUtils.selectRandomFromArray(organizationLeadWithRelations.persona.painPoints.length);
+        const random = CommonUtils.selectRandomFromArray(organizationLeadWithRelations.campaign.painPoints.length);
         const randomProofPoint = CommonUtils.selectRandomFromArray(organizationLeadWithRelations.campaign.proofPoints.length);
+        
         const formattedTalkingPoints = this.formatTalkingPoints(organizationLeadWithRelations.talkingPoints);
 
         //TODO: remove the whole lead object from the context
@@ -304,12 +305,12 @@ export class LeadTransaction {
             organization_name: organizationLeadWithRelations.organization.name,
             recipient_employee_name: organizationLeadWithRelations.lead.firstName + " " + organizationLeadWithRelations.lead.lastName,
             recipient_employee_title: organizationLeadWithRelations.lead.title,
-            recipient_company_name: organizationLeadWithRelations.recipientCompany?.companyName,
+            recipient_company_name: organizationLeadWithRelations.recipientCompany?.companyName || organizationLeadWithRelations.lead.domain,
             product_service_description: organizationLeadWithRelations.campaign.productServiceDescription,
             product_service: organizationLeadWithRelations.campaign.productService,
             product_service_name: organizationLeadWithRelations.campaign.productServiceName,
-            pain_point: organizationLeadWithRelations.persona.painPoints[random],
-            key_feature: organizationLeadWithRelations.persona.keyFeatures[random],
+            pain_point: organizationLeadWithRelations.campaign.painPoints[random],
+            key_feature: organizationLeadWithRelations.campaign.keyFeatures[random],
             proof_point: organizationLeadWithRelations.campaign.proofPoints[randomProofPoint],
             research: formattedTalkingPoints,
             approach: {
@@ -318,7 +319,7 @@ export class LeadTransaction {
                 language: organizationLeadWithRelations.campaign.language.language
             },
         };
-
+        console.log(generateEmailPayload)
         this.logger.log("emitting email event to AI")
         
         this.eventEmitter.emit(Events.LEAD_CREATED,  generateEmailPayload );

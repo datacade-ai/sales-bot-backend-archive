@@ -8,6 +8,7 @@ import { Role } from "src/guards/role.decorator";
 import { Roles } from "src/common/db/seeds/utils/enums";
 import { UserOrganizationsPermissions } from "src/common/decorators/permission.decorator";
 import { CampaignEditDto } from "./dto/campaign-edit.dto";
+import { LeadUploadDto } from "./dto/lead-upload.dto";
 
 @ApiTags('campaigns')
 @Controller('campaigns')
@@ -19,13 +20,29 @@ export class CampaignController {
   @Role([ Roles.SUPER_USER, Roles.ORGANIZATION_OWNER, Roles.ORGANIZATION_MEMBER, Roles.ORGANIZATION_ADMIN ])
   @Post()
   @ApiOperation({summary:'Create Campaign'})
-  @UsePipes(new ValidationPipe({ transform: true }))
+  @UsePipes(new ValidationPipe({ transform: true,whitelist:true,forbidNonWhitelisted:true }))
   async createCampaign(
     @UserOrganization() userOrganization:UserOrganizations,
-    @Body() mainCampaignDto: MainCampaignDto
+    @Body() mainCampaignDto: MainCampaignDto,
+    @UserOrganizationsPermissions() userOrganizationIds:number[]
   ) {
-    return this.campaignV2Service.createCampaign(userOrganization.id,mainCampaignDto)
+    return this.campaignV2Service.createCampaign(userOrganization.id,userOrganizationIds,mainCampaignDto)
   }
+
+  @Role([ Roles.SUPER_USER, Roles.ORGANIZATION_OWNER, Roles.ORGANIZATION_MEMBER, Roles.ORGANIZATION_ADMIN ])
+  @Post("/upload-lead-list")
+  @ApiOperation({summary:'Upload Lead List'})
+  @UsePipes(new ValidationPipe({ transform: true }))
+  async uploadLeadList(
+    @UserOrganization() userOrganization:UserOrganizations,
+    @Body() leadListDto: LeadUploadDto
+  ) {
+    await this.campaignV2Service.uploadLeadList( userOrganization.id, leadListDto )
+    return {
+      message: "Lead list uploaded successfully"
+    }
+  }
+
 
   @Role([ Roles.SUPER_USER, Roles.ORGANIZATION_OWNER, Roles.ORGANIZATION_MEMBER, Roles.ORGANIZATION_ADMIN ])
   @Post("/edit")
