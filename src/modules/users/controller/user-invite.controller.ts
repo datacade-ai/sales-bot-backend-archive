@@ -8,9 +8,12 @@ import { Roles } from 'src/common/db/seeds/utils/enums';
 import { Role } from 'src/guards/role.decorator';
 import { UserOrganizationRole } from 'src/decorators/user-organization-role.decorator';
 import { Organizations } from 'src/modules/organization/entities/organization.entity';
-
+import { Logger } from '@nestjs/common';
 @Controller('user-invite')
 export class UserInviteController {
+  
+  private readonly logger = new Logger(UserInviteController.name);
+  
   constructor(
     private readonly userInviteService: UserInviteService
 ) {}
@@ -23,9 +26,11 @@ export class UserInviteController {
     @UserOrganizationRole() contextRole: Roles
   ) {
     try {
+      this.logger.debug("Creating owner invite");
       ownerInviteDto.role = Roles.ORGANIZATION_OWNER;
       return await this.userInviteService.createUserInvite(contextRole,ownerInviteDto);
     } catch (error) {
+      this.logger.error("Error creating owner invite", error);
       throw new BadRequestException(error);
     }
   }
