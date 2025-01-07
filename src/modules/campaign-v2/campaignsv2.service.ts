@@ -21,7 +21,8 @@ import { CampaignMailbox } from "./entities/campaign-mailbox.entity";
 import { LeadSource } from "./enum/lead-source";
 import { LeadUploadDto } from "./dto/lead-upload.dto";
 import { CreateLeadListDto } from "../lead-management/dto/create-lead-list.dto";
-
+import { LinkedinAccountService } from "../linkedin/linkedin-account.service";
+import { LinkedinCampaign } from "../linkedin/entities/linkedin-campaign.entity";
 
 @Injectable()
 export class CampaignsV2Service {
@@ -35,7 +36,8 @@ export class CampaignsV2Service {
         private readonly campaignRepository: Repository<Campaign>,
         private readonly eventEmitter:EventEmitter2,
         private readonly configService: ConfigService,
-        private readonly mailService:MailService
+        private readonly mailService:MailService,
+        private readonly linkedinAccountService: LinkedinAccountService
     ) {}
 
     private async validateMailboxIds(mailboxIds:number[] , permittedUserOrganizationIds:number[]){
@@ -43,6 +45,16 @@ export class CampaignsV2Service {
 
         if( ! areMailboxesValid ){
             throw new BadRequestException("Invalid mailbox ids")
+        }
+    }
+
+    private async validateLinkedinAccounts(linkedinAccountIds:number[] , permittedUserOrganizationIds:number[]){
+        
+        console.log(linkedinAccountIds,permittedUserOrganizationIds)
+        const areLinkedinAccountsValid = await this.linkedinAccountService.validateLinkedinAccountsForUserOrganization(linkedinAccountIds,permittedUserOrganizationIds)
+
+        if( ! areLinkedinAccountsValid ){
+            throw new BadRequestException("Invalid linkedin account ids")
         }
     }
 
@@ -87,7 +99,7 @@ export class CampaignsV2Service {
 
     private async campaignTransaction( userOrganizationId:number,permittedUserOrganizationIds:number[],dto:MainCampaignDto , queryRunner:CustomQueryRunner, parentId?:number){
         await this.validateMailboxIds(dto.campaignMailboxes,permittedUserOrganizationIds)
-
+        await this.validateLinkedinAccounts(dto.campaignLinkedinAccounts,permittedUserOrganizationIds)
         // TODO: Remove hardcoded values and replace with the actual values
         dto.campaignDetails.pricePerYearUSD = 1000
 
@@ -116,8 +128,17 @@ export class CampaignsV2Service {
             return campaginMailbox
         });
 
-        await queryRunner.create<CampaignMailbox>(CampaignMailbox,campaignMailboxes as DeepPartial<CampaignMailbox>);
+        const linkedinCampaigns = dto.campaignLinkedinAccounts.map(linkedinAccountId => {
+            const linkedinCampaign:Partial<LinkedinCampaign> = {
+                linkedinAccountId,
+                campaignId: newCampaign.id
+            }
+            return linkedinCampaign
+        });
 
+        await queryRunner.create<CampaignMailbox>(CampaignMailbox,campaignMailboxes as DeepPartial<CampaignMailbox>);
+        await queryRunner.create<LinkedinCampaign>(LinkedinCampaign,linkedinCampaigns as DeepPartial<LinkedinCampaign>);
+        
         return newCampaign;
     }
 

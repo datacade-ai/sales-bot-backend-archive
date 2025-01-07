@@ -16,6 +16,7 @@ import { GenerateMessage } from "src/modules/generated-email-management/entities
 import { CampaignMailbox } from "./campaign-mailbox.entity";
 import { LeadSource } from "../enum/lead-source";
 import { PeopleFiltersDto, CompaniesFiltersDto } from "../dto/ocean-search-params.dto";
+import { LinkedinCampaign } from "src/modules/linkedin/entities/linkedin-campaign.entity";
 
 @Entity()
 @Index(["name"])
@@ -173,4 +174,7 @@ export class Campaign extends BaseEntity {
     // company search params
     @Column({type:'jsonb',name:'company_params',nullable:true})
     companyParams:CompaniesFiltersDto;
+
+    @OneToMany(() => LinkedinCampaign, linkedinCampaign => linkedinCampaign.campaign)
+    linkedinAccounts: LinkedinCampaign[];
 }

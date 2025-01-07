@@ -152,10 +152,15 @@ export class IndustriesDto {
 }
 
 export class IndustryCategoriesDto {
+  @IsString()
+  @IsOptional()
   @ApiPropertyOptional()
   mode?: string;
 
   @ApiPropertyOptional({ type: [String] })
+  @IsArray()
+  @IsString({each:true})
+  @IsOptional()
   industryCategories?: string[];
 }
 
