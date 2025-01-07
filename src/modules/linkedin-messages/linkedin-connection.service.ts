@@ -1,0 +1,46 @@
+import { BadRequestException, Injectable } from "@nestjs/common";
+import { LinkedinConnectionsRepository } from "./repositories/linkedin-connections.repository";
+import { CreateLinkedinConnectionDto, ProcessLinkedinConnectionDto } from "./dto/create-linkedin-connection.dto";
+import { LinkedinConnections } from "./entities/linkedin-connection.entity";
+import { Events } from "src/events/events.enum";
+import { OnEvent } from "@nestjs/event-emitter";
+import { LinkedinActionsService } from "../linkedin/linkedin-actions.service";
+import { LinkedinActionType } from "../linkedin/entities/linkedin-actions.entity";
+import { LinkedinActionStatus } from "../linkedin/entities/linkedin-actions.entity";
+import { Logger } from "@nestjs/common";
+
+@Injectable()
+export class LinkedinConnectionService {
+    private readonly logger = new Logger(LinkedinConnectionService.name);
+    constructor(
+        private readonly linkedinConnectionsRepository: LinkedinConnectionsRepository,
+        private readonly linkedinActionsService: LinkedinActionsService
+    ) {}
+
+    @OnEvent(Events.CREATE_LINKEDIN_CONNECTION)
+    async createLinkedinConnection(data: CreateLinkedinConnectionDto): Promise<LinkedinConnections> {
+        this.logger.debug(`Creating linkedin connection for data ${JSON.stringify(data)}`);
+        return this.linkedinConnectionsRepository.createLinkedinConnection(data);
+    }
+
+    async processConnection(input: ProcessLinkedinConnectionDto): Promise<LinkedinConnections> {
+        const linkedinAction = await this.linkedinActionsService.findOrganizationLeadByLinkedinUrl(
+            input.linkedinUrl, 
+            input.linkedinAccountId,
+            LinkedinActionType.CONNECT,
+            LinkedinActionStatus.COMPLETED
+        );
+
+        if(!linkedinAction) {
+            throw new BadRequestException("Linkedin action not found");
+        }
+
+        const data: CreateLinkedinConnectionDto = {
+            organizationLeadId: linkedinAction.organizationLeadId,
+            linkedinAccountId: input.linkedinAccountId,
+            campaignId: linkedinAction.campaignId
+        };
+
+        return this.linkedinConnectionsRepository.createLinkedinConnection(data);
+    }
+}

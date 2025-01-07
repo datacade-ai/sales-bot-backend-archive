@@ -1,9 +1,8 @@
 import { Column, Entity,JoinColumn,ManyToOne } from "typeorm";
 import { BaseEntity } from 'src/entity-base/base.entity';
 import { LinkedinAccount } from "./linkedin-account.entity";
-import { Lead } from "src/modules/lead-management/entities/leads.entity";
 import { Campaign } from "src/modules/campaign-v2/entities/campaigns.entity";
-
+import { OrganizationLead } from 'src/modules/lead-management/entities/organizationLeads.entity';
 
 export enum LinkedinActionType {
     CONNECT = "CONNECT",
@@ -29,12 +28,12 @@ export class LinkedinActions extends BaseEntity {
     @JoinColumn({ name: "linkedin_account_id" })
     linkedinAccount: LinkedinAccount;
 
-    @Column({ name: "lead_id" })
-    leadId: number;
+    @Column({ name: "organization_lead_id" })
+    organizationLeadId: number;
 
-    @ManyToOne(() => Lead)
-    @JoinColumn({ name: "lead_id" })
-    lead: Lead;
+    @ManyToOne(() => OrganizationLead)
+    @JoinColumn({ name: "organization_lead_id" })
+    organizationLead: OrganizationLead;
 
     @Column({ name: "action_type", type:"varchar" })
     actionType: LinkedinActionType;

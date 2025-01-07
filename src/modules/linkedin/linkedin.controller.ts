@@ -1,4 +1,4 @@
-import { Controller, Post, Body, UsePipes, ValidationPipe, Get } from "@nestjs/common";
+import { Controller, Post, Body, UsePipes, ValidationPipe, Get, Param } from "@nestjs/common";
 import { CreateLinkedinAccountDto } from "./dto/create-linkedin-account.dto";
 import { LinkedinAccount } from "./entities/linkedin-account.entity";
 import { LinkedinAccountService } from "./linkedin-account.service";
@@ -37,13 +37,13 @@ export class LinkedinController{
         return this.linkedinAccountService.getAccounts(userOrganizationIds,organization.id);
     }
 
-    @Post("complete-action")
-    async completeAction(@Body() actionId: number){
+    @Post("complete-action/:actionId")
+    async completeAction(@Param("actionId") actionId: number){
         return this.linkedinActionsService.completeAction(actionId);
     }
 
-    @Post("flag-disconnected")
-    async flagDisconnected(@Body() accountId: number){
+    @Post("flag-disconnected/:accountId")
+    async flagDisconnected(@Param("accountId") accountId: number){
         return this.linkedinAccountService.flagDisconnected(accountId);
     }
 

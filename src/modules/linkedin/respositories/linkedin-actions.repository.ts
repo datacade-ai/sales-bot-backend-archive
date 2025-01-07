@@ -23,12 +23,16 @@ export class LinkedinActionsRepository {
                 actionStatus: LinkedinActionStatus.PENDING
             },
             relations: {
-                lead: true
+                organizationLead: {
+                    lead: true
+                }
             },
             take: take,
             select:{
-                lead:{
-                    linkedinURL: true
+                organizationLead: {
+                    lead: {
+                        linkedinURL: true
+                    }
                 },
                 actionType: true,
                 actionStatus: true,
@@ -46,6 +50,29 @@ export class LinkedinActionsRepository {
         return this.linkedinActionsRepository.update(actionId, {
             actionStatus: actionStatus
         });
+    }
+
+    async getActionById(actionId: number): Promise<LinkedinActions> {
+        return this.linkedinActionsRepository.findOne({
+            where: {
+                id: actionId
+            }
+        });
+    }
+
+    async findOrganizationLeadByLinkedinUrl(linkedinUrl: string,accountId: number,actionType: LinkedinActionType,actionStatus: LinkedinActionStatus): Promise<LinkedinActions> {
+        return this.linkedinActionsRepository.findOne({
+            where: {
+                organizationLead: {
+                    lead: {
+                        linkedinURL: linkedinUrl
+                    }
+                },
+                linkedinAccountId: accountId,
+                actionType: actionType,
+                actionStatus: actionStatus
+            }
+        })
     }
 
 }
