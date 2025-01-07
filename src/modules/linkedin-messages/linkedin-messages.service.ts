@@ -26,7 +26,7 @@ export class LinkedinMessagesService {
     async processMessage(linkedinExternalMessage: ExternalCreateLinkedinMessageDto): Promise<LinkedinMessages> {
         const linkedinAction = await this.linkedinActionsService.findOrganizationLeadByLinkedinUrl(
             linkedinExternalMessage.linkedinUrl, 
-            linkedinExternalMessage.linkedinAccountId,
+            linkedinExternalMessage.uniqueId,
             LinkedinActionType.MESSAGE,
             LinkedinActionStatus.COMPLETED
         );
@@ -37,7 +37,7 @@ export class LinkedinMessagesService {
         
         const data: CreateLinkedinMessageDto = {
             organizationLeadId: linkedinAction.organizationLeadId,
-            linkedinAccountId: linkedinExternalMessage.linkedinAccountId,
+            linkedinAccountId: linkedinAction.linkedinAccountId,
             isIncoming: linkedinExternalMessage.message.isIncoming,
             content: linkedinExternalMessage.message.content,
             campaignId: linkedinAction.campaignId

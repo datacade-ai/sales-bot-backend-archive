@@ -50,7 +50,7 @@ export class LinkedinActionsService {
         this.logger.debug(`Updating action status for action ${actionId}`);
     }
 
-    async findOrganizationLeadByLinkedinUrl(linkedinUrl: string,accountId: number,actionType: LinkedinActionType,actionStatus: LinkedinActionStatus): Promise<LinkedinActions> {
-        return this.linkedinActionsRepository.findOrganizationLeadByLinkedinUrl(linkedinUrl,accountId,actionType,actionStatus);
+    async findOrganizationLeadByLinkedinUrl(linkedinUrl: string,uniqueId: string,actionType: LinkedinActionType,actionStatus: LinkedinActionStatus): Promise<LinkedinActions> {
+        return this.linkedinActionsRepository.findOrganizationLeadByLinkedinUrl(linkedinUrl,uniqueId,actionType,actionStatus);
     }
 }

@@ -63,7 +63,7 @@ export class LinkedinActionsRepository {
         });
     }
 
-    async findOrganizationLeadByLinkedinUrl(linkedinUrl: string,accountId: number,actionType: LinkedinActionType,actionStatus: LinkedinActionStatus): Promise<LinkedinActions> {
+    async findOrganizationLeadByLinkedinUrl(linkedinUrl: string,uniqueId: string,actionType: LinkedinActionType,actionStatus: LinkedinActionStatus): Promise<LinkedinActions> {
         return this.linkedinActionsRepository.findOne({
             where: {
                 organizationLead: {
@@ -71,7 +71,9 @@ export class LinkedinActionsRepository {
                         linkedinURL: linkedinUrl
                     }
                 },
-                linkedinAccountId: accountId,
+                linkedinAccount:{
+                    uniqueId:uniqueId
+                },
                 actionType: actionType,
                 actionStatus: actionStatus
             }

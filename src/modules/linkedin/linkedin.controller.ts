@@ -44,7 +44,6 @@ export class LinkedinController{
     @Post("complete-action/:actionId")
     async completeAction(@Param("actionId") actionId: number){
         return this.linkedinActionsService.completeAction(actionId);
-
     }
 
     @Post("flag-disconnected/:accountId")

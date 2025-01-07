@@ -6,6 +6,6 @@ export class CreateLinkedinConnectionDto {
 }
 
 export class ProcessLinkedinConnectionDto {
-    linkedinAccountId: number;
+    uniqueId: string;
     linkedinUrl: string;
 }

@@ -26,7 +26,7 @@ export class LinkedinConnectionService {
     async processConnection(input: ProcessLinkedinConnectionDto): Promise<LinkedinConnections> {
         const linkedinAction = await this.linkedinActionsService.findOrganizationLeadByLinkedinUrl(
             input.linkedinUrl, 
-            input.linkedinAccountId,
+            input.uniqueId,
             LinkedinActionType.CONNECT,
             LinkedinActionStatus.COMPLETED
         );
@@ -37,7 +37,7 @@ export class LinkedinConnectionService {
 
         const data: CreateLinkedinConnectionDto = {
             organizationLeadId: linkedinAction.organizationLeadId,
-            linkedinAccountId: input.linkedinAccountId,
+            linkedinAccountId: linkedinAction.linkedinAccountId,
             campaignId: linkedinAction.campaignId
         };
 

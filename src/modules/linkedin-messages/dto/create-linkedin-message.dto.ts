@@ -1,5 +1,5 @@
 import { Type } from "class-transformer";
-import { IsBoolean, IsNumber, ValidateNested } from "class-validator";
+import { IsBoolean, ValidateNested } from "class-validator";
 import { IsString } from "class-validator";
 
 export class CreateLinkedinMessageDto {
@@ -19,8 +19,8 @@ export class MessageDto {
 }
 
 export class ExternalCreateLinkedinMessageDto {
-    @IsNumber()
-    linkedinAccountId: number;
+    @IsString()
+    uniqueId: string;
 
     @IsString()
     linkedinUrl: string;
