@@ -68,8 +68,6 @@ export class LinkedinAccountService {
                 this.eventEmitter.emit(Events.SEND_MESSAGE_TO_QUEUE, data);
             }
         }
-    }
-    
 
     async flagDisconnected(accountId: number){
         return this.linkedinAccountRepository.flagDisconnected(accountId);
