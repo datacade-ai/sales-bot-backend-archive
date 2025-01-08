@@ -96,6 +96,7 @@ export class AiCommunicationController {
         try {
             return await this.generateEmailService.regenerateEmailForLead(payload.campaignId, payload.leadId);
         } catch (error) {
+            console.error(error);
             throw new BadRequestException(error.message);
         }
     }
