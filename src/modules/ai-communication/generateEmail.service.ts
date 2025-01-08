@@ -219,7 +219,7 @@ export class GenerateEmailService {
 
         const campaign = await this.campaignsV2Service.getLatestCampaignByParentId(organizationLeadWithRelations.campaign.parentId);
 
-        const random = CommonUtils.selectRandomFromArray(organizationLeadWithRelations.persona.painPoints.length);
+        const random = CommonUtils.selectRandomFromArray(campaign.painPoints.length);
         const randomProofPoint = CommonUtils.selectRandomFromArray(campaign.proofPoints.length);
         const formattedTalkingPoints = this.leadTransaction.formatTalkingPoints(organizationLeadWithRelations.talkingPoints);
 
@@ -238,8 +238,8 @@ export class GenerateEmailService {
             product_service_description: campaign.productServiceDescription,
             product_service: campaign.productService,
             product_service_name: campaign.productServiceName,
-            pain_point: organizationLeadWithRelations.persona.painPoints[random],
-            key_feature: organizationLeadWithRelations.persona.keyFeatures[random],
+            pain_point: campaign.painPoints[random],
+            key_feature: campaign.keyFeatures[random],
             proof_point: campaign.proofPoints[randomProofPoint],
             research: formattedTalkingPoints,
             approach: {
