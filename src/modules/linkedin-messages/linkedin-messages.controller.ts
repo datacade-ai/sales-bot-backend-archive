@@ -5,7 +5,6 @@ import { Body, Post } from "@nestjs/common";
 import { SkipAuth, SkipOrganization, SkipPermission } from "src/guards/skip.decorator";
 import { ExternalCreateLinkedinMessageDto } from "./dto/create-linkedin-message.dto";
 import { ProcessLinkedinConnectionDto } from "./dto/create-linkedin-connection.dto";
-import { LinkedinConnections } from "./entities/linkedin-connection.entity";
 import { LinkedinConnectionService } from "./linkedin-connection.service";
 
 
@@ -28,7 +27,7 @@ export class LinkedinMessagesController {
     @SkipAuth()
     @SkipOrganization()
     @SkipPermission()
-    async acceptedConnection(@Body() data: ProcessLinkedinConnectionDto): Promise<LinkedinConnections> {
-        return this.linkedinConnectionService.processConnection(data);
+    async acceptedConnection(@Body() data: ProcessLinkedinConnectionDto) {
+        await this.linkedinConnectionService.acceptConnections(data);
     }
 }
