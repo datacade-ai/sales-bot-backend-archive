@@ -47,4 +47,8 @@ export class WorkflowRepository {
         }
     }
 
+    async getWorkflowById(id:number){
+        return this.workflowRepository.findOne({where:{id}})
+    }
+
 }

@@ -11,4 +11,8 @@ export class WorkflowManagementService {
     async processWorkflows(workflow:WorkflowDto){
         return this.workflowRepository.processWorkflows(workflow);
     }
+
+    async getWorkflowById(id:number){
+        return this.workflowRepository.getWorkflowById(id)
+    }
 }
