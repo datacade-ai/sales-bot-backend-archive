@@ -524,9 +524,7 @@ export class CampaignsV2Service {
         return this.campaignRepository.findOne({
             where:{ 
                 parentId,
-                isCurrent:true,
-                isDeleted:false,
-                isActive:true
+                isCurrent:true
             },
             relations:{
                 tone:true,
