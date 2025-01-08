@@ -16,8 +16,8 @@ export class LinkedinConnectionsRepository {
         return this.linkedinConnectionsRepository.save(linkedinConnection);
     }
 
-    async findLinkedinConnectionByOrganizationLeadId(organizationLeadId: number,linkedinAccountId: number): Promise<LinkedinConnections> {
-        return this.linkedinConnectionsRepository.findOne({where: {organizationLeadId, linkedinAccountId}});
+    async findLinkedinConnectionByOrganizationLeadId(organizationLeadId: number,linkedinAccountId: number , campaignId: number ): Promise<LinkedinConnections> {
+        return this.linkedinConnectionsRepository.findOne({where: {organizationLeadId, linkedinAccountId, campaignId}});
     }
 
     async findLinkedinConnectionByLeadId(leadId: number,linkedinAccountId: number): Promise<LinkedinConnections> {

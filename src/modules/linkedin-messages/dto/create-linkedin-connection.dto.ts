@@ -5,7 +5,12 @@ export class CreateLinkedinConnectionDto {
     campaignId: number;
 }
 
-export class ProcessLinkedinConnectionDto {
+export class ProcessSingleLinkedinConnectionDto {
     uniqueId: string;
     linkedinUrl: string;
+}
+
+export class ProcessLinkedinConnectionDto {
+    uniqueId: string;
+    linkedinUrls: string[];
 }

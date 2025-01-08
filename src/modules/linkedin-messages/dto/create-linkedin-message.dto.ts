@@ -21,6 +21,9 @@ export class MessageDto {
 export class ExternalCreateLinkedinMessageDto {
     @IsString()
     uniqueId: string;
+    
+    @IsString()
+    linkedinAccountId: string;
 
     @IsString()
     linkedinUrl: string;

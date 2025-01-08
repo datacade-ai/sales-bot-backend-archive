@@ -31,6 +31,7 @@ export class LinkedinActionsRepository {
             take: take,
             select:{
                 organizationLead: {
+                    id: true,
                     lead: {
                         linkedinURL: true
                     }
