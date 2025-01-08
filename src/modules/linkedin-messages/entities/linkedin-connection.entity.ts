@@ -31,7 +31,4 @@ export class LinkedinConnections extends BaseEntity {
     @ManyToOne(() => Campaign)
     @JoinColumn({name:"campaign_id"})
     campaign: Campaign;
-
-    @Column({name:"status", default: LinkedinConnectionStatus.PENDING})
-    status: LinkedinConnectionStatus;
 }

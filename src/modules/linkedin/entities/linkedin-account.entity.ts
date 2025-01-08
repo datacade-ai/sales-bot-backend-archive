@@ -80,7 +80,7 @@ export class LinkedinAccount extends BaseEntity {
     @OneToMany(() => LinkedinCampaign, linkedinCampaign => linkedinCampaign.linkedinAccount)
     campaigns: LinkedinCampaign[];
     
-    @Column({name:"unique_id",nullable:true})
+    @Column({name:"unique_id"})
     uniqueId: string;
 }
 
