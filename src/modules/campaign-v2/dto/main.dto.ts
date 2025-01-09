@@ -56,4 +56,9 @@ export class MainCampaignDto {
     @IsEnum(LeadSource)
     @IsNotEmpty()
     leadSource: LeadSource;
+
+    @ApiProperty({ type: Number })
+    @IsNumber()
+    @IsNotEmpty()
+    workflowId: number;
 }
