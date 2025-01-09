@@ -12,6 +12,7 @@ import { ScheduledMessages } from './entities/scheduledMessages.entity';
 import { FollowupService } from './followup.service';
 import { Followups } from './entities/followup.entity';
 import { FollowupRepository } from './repository/followup.repository';
+import { LinkedinMessagesModule } from '../linkedin-messages/linkedin-messages.module';
 
 @Module({
     imports: [
@@ -23,7 +24,8 @@ import { FollowupRepository } from './repository/followup.repository';
         forwardRef(()=>LeadManagementModule),
         forwardRef(()=>CampaignV2Module),
         MeassageStorageModule,
-        forwardRef(()=>MailModule)
+        forwardRef(()=>MailModule),
+        LinkedinMessagesModule
     ],
     controllers: [GeneratedMessageController],
     providers: [

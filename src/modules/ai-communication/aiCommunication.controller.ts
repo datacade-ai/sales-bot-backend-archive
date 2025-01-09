@@ -37,7 +37,7 @@ export class AiCommunicationController {
     @Post('email')
     async saveEmail(@Body() saveGeneratedMessageDto: SaveGeneratedMessageDto) {
         try {
-            await this.generateEmailService.saveGeneratedMessage(saveGeneratedMessageDto);
+            await this.generateEmailService.processContent(saveGeneratedMessageDto);
             return {
                 message: "Email saved successfully"
             }

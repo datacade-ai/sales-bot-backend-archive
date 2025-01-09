@@ -16,6 +16,7 @@ import { LanguageEntity } from './entities/language.entity';
 import { LanguageRepository } from './repository/language.repository';
 import { LanguageService } from './service/language.service';
 import { LeadManagementModule } from '../lead-management/leadManagement.module';
+import { LinkedinMessagesModule } from '../linkedin-messages/linkedin-messages.module';
 
 @Module({
     imports: [
@@ -27,7 +28,8 @@ import { LeadManagementModule } from '../lead-management/leadManagement.module';
             LanguageEntity
         ]),
         forwardRef(()=>CampaignV2Module),
-        forwardRef(()=>LeadManagementModule)
+        forwardRef(()=>LeadManagementModule),
+        LinkedinMessagesModule
     ],
     controllers: [AiCommunicationController],
     providers: [
