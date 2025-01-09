@@ -10,6 +10,7 @@ import { CustomQueryRunner } from "src/db-transaction-manager/queryRunner.servic
 import { FollowupStatus } from "./dto/followup-status .enum";
 import { GenerateMessageDto } from "./dto/create-generated-message.dto";
 import { CommonUtils } from "src/utils/common-utils";
+import { LinkedinContentService } from "../linkedin-messages/linkedin-content.service";
 
 @Injectable()
 export class GeneratedMessageService {
@@ -24,7 +25,8 @@ export class GeneratedMessageService {
         private readonly leadManagementService: LeadManagementService,
 
         @InjectRepository(Followups)
-        private readonly followupRepository: Repository<Followups>
+        private readonly followupRepository: Repository<Followups>,
+        private readonly linkedinContentService: LinkedinContentService
     ) {}
 
     async getPendingGeneratedMessages(userOrganizationIds:number[],organizationId:number,page:number,recordsOnPage:number , parentCampaignId:number){
@@ -85,11 +87,11 @@ export class GeneratedMessageService {
                 },
                 select:["id","body","subject","followupNumber"]
             });
-            
+            const linkedinContent = await this.linkedinContentService.getPendingMessagesByCampaignIdAndLeadId(p.generateMessage_campaign_id,p.leadId);
             const organizationLead = await this.leadManagementService.getTalkingPointsForLead(organizationId,p.leadId);
-
             p.talkingPoints = organizationLead?.talkingPoints
             p.followups = followups;
+            p.linkedinContent = linkedinContent;
         }
 
         return {

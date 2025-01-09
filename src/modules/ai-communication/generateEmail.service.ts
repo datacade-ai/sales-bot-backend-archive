@@ -21,11 +21,14 @@ import { CommonUtils } from "src/utils/common-utils";
 import { LeadTransaction } from "../campaign-v2/lead-transaction/leadTransaction";
 import { CustomQueryRunner } from "src/db-transaction-manager/queryRunner.service";
 import { EmailStatus } from "../generated-email-management/dto/statuses.enum";
-import { SaveGeneratedMessageDto } from "./dto/save-email.dto";
+import { SaveGeneratedMessageDto, Types } from "./dto/save-email.dto";
 import { QueueEvent } from "../messaging-queue/interface/queue.event.interface";
 import { QueueMessageGroup } from "../messaging-queue/enum/sqs-messages-groups.enum";
 import { LeadStatus } from "../lead-management/enum/lead-status.enum";
 import { UpdateOrganizationLeadDto } from "../lead-management/dto/update-lead-dto";
+import { CreateLinkedinContentDto } from "../linkedin-messages/dto/create-linkedin-content.dto";
+import { LinkedinTypes } from "../linkedin-messages/entities/linkedin-content.entity";
+import { LinkedinContentService } from "../linkedin-messages/linkedin-content.service";
 
 @Injectable()
 export class GenerateEmailService {
@@ -46,7 +49,8 @@ export class GenerateEmailService {
         private readonly languageService: LanguageService,
         private readonly campaignsV2Service: CampaignsV2Service,
         private readonly leadManagementService: LeadManagementService,
-        private readonly leadTransaction: LeadTransaction
+        private readonly leadTransaction: LeadTransaction,
+        private readonly linkedinContentService: LinkedinContentService
 
     ) {
         this.url = new URL(configService.get('BASE_URL_APOLO'))
@@ -114,7 +118,7 @@ export class GenerateEmailService {
     }
     
     extractEmailsFromTheResponse(data: SaveGeneratedMessageDto ){
-        const mainMessage = data.emails.find(dict => dict.type === 'email')
+        const mainMessage = data.contents.find(dict => dict.type === 'email')
         const context = data.context
 
         const mainBody = this.convertPlainTextToHtml(mainMessage.body)
@@ -128,15 +132,14 @@ export class GenerateEmailService {
             userOrganizationId: context.userOrganizationId
         }
 
-        const followups = data.emails.filter(dict => dict.type === 'followup')
-
+        const followups = data.contents.filter(dict => dict.type === 'followup')
 
         return { generatedMessageDto, followups }
     }
 
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     async writeEmailApi( input:any ){
-        const response = await axios.post(this.url.href + 'v2/write_email', input,{
+        const response = await axios.post<SaveGeneratedMessageDto>(this.url.href + 'v2/write_email', input,{
             validateStatus: () => {
                 return true; 
             },
@@ -147,7 +150,7 @@ export class GenerateEmailService {
             this.logger.log(response.data)
             throw new BadRequestException(response.data)
         }
-        const mainMessage = response.data.find(dict => dict.type === 'email')
+        const mainMessage = response.data.contents.find(dict => dict.type === 'email')
 
         const mainBody = this.convertPlainTextToHtml(mainMessage.body)
         const mainSubject = mainMessage.subject
@@ -160,15 +163,61 @@ export class GenerateEmailService {
             userOrganizationId: input.context.userOrganizationId
         }
 
-        const followups = response.data.filter(dict => dict.type === 'followup')
+        const followups = response.data.contents.filter(dict => dict.type === 'followup')
+        const linkedinContent = await this.extractLinkedinContent(response.data)
 
-
-        return { generatedMessageDto, followups }
+        return { generatedMessageDto, followups, linkedinContent }
     }
 
+    async extractLinkedinContent(content:SaveGeneratedMessageDto){
+        const returnData:CreateLinkedinContentDto[] = []
+        const mainMessage = content.contents.find(dict => dict.type === Types.LINKEDIN_MESSAGE)
+        const followups = content.contents.filter(dict => dict.type === Types.LINKEDIN_FOLLOWUP)
+        const connectionMessage = content.contents.find(dict => dict.type === Types.LINKEDIN_CONNECTION_MESSAGE)
+
+        const organizationLead = await this.leadManagementService.getOrganizationLeadWithLatestCampaign(content.context.campaignId, content.context.leadId)
+
+        if(mainMessage){
+            returnData.push({
+                type: LinkedinTypes.LINKEDIN_MESSAGE,
+                body: mainMessage.body,
+                subject: mainMessage.subject,
+                organizationLeadId: organizationLead.id,
+                userOrganizationId: content.context.userOrganizationId
+            })
+        }
+
+        if(connectionMessage){
+            returnData.push({
+                type: LinkedinTypes.LINKEDIN_CONNECTION_MESSAGE,
+                body: connectionMessage.body,
+                organizationLeadId: organizationLead.id,
+                userOrganizationId: content.context.userOrganizationId
+            })
+        }
+
+        if (followups.length > 0) {
+            returnData.push(...followups.map(followup => ({
+                type: LinkedinTypes.LINKEDIN_FOLLOWUP,
+                body: followup.body,
+                organizationLeadId: organizationLead.id,
+                userOrganizationId: content.context.userOrganizationId,
+                order: followup.order
+            })));
+        }
+
+        return returnData
+    }
+
+    async processContent(content:SaveGeneratedMessageDto){
+        await this.saveGeneratedMessage(content);
+        const linkedinContent = await this.extractLinkedinContent(content)
+        await this.linkedinContentService.bulkCreateLinkedinContent(linkedinContent)
+    }
 
     async saveGeneratedMessage(saveGeneratedMessageDto: SaveGeneratedMessageDto){
-        const { generatedMessageDto, followups } = this.extractEmailsFromTheResponse(saveGeneratedMessageDto)
+        const { generatedMessageDto, followups } = this.extractEmailsFromTheResponse(saveGeneratedMessageDto);
+
         const generatedMessage = await this.generatedMessageService.createGeneratedMessage(generatedMessageDto);
         const followupsToBeSaved = this.createFollowups(followups, generatedMessage.id);
         await this.followupService.insertFollowups(followupsToBeSaved);
@@ -250,7 +299,7 @@ export class GenerateEmailService {
         };
 
         const queryRunner = new CustomQueryRunner();
-        const { generatedMessageDto, followups } = await this.writeEmailApi(generateEmailPayload);
+        const { generatedMessageDto, followups, linkedinContent } = await this.writeEmailApi(generateEmailPayload);
 
         try {
             await queryRunner.startTransaction("READ UNCOMMITTED");
@@ -265,6 +314,9 @@ export class GenerateEmailService {
             const newGeneratedMessage = await this.generatedMessageService.createGeneratedMessageViaQueryRunner(queryRunner,generatedMessageDto,organizationLeadWithRelations.userOrganizationId);
             const followupsToBeSaved = this.createFollowups(followups, newGeneratedMessage.id);
             await this.followupService.createFollowupsViaQueryRunner(queryRunner,followupsToBeSaved);
+
+            await this.linkedinContentService.discardMessagesByOrganizationLeadId(organizationLeadWithRelations.id);
+            await this.linkedinContentService.createLinkedinContentViaQueryRunner(queryRunner, linkedinContent);
 
             await queryRunner.commitTransaction();
 

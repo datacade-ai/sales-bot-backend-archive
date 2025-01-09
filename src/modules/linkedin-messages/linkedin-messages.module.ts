@@ -8,18 +8,25 @@ import { LinkedinConnectionService } from './linkedin-connection.service';
 import { LinkedinConnectionsRepository } from './repositories/linkedin-connections.repository';
 import { LinkedinConnections } from './entities/linkedin-connection.entity';
 import { LinkedinMessagesController } from './linkedin-messages.controller';
+import { LinkedinContentRepository } from './repositories/linkedin-content.repository';
+import { LinkedinContentService } from './linkedin-content.service';
+import { LinkedinContent } from './entities/linkedin-content.entity';
+
 @Module({
     imports: [TypeOrmModule.forFeature([
         LinkedinMessages,
-        LinkedinConnections
+        LinkedinConnections,
+        LinkedinContent
     ]), LinkedinModule],
     providers: [
         LinkedinMessagesService, 
         LinkedinMessagesRepository, 
         LinkedinConnectionService, 
-        LinkedinConnectionsRepository
+        LinkedinConnectionsRepository,
+        LinkedinContentService,
+        LinkedinContentRepository
     ],
-    exports: [LinkedinMessagesService],
+    exports: [LinkedinMessagesService, LinkedinContentService],
     controllers: [LinkedinMessagesController]
 })
 export class LinkedinMessagesModule {}
