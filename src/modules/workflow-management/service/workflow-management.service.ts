@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
-import { WorkflowRepository } from './reposotories/workflow.repository';
-import { WorkflowDto } from './dto/create-workflow.dto';
+import { WorkflowRepository } from '../reposotories/workflow.repository';
+import { WorkflowDto } from '../dto/create-workflow.dto';
 
 @Injectable()
 export class WorkflowManagementService {

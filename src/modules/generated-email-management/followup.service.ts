@@ -9,7 +9,7 @@ import { FollowupStatus } from "./dto/followup-status .enum";
 import { SchedulingService } from "./scheduling.service";
 import { EmailDto } from "../mail/dto/email.dto";
 import { EmailService } from "../mail/email.service";
-import { OnEvent } from "@nestjs/event-emitter";
+import { EventEmitter2, OnEvent } from "@nestjs/event-emitter";
 import { Events } from "src/events/events.enum";
 import { MailService } from "../mail/mail.service";
 import { FollowupRepository } from "./repository/followup.repository";
@@ -35,7 +35,8 @@ export class FollowupService {
 
         @Inject(EmailService)
         private emailService: EmailService,
-        private readonly followupRepositoryService: FollowupRepository
+        private readonly followupRepositoryService: FollowupRepository,
+        private readonly eventEmitter: EventEmitter2
     ) {}
 
     async getFollowupMessages(messageId:number){
@@ -83,7 +84,7 @@ export class FollowupService {
 
     @OnEvent(Events.SCHEDULE_FOLLOWUP)
     async scheduleFollowup( scheduleFollowUpDto:ScheduleFollowUpDto ){
-        const { generatedMessageId, order, dateAtWhichLastMessageWasSent } = scheduleFollowUpDto;
+        const { generatedMessageId, order } = scheduleFollowUpDto;
         const thread = await this.threadManagerService.getThreadByGeneratedMessageId(scheduleFollowUpDto.generatedMessageId);
         
         if( ! thread ){
@@ -97,12 +98,9 @@ export class FollowupService {
             return;
         }
 
-        const chosenFollowup = followup.generatedMessage.campaign.followups.find(followupsSettings => followupsSettings.order === followup.followupNumber)
-        const dateOffset = chosenFollowup.daysAfter;
-
         await this.followupRepository.update(followup.id,{
             status: FollowupStatus.SCHEDULED,
-            followupDate: new Date( dateAtWhichLastMessageWasSent.getTime() + dateOffset * 24 * 60 * 60 * 1000),
+            followupDate: new Date(),
             mailboxId: thread.mailboxAccount.id
         });
 
@@ -171,10 +169,9 @@ export class FollowupService {
             await Promise.all([
                 this.emailService.sendEmail(mailbox.id,emailDto),
                 this.sentFollowup(followup.id),
-                this.scheduleFollowup({
-                    generatedMessageId: followup.generatedMessageId,
-                    order: followup.followupNumber + 1,
-                    dateAtWhichLastMessageWasSent: new Date()
+                this.eventEmitter.emit(Events.NOTIFY_JOB_EXECUTION,{
+                    campaignId: followup.generatedMessage.campaign.id,
+                    leadId: followup.generatedMessage.lead.id
                 })
             ]);
         }

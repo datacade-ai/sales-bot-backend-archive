@@ -19,8 +19,7 @@ export class WorkflowCampaignRepository{
                 campaignId
             },
             relations:{
-                workflow:true,
-                campaign:true
+                workflow:true
             }
         })
     }

@@ -16,6 +16,10 @@ export class LinkedinConnectionsRepository {
         return this.linkedinConnectionsRepository.save(linkedinConnection);
     }
 
+    async updateLinkedinConnection(id:number, data: Partial<LinkedinConnections>) {
+        await this.linkedinConnectionsRepository.update({ id }, data);
+    }
+
     async findLinkedinConnectionByOrganizationLeadId(organizationLeadId: number,linkedinAccountId: number , campaignId: number ): Promise<LinkedinConnections> {
         return this.linkedinConnectionsRepository.findOne({where: {organizationLeadId, linkedinAccountId, campaignId}});
     }

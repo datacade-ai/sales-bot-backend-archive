@@ -13,7 +13,8 @@ export class WorkflowRepository {
     ){}
 
     async recursiveCreate(node:NodeDto,workflow:WorkflowDto,queryRunner:CustomQueryRunner){
-        console.log(`node ${node.uniqueId}`,node)
+        // TODO: add find and create 
+        
         if (node.onSuccessId || node.onFailureId) {
             const successNode = workflow.nodes.find(n=>n.uniqueId === node.onSuccessId);
             const failureNode = workflow.nodes.find(n=>n.uniqueId === node.onFailureId);
@@ -38,6 +39,7 @@ export class WorkflowRepository {
         await queryRunner.startTransaction();
         try {
             const startNode = workflow.nodes.find(n=>n.uniqueId === workflow.startNodeId);
+            startNode.isStartingNode = true;
             const newNode = await this.recursiveCreate(startNode,workflow,queryRunner);
             await queryRunner.commitTransaction();
             return newNode;
@@ -48,7 +50,7 @@ export class WorkflowRepository {
     }
 
     async getWorkflowById(id:number){
-        return this.workflowRepository.findOne({where:{id}})
+        return this.workflowRepository.findOne({where:{ id , isStartingNode:true }})
     }
 
 }

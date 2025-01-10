@@ -1,7 +1,7 @@
 import { BadRequestException, Injectable } from "@nestjs/common";
-import { WorkflowCampaignRepository } from "./reposotories/workflow-campaign.repository";
+import { WorkflowCampaignRepository } from "../reposotories/workflow-campaign.repository";
 import { Events } from "src/events/events.enum";
-import { ConnectCampaignWorkflowDto } from "./dto/connect-campaign-workflow.dto";
+import { ConnectCampaignWorkflowDto } from "../dto/connect-campaign-workflow.dto";
 import { OnEvent } from "@nestjs/event-emitter";
 import { WorkflowManagementService } from "./workflow-management.service";
 
@@ -20,5 +20,9 @@ export class WorkflowCampaignService{
         }
 
         await this.workflowCampaignRepository.createWorkflowCampaign(payload.campaignId,payload.workflowId)
+    }
+
+    async getWorkflowByCampaignId(campaignId:number){
+        return this.workflowCampaignRepository.getWorkflowByCampaignId(campaignId)
     }
 }

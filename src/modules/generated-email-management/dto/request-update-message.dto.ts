@@ -15,7 +15,6 @@ export class RequestUpdateFollowupDto {
 }
 
 export class RequestUpdateMessageDto {
-    
     @IsNumber()
     generatedMessageId: number;
 
@@ -34,5 +33,5 @@ export class RequestUpdateMessageDto {
     @IsArray()
     @ValidateNested()
     @Type(() => RequestUpdateFollowupDto)
-    followups:RequestUpdateFollowupDto[];
+    followups?:RequestUpdateFollowupDto[];
 }

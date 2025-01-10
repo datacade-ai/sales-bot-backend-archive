@@ -26,7 +26,6 @@ export class CampaignController {
     @Body() mainCampaignDto: MainCampaignDto,
     @UserOrganizationsPermissions() userOrganizationIds:number[]
   ) {
-    console.log("Campaign created->",mainCampaignDto)
     return this.campaignV2Service.createCampaign(userOrganization.id,userOrganizationIds,mainCampaignDto)
   }
 
