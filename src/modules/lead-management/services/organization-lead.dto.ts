@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, BadRequestException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { OrganizationLead } from '../entities/organizationLeads.entity';
@@ -19,5 +19,26 @@ export class OrganizationLeadRepository {
   async createMany(organizationLeads: Partial<OrganizationLead>[]){
     const leads = this.repository.create(organizationLeads);
     return this.repository.save(leads);
+  }
+
+  async findOne(organizationLeadId:number){
+    return this.repository.findOne({
+      where:{
+        id:organizationLeadId
+      }
+    }).catch((error)=>{
+      throw new BadRequestException(error)
+    })
+  }
+
+  async findByLeadIdAndCampaignId(leadId:number,campaignId:number){
+    return this.repository.findOne({
+      where:{
+        leadId,
+        campaignId
+      }
+    }).catch((error)=>{
+      throw new BadRequestException(error)
+    })
   }
 }

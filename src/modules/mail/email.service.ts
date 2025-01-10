@@ -30,7 +30,7 @@ export class EmailService {
         @Inject(EventEmitter2)
         private readonly eventEmitter: EventEmitter2,
 
-        @Inject(GeneratedMessageService)
+        @Inject(forwardRef(() => GeneratedMessageService))
         private readonly generatedMessageService: GeneratedMessageService,
 
         private readonly mailServiceFactory: MailServiceFactory,

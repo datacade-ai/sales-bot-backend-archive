@@ -11,7 +11,10 @@ export class Workflow extends BaseEntity {
     type: NodeType;
 
     @Column({name:"wait_time",default:0})
-    waitTime: number;
+    waitTime: number; // in seconds
+
+    @Column({name:"delay_time",default:0})
+    delayTime: number; // in seconds
 
     @OneToOne(()=>Workflow,{nullable:true})
     @JoinColumn({name:"on_success_id",referencedColumnName:"uniqueId"})
@@ -27,4 +30,6 @@ export class Workflow extends BaseEntity {
     @Column({name:"on_failure_id",nullable:true})
     onFailureId: string;
 
+    @Column({name:"is_starting_node",default:false})
+    isStartingNode: boolean;
 }

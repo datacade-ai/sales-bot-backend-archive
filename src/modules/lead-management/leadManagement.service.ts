@@ -57,6 +57,14 @@ export class LeadManagementService {
         })
     }
 
+    async getOrganizationLeadById(organizationLeadId:number){
+        return this.organizationLeadRepositoryService.findOne(organizationLeadId)
+    }
+
+    async getOrganizationLeadByLeadIdAndCampaignId(leadId:number,campaignId:number){
+        return this.organizationLeadRepositoryService.findByLeadIdAndCampaignId(leadId,campaignId)
+    }
+
     async getCommunicationHistoryBulk(organizationLeadIds: number[]): Promise<Record<number, BulkLeadCommunicationDto[]>> {
         const query = this.leadCommunicationRepository.createQueryBuilder('leadCommunication')
           .select('leadCommunication.organizationLeadId', 'organizationLeadId')
@@ -418,5 +426,17 @@ export class LeadManagementService {
          
             this.eventEmitter.emit(Events.CREATE_RESEARCH_DATA, researchParams)
         }
+    }
+
+    @OnEvent(Events.NOTIFY_JOB_EXECUTION)
+    async markWorkAsDoneForOrganizationLead( payload:{campaignId:number,leadId:number} ){
+        const organizationLead = await this.getOrganizationLeadByLeadIdAndCampaignId(payload.leadId,payload.campaignId)
+        this.eventEmitter.emit(Events.MARK_WORK_AS_DONE_FOR_ORGANIZATION_LEAD, organizationLead.id)
+    }
+
+    @OnEvent(Events.NOTIFY_FOR_REPLY)
+    async notifyForReply( payload:{campaignId:number,leadId:number} ){
+        const organizationLead = await this.getOrganizationLeadByLeadIdAndCampaignId(payload.leadId,payload.campaignId)
+        this.eventEmitter.emit(Events.TRIGGER_NEXT_NODE_ON_SUCCESS, organizationLead)
     }
 }

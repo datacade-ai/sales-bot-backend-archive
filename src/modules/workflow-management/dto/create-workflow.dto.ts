@@ -1,5 +1,6 @@
 import { Type } from "class-transformer";
-import { IsArray, IsEnum, IsNumber, IsOptional, IsString, ValidateNested } from "class-validator";
+import { IsArray, IsBoolean, IsEnum, IsNumber, IsOptional, IsString, ValidateNested } from "class-validator";
+import { Events } from '../../../events/events.enum';
 
 export enum NodeType {
     LINKEDIN_MESSAGE = "linkedin_message",
@@ -13,11 +14,18 @@ export class NodeDto{
     @IsString()
     uniqueId: string;
 
+    @IsOptional()
+    @IsBoolean()
+    isStartingNode?: boolean;
+
     @IsEnum(NodeType)
     type: NodeType;
 
     @IsNumber()
     waitTime: number;
+
+    @IsNumber()
+    delayTime: number;
 
     @IsString()
     @IsOptional()
@@ -40,4 +48,20 @@ export class WorkflowDto{
     @Type(()=>NodeDto)
     nodes: NodeDto[];
 }
+
+export const NODE_EVENT_MAPPING: Record<NodeType, Events> = {
+    [NodeType.LINKEDIN_MESSAGE]: Events.CREATE_LINKEDIN_MESSAGE,
+    [NodeType.LINKEDIN_CONNECTION]: Events.CREATE_LINKEDIN_CONNECTION,
+    [NodeType.LINKEDIN_CONNECTION_WITH_MESSAGE]: Events.CREATE_LINKEDIN_ACTION,
+    [NodeType.LINKEDIN_INMAIL]: Events.CREATE_LINKEDIN_ACTION,
+    [NodeType.EMAIL]: Events.EMAIL_HANDLER_FOR_ORGANIZATION_LEAD,
+};
+
+export const getEventForNodeType = (nodeType: NodeType): Events => {
+    const event = NODE_EVENT_MAPPING[nodeType];
+    if (!event) {
+        throw new Error(`No event mapping found for node type: ${nodeType}`);
+    }
+    return event;
+};
 

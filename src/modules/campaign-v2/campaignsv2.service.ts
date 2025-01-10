@@ -50,7 +50,6 @@ export class CampaignsV2Service {
 
     private async validateLinkedinAccounts(linkedinAccountIds:number[] , permittedUserOrganizationIds:number[]){
         
-        console.log(linkedinAccountIds,permittedUserOrganizationIds)
         const areLinkedinAccountsValid = await this.linkedinAccountService.validateLinkedinAccountsForUserOrganization(linkedinAccountIds,permittedUserOrganizationIds)
 
         if( ! areLinkedinAccountsValid ){
