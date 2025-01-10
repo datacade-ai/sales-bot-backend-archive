@@ -3,12 +3,13 @@ import { LinkedinContentRepository } from "./repositories/linkedin-content.repos
 import { CreateLinkedinContentDto } from "./dto/create-linkedin-content.dto";
 import { LinkedinContent } from "./entities/linkedin-content.entity";
 import { CustomQueryRunner } from "src/db-transaction-manager/queryRunner.service";
-import { EventEmitter2 } from "@nestjs/event-emitter";
+import { EventEmitter2, OnEvent } from "@nestjs/event-emitter";
 import { CreateLinkedinActionsDto } from "../linkedin/dto/create-linkedin-actions.dto";
 import { LinkedinCampaignService } from "../linkedin/linkedin-campaign.service";
 import { LinkedinActionType } from "../linkedin/entities/linkedin-actions.entity";
 import { Events } from "src/events/events.enum";
 import { LinkedinActionsService } from "../linkedin/linkedin-actions.service";
+import { LeadManagementService } from "../lead-management/leadManagement.service";
 
 @Injectable()
 export class LinkedinContentService {
@@ -16,7 +17,8 @@ export class LinkedinContentService {
         private readonly linkedinContentRepository: LinkedinContentRepository,
         private readonly eventEmitter: EventEmitter2,
         private readonly linkedinCampaignService: LinkedinCampaignService,
-        private readonly linkedinActionsService: LinkedinActionsService
+        private readonly linkedinActionsService: LinkedinActionsService,
+        private readonly leadManagementService: LeadManagementService
     ) {}
 
     async bulkCreateLinkedinContent(linkedinContent: CreateLinkedinContentDto[]): Promise<LinkedinContent[]> {
@@ -35,24 +37,54 @@ export class LinkedinContentService {
         return this.linkedinContentRepository.discardMessagesByOrganizationLeadId(organizationLeadId);
     }
 
-    async linkedinMessagesHandler(organizationLeadId: number): Promise<void> {
-        const [message] = await this.linkedinContentRepository.getMessageByOrganizationLeadId(organizationLeadId);
+    async getLinkedinAccountForOrganizationLead(organizationLeadId: number): Promise<number> {
+        let account:number;
         
-        let account:number;        
-        if (message.order === 0) {
-            const linkedinCampaign = await this.linkedinCampaignService.selectLeastActiveLinkedinAccountByCampaignId(message.organizationLead.campaignId);
+        const latestAction = await this.linkedinActionsService.getLatestActionByOrganizationLeadId(organizationLeadId);
+
+        if (!latestAction) {
+            const linkedinCampaign = await this.linkedinCampaignService.selectLeastActiveLinkedinAccountByOrganizationLeadId(organizationLeadId);
             account = linkedinCampaign.linkedinAccountId;
         } else {
-            const latestAction = await this.linkedinActionsService.getLatestActionByOrganizationLeadId(message.organizationLeadId);
-            account = latestAction.linkedinAccount.id;
+            account = latestAction.linkedinAccountId;
         }
+
+        return account;
+    }
+
+    @OnEvent(Events.CREATE_LINKEDIN_MESSAGE)
+    async linkedinMessagesHandler(organizationLeadId: number): Promise<void> {
+        const [message] = await this.linkedinContentRepository.getMessageByOrganizationLeadId(organizationLeadId);
+        const account = await this.getLinkedinAccountForOrganizationLead(organizationLeadId);
         
         const data: CreateLinkedinActionsDto = {
             linkedinAccountId: account,
-            leadId: message.organizationLeadId,
+            organizationLeadId: message.organizationLeadId,
             actionType: LinkedinActionType.MESSAGE,
             actionContentId: message.id,
             campaignId: message.organizationLead.campaignId
+        }
+
+        this.eventEmitter.emit(Events.CREATE_LINKEDIN_ACTION, data);
+    }
+
+    @OnEvent(Events.CREATE_LINKEDIN_CONNECTION)
+    async linkedinConnectionWithMessageRequestHandler(organizationLeadId: number): Promise<void> {
+        let campaignId:number;
+        const connection = await this.linkedinContentRepository.getConnectionMessageByOrganizationLeadId(organizationLeadId);
+        const account = await this.getLinkedinAccountForOrganizationLead(organizationLeadId);
+        
+        if (!connection) {
+            const organizationLead = await this.leadManagementService.getOrganizationLeadById(organizationLeadId);
+            campaignId = organizationLead.campaignId;
+        }
+
+        const data: CreateLinkedinActionsDto = {
+            linkedinAccountId: account,
+            organizationLeadId: organizationLeadId,
+            actionType: LinkedinActionType.CONNECT,
+            actionContentId: connection?.id,
+            campaignId: campaignId ?? connection.organizationLead.campaignId
         }
 
         this.eventEmitter.emit(Events.CREATE_LINKEDIN_ACTION, data);

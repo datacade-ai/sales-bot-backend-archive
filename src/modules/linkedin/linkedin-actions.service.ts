@@ -47,6 +47,7 @@ export class LinkedinActionsService {
 
             this.eventEmitter.emit(Events.CREATE_LINKEDIN_CONNECTION, data);
         }
+        this.eventEmitter.emit(Events.MARK_WORK_AS_DONE_FOR_ORGANIZATION_LEAD, action.organizationLeadId);
         this.logger.debug(`Updating action status for action ${actionId}`);
     }
 

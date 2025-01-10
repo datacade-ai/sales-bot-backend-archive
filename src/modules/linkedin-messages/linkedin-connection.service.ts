@@ -3,7 +3,7 @@ import { LinkedinConnectionsRepository } from "./repositories/linkedin-connectio
 import { CreateLinkedinConnectionDto, ProcessLinkedinConnectionDto, ProcessSingleLinkedinConnectionDto } from "./dto/create-linkedin-connection.dto";
 import { LinkedinConnections, LinkedinConnectionStatus } from "./entities/linkedin-connection.entity";
 import { Events } from "src/events/events.enum";
-import { OnEvent } from "@nestjs/event-emitter";
+import { EventEmitter2, OnEvent } from "@nestjs/event-emitter";
 import { LinkedinActionsService } from "../linkedin/linkedin-actions.service";
 import { LinkedinActionType } from "../linkedin/entities/linkedin-actions.entity";
 import { LinkedinActionStatus } from "../linkedin/entities/linkedin-actions.entity";
@@ -14,7 +14,8 @@ export class LinkedinConnectionService {
     private readonly logger = new Logger(LinkedinConnectionService.name);
     constructor(
         private readonly linkedinConnectionsRepository: LinkedinConnectionsRepository,
-        private readonly linkedinActionsService: LinkedinActionsService
+        private readonly linkedinActionsService: LinkedinActionsService,
+        private readonly eventEmitter: EventEmitter2
     ) {}
 
     @OnEvent(Events.CREATE_LINKEDIN_CONNECTION)
@@ -51,5 +52,7 @@ export class LinkedinConnectionService {
         await this.linkedinConnectionsRepository.updateLinkedinConnection(linkedinConnection.id, {
             status: LinkedinConnectionStatus.CONNECTED
         });
+        
+        this.eventEmitter.emit(Events.MARK_WORK_AS_DONE_FOR_ORGANIZATION_LEAD, linkedinAction.organizationLeadId);
     }
 }

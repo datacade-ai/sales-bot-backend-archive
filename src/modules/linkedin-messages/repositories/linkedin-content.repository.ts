@@ -57,4 +57,23 @@ export class LinkedinContentRepository {
             }
         });
     }
+
+    async getConnectionMessageByOrganizationLeadId(organizationLeadId: number): Promise<LinkedinContent> {
+        return this.repository.findOne({
+            where: {
+                organizationLeadId,
+                type: LinkedinTypes.LINKEDIN_CONNECTION_MESSAGE,
+                status: LinkedinContentStatus.PENDING
+            },
+            order:{
+                order: "ASC"
+            },
+            relations: {
+                organizationLead: {
+                    campaign: true,
+                    lead: true
+                }
+            }
+        });
+    }
 }

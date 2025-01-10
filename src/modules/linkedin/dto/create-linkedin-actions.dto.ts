@@ -2,7 +2,7 @@ import { LinkedinActionType } from "../entities/linkedin-actions.entity";
 
 export class CreateLinkedinActionsDto {
     linkedinAccountId: number;
-    leadId: number;
+    organizationLeadId: number;
     actionType: LinkedinActionType;
     actionContentId: number;
     campaignId: number;

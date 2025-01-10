@@ -2,7 +2,7 @@ import { BadRequestException, Injectable } from "@nestjs/common";
 import { LinkedinMessagesRepository } from "./repositories/linkedin-messages.repository";
 import { CreateLinkedinMessageDto, ExternalCreateLinkedinMessageDto } from "./dto/create-linkedin-message.dto";
 import { LinkedinMessages } from "./entities/linkedin-messages.entity";
-import { OnEvent } from "@nestjs/event-emitter";
+import { EventEmitter2, OnEvent } from "@nestjs/event-emitter";
 import { Events } from "src/events/events.enum";
 import { LinkedinActionsService } from "../linkedin/linkedin-actions.service";
 import { LinkedinActionStatus } from "../linkedin/entities/linkedin-actions.entity";
@@ -14,7 +14,8 @@ export class LinkedinMessagesService {
     private readonly logger = new Logger(LinkedinMessagesService.name);
     constructor(
         private readonly linkedinMessagesRepository: LinkedinMessagesRepository,
-        private readonly linkedinActionsService: LinkedinActionsService
+        private readonly linkedinActionsService: LinkedinActionsService,
+        private readonly eventEmitter: EventEmitter2
     ) {}
 
     @OnEvent(Events.CREATE_LINKEDIN_MESSAGE)
@@ -42,7 +43,7 @@ export class LinkedinMessagesService {
             content: linkedinExternalMessage.message.content,
             campaignId: linkedinAction.campaignId
         };
-
+        this.eventEmitter.emit(Events.MARK_WORK_AS_DONE_FOR_ORGANIZATION_LEAD, linkedinAction.organizationLeadId);
         return this.linkedinMessagesRepository.createLinkedinMessage(data);
     }
 }

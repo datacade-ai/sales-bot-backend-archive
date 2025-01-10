@@ -19,8 +19,8 @@ export class LinkedinCampaignService {
         return this.linkedinCampaignRepository.delete(campaignId, linkedinAccountId);
     }
 
-    async selectLeastActiveLinkedinAccountByCampaignId(campaignId: number): Promise<LinkedinCampaign> {
-        const accounts = await this.linkedinCampaignRepository.getLinkedinAccountsByCampaignId(campaignId);
+    async selectLeastActiveLinkedinAccountByOrganizationLeadId(organizationLeadId: number): Promise<LinkedinCampaign> {
+        const accounts = await this.linkedinCampaignRepository.getLinkedinAccountsByOrganizationLeadId(organizationLeadId);
         const pendingActions = await this.linkedinActionsService.getPendingActionsPerLinkedinAccount(accounts.map(account => account.linkedinAccountId));
         return accounts.find(account => pendingActions[0].linkedinAccountId === account.linkedinAccountId);
     }
