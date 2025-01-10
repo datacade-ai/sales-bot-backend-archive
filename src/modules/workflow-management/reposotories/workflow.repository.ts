@@ -13,7 +13,11 @@ export class WorkflowRepository {
     ){}
 
     async recursiveCreate(node:NodeDto,workflow:WorkflowDto,queryRunner:CustomQueryRunner){
-        // TODO: add find and create 
+        const existingNode = await this.workflowRepository.findOne({ where:{ uniqueId:node.uniqueId }})
+
+        if( existingNode ){
+            return existingNode;
+        }
         
         if (node.onSuccessId || node.onFailureId) {
             const successNode = workflow.nodes.find(n=>n.uniqueId === node.onSuccessId);
