@@ -30,7 +30,7 @@ export class LinkedinActionsService {
                 organizationLeadId: action.organizationLeadId,
                 linkedinAccountId: action.linkedinAccountId,
                 isIncoming: false,
-                content: action.actionData.messageBody,
+                content: action.actionContent.body,
                 campaignId: action.campaignId
             }
 
@@ -52,5 +52,13 @@ export class LinkedinActionsService {
 
     async findOrganizationLeadByLinkedinUrl(linkedinUrl: string,uniqueId: string,actionType: LinkedinActionType,actionStatus: LinkedinActionStatus): Promise<LinkedinActions> {
         return this.linkedinActionsRepository.findOrganizationLeadByLinkedinUrl(linkedinUrl,uniqueId,actionType,actionStatus);
+    }
+
+    async getPendingActionsPerLinkedinAccount(accountIds: number[]) {
+        return this.linkedinActionsRepository.getPendingActionsPerLinkedinAccount(accountIds);
+    }
+
+    async getLatestActionByOrganizationLeadId(organizationLeadId: number): Promise<LinkedinActions> {
+        return this.linkedinActionsRepository.getLatestActionByOrganizationLeadId(organizationLeadId);
     }
 }
