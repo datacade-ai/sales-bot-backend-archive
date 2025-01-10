@@ -101,7 +101,28 @@ export class ThreadManagerService {
                     threadId,
                     body: Not(IsNull())
                 },
-                select:['isIncoming','body','createdAt','messageId'],
+                relations:{
+                    thread:{
+                        mailboxAccount:true
+                    }
+                },
+                select:{
+                    isIncoming:true,
+                    body:true,
+                    createdAt:true,
+                    messageId:true,
+                    thread:{
+                        id:true,
+                        sentTo:true,
+                        isRead:true,
+                        lastInteractedAt:true,
+                        classificationType:true,
+                        threadId:true,
+                        mailboxAccount:{
+                            email:true
+                        }
+                    }
+                },
                 order: { 
                     createdAt: 'ASC'
                 }
