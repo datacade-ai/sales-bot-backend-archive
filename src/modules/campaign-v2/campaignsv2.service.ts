@@ -99,7 +99,11 @@ export class CampaignsV2Service {
 
     private async campaignTransaction( userOrganizationId:number,permittedUserOrganizationIds:number[],dto:MainCampaignDto , queryRunner:CustomQueryRunner, parentId?:number){
         await this.validateMailboxIds(dto.campaignMailboxes,permittedUserOrganizationIds)
-        await this.validateLinkedinAccounts(dto.campaignLinkedinAccounts,permittedUserOrganizationIds)
+        
+        if(dto.campaignLinkedinAccounts?.length > 0){
+            await this.validateLinkedinAccounts(dto.campaignLinkedinAccounts,permittedUserOrganizationIds)
+        }
+        
         // TODO: Remove hardcoded values and replace with the actual values
         dto.campaignDetails.pricePerYearUSD = 1000
 
