@@ -28,7 +28,8 @@ export class LinkedinActionsRepository {
             relations: {
                 organizationLead: {
                     lead: true
-                }
+                },
+                actionContent: true
             },
             take: take,
             select:{
@@ -46,7 +47,7 @@ export class LinkedinActionsRepository {
                     id: true,
                     body: true,
                     subject: true
-                },
+                },  
                 id: true
             }
         });

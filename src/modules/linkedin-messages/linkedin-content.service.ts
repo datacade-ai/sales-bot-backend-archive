@@ -71,10 +71,10 @@ export class LinkedinContentService {
     @OnEvent(Events.CREATE_LINKEDIN_CONNECTION)
     async linkedinConnectionWithMessageRequestHandler(organizationLeadId: number): Promise<void> {
         let campaignId:number;
-        const connection = await this.linkedinContentRepository.getConnectionMessageByOrganizationLeadId(organizationLeadId);
+        const linkedinContent = await this.linkedinContentRepository.getConnectionMessageByOrganizationLeadId(organizationLeadId);
         const account = await this.getLinkedinAccountForOrganizationLead(organizationLeadId);
         
-        if (!connection) {
+        if (!linkedinContent) {
             const organizationLead = await this.leadManagementService.getOrganizationLeadById(organizationLeadId);
             campaignId = organizationLead.campaignId;
         }
@@ -83,8 +83,8 @@ export class LinkedinContentService {
             linkedinAccountId: account,
             organizationLeadId: organizationLeadId,
             actionType: LinkedinActionType.CONNECT,
-            actionContentId: connection?.id,
-            campaignId: campaignId ?? connection.organizationLead.campaignId
+            actionContentId: linkedinContent?.id,
+            campaignId: campaignId ?? linkedinContent.organizationLead.campaignId
         }
 
         this.eventEmitter.emit(Events.CREATE_LINKEDIN_ACTION, data);
