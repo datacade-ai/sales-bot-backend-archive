@@ -84,4 +84,12 @@ export class LinkedinAccountRepository {
             }
         })
     }
+
+    async findAllAccounts(){
+        return this.linkedinAccountRepository.find({
+            where:{
+                isDeleted: false
+            }
+        });
+    }
 }

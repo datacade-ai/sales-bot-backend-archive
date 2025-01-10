@@ -10,7 +10,7 @@ import { v4 } from "uuid";
 import { QueueMessageGroup } from "../messaging-queue/enum/sqs-messages-groups.enum";
 import { EventEmitter2 } from "@nestjs/event-emitter";
 import { Events } from "src/events/events.enum";
-import { Cron } from "@nestjs/schedule";
+import { Cron, CronExpression } from "@nestjs/schedule";
 
 @Injectable()
 export class LinkedinAccountService {
@@ -30,6 +30,7 @@ export class LinkedinAccountService {
     @Cron('0 * * * *')  
     async generateSessionBlueprint(){
         const accountInfo = await this.linkedinAccountRepository.getLinkedinAccountsActivity();
+        
         for (const account of accountInfo) {
             const availableConnections = account.dailyConnectionCapacity - account.completedConnections
             const availableMessages = account.dailyMessageCapacity - account.completedMessages
@@ -67,7 +68,26 @@ export class LinkedinAccountService {
                 
                 this.eventEmitter.emit(Events.SEND_MESSAGE_TO_QUEUE, data);
             }
+            
+    }
+
+    @Cron(CronExpression.EVERY_DAY_AT_MIDNIGHT)
+    async checkConnectionAcceptance(){
+        const allLinkedinAccounts = await this.linkedinAccountRepository.findAllAccounts();
+
+        for (const account of allLinkedinAccounts) {
+            const data:QueueEvent = {
+                payload: {
+                    id: account.uniqueId,
+                },
+                deduplicationId: v4(),
+                groupId: QueueMessageGroup.LINKEDIN_CHECK_CONNECTION,
+                isParallelGroup: false
+            }
+            
+            this.eventEmitter.emit(Events.SEND_MESSAGE_TO_QUEUE, data);
         }
+    }
 
     async flagDisconnected(accountId: number){
         return this.linkedinAccountRepository.flagDisconnected(accountId);
