@@ -3,7 +3,7 @@ import { CampaignDetailsDto } from "./create-campaign-detail.dto";
 import { SearchParamsDto } from "./search-params.dto";
 import { CreateCampaignDto } from "./create-campaign.dto";
 import { ApiProperty } from "@nestjs/swagger";
-import { IsArray, IsEnum, IsNotEmpty, IsNumber, ValidateNested } from "class-validator";
+import { IsArray, IsEnum, IsNotEmpty, IsNumber, IsOptional, ValidateNested } from "class-validator";
 import { Type } from "class-transformer";
 import { LeadSource } from "../enum/lead-source";
 import { PeopleFiltersDto, CompaniesFiltersDto } from "./ocean-search-params.dto";
@@ -50,6 +50,7 @@ export class MainCampaignDto {
     @Type(() => Number)
     @IsArray()
     @IsNumber({},{each:true})
+    @IsOptional()
     campaignLinkedinAccounts: number[];
 
     @ApiProperty({ type: String, enum: LeadSource })
