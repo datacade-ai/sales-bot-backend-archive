@@ -100,10 +100,6 @@ export class CampaignsV2Service {
     private async campaignTransaction( userOrganizationId:number,permittedUserOrganizationIds:number[],dto:MainCampaignDto , queryRunner:CustomQueryRunner, parentId?:number){
         await this.validateMailboxIds(dto.campaignMailboxes,permittedUserOrganizationIds)
         
-        if(dto.campaignLinkedinAccounts?.length > 0){
-            await this.validateLinkedinAccounts(dto.campaignLinkedinAccounts,permittedUserOrganizationIds)
-        }
-        
         // TODO: Remove hardcoded values and replace with the actual values
         dto.campaignDetails.pricePerYearUSD = 1000
 
@@ -131,14 +127,19 @@ export class CampaignsV2Service {
 
             return campaginMailbox
         });
+        
+        let linkedinCampaigns:Partial<LinkedinCampaign>[] = []
+        if(dto.campaignLinkedinAccounts?.length > 0){
+            await this.validateLinkedinAccounts(dto.campaignLinkedinAccounts,permittedUserOrganizationIds)
 
-        const linkedinCampaigns = dto.campaignLinkedinAccounts.map(linkedinAccountId => {
-            const linkedinCampaign:Partial<LinkedinCampaign> = {
-                linkedinAccountId,
-                campaignId: newCampaign.id
-            }
-            return linkedinCampaign
-        });
+            linkedinCampaigns = dto.campaignLinkedinAccounts.map(linkedinAccountId => {
+                const linkedinCampaign:Partial<LinkedinCampaign> = {
+                    linkedinAccountId,
+                    campaignId: newCampaign.id
+                }
+                return linkedinCampaign
+            });
+        }
 
         await queryRunner.create<CampaignMailbox>(CampaignMailbox,campaignMailboxes as DeepPartial<CampaignMailbox>);
         await queryRunner.create<LinkedinCampaign>(LinkedinCampaign,linkedinCampaigns as DeepPartial<LinkedinCampaign>);
