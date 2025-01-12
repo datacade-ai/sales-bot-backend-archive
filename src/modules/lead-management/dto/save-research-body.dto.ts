@@ -1,7 +1,7 @@
 import { Type } from 'class-transformer';
-import { IsArray, IsNumber, IsObject, IsString, ValidateNested, ArrayMinSize, IsNotEmpty, IsBoolean } from 'class-validator';
+import { IsArray, IsNumber, IsObject, IsString, ValidateNested, IsNotEmpty, IsBoolean } from 'class-validator';
 
-class ResearchQuestion {
+export class ResearchQuestion {
   @IsString()
   @IsNotEmpty()
   question: string;
@@ -36,17 +36,9 @@ class Context {
 }
 
 export class SaveResearchBodyDto {
-  @IsArray()
-  @ValidateNested({ each: true })
-  @ArrayMinSize(1)
-  @Type(() => ResearchQuestion)
-  basic_info: ResearchQuestion[];
-
-  @IsArray()
-  @ValidateNested({ each: true })
-  @ArrayMinSize(1)
-  @Type(() => ResearchQuestion)
-  research_results: ResearchQuestion[];
+  @IsString()
+  @IsNotEmpty()
+  research_report: string;
 
   @IsObject()
   @ValidateNested()
