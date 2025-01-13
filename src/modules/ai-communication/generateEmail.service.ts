@@ -160,7 +160,7 @@ export class GenerateEmailService {
             userOrganizationId: input.context.userOrganizationId
         }
 
-        const followups = response.data.filter(dict => dict.type === 'followup')
+        const followups = response.data.contents.filter(dict => dict.type === 'followup')
 
 
         return { generatedMessageDto, followups }
