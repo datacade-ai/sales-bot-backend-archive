@@ -115,7 +115,9 @@ export class LeadTransaction {
             productName: organizationLeadWithRelations.campaign.productService,
             productDescription: organizationLeadWithRelations.campaign.productServiceDescription,
             productServiceName: organizationLeadWithRelations.campaign.productServiceName,
-            keyFeatures: organizationLeadWithRelations.campaign.keyFeatures
+            keyFeatures: organizationLeadWithRelations.campaign.keyFeatures,
+            painPoints: organizationLeadWithRelations.campaign.painPoints,
+            proofPoints: organizationLeadWithRelations.campaign.proofPoints
         })    
 
         return { message:"Data saved successfully" }
