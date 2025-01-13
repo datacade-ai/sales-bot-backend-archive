@@ -228,7 +228,7 @@ export class MailService {
         const limit = this.configService.get("TESTING_EMAIL_LIMIT") || 50;
         const query = this.mailboxAccountRepository.createQueryBuilder("mailbox")
         .where("mailbox.lastPlacementTestDate IS NULL")
-        .orWhere("mailbox.lastPlacementTestDate IS NOT NULL AND (SELECT COUNT(distinct id) FROM email_thread thread WHERE thread.mailboxAccountId = mailbox.id AND thread.createdAt > mailbox.lastPlacementTestDate) >= :limit", { limit })
+        .orWhere("mailbox.lastPlacementTestDate IS NOT NULL AND (SELECT COUNT(distinct id) FROM email_threads thread WHERE thread.mailboxAccountId = mailbox.id AND thread.createdAt > mailbox.lastPlacementTestDate) >= :limit", { limit })
         .getMany();
         return query;
     }
