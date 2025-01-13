@@ -145,7 +145,8 @@ export class LeadManagementService {
                     lastCommunication: item.lastContactedAt,
                     communicationHistory: communications[item.id],
                     organizationLeadCreatedAt: item.createdAt,
-                    leadStatus: item.leadStatus
+                    leadStatus: item.leadStatus,
+                    leadTitle: item.lead.title
                 }
             })
 
@@ -295,14 +296,14 @@ export class LeadManagementService {
 
 
     async saveResearchData(researchDataDto:SaveResearchBodyDto){
-        const { context:{ organizationLeadId }, research_results, basic_info  } = researchDataDto
-        const talkingPoints = {
-            basic_info,
-            research_results
+        const { context:{ organizationLeadId }, research_report  } = researchDataDto
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        const talkingPoints:Record<string,any> = {
+            research_report
         }
 
         await this.organizationLeadRepository.update( { id : organizationLeadId },{ 
-            talkingPoints: talkingPoints,
+            talkingPoints,
             leadStatus:LeadStatus.WRITING_EMAIL
         }).catch((error)=>{
                 throw new BadRequestException(error)
@@ -407,10 +408,13 @@ export class LeadManagementService {
                 companyDescription: lead.domain,
                 leadName: `${lead.firstName} ${lead.lastName}`.trim(),
                 leadTitle: lead.title,
+                productService: campaign.productService,
                 productName: campaign.productServiceName,
                 productDescription: campaign.productServiceDescription,
                 productServiceName: campaign.productService,
                 keyFeatures: campaign.keyFeatures,
+                painPoints: campaign.painPoints,
+                proofPoints: campaign.proofPoints,
                 context: {
                     organizationLeadId: organizationLead.id
                 }

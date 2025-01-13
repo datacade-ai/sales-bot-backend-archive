@@ -5,9 +5,12 @@ export class ResearchParamsDto {
     leadName: string;
     leadTitle: string;
     productName: string;
+    productService: string;
     productDescription: string;
     productServiceName: string;
     keyFeatures: string[];
+    painPoints: string[];
+    proofPoints: string[];
     companyWebsite?: string;
     context:{
         organizationLeadId:number
