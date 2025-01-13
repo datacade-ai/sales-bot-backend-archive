@@ -101,7 +101,7 @@ export class GenerateEmailService {
         });
     
         if(response.status === 200){
-            return {content: response.data};
+            return {content: response.data.contents};
         }else{
             console.log(JSON.stringify(response.data))
             throw new Error('Failed to generate email');
