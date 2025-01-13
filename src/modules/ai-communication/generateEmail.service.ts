@@ -147,7 +147,7 @@ export class GenerateEmailService {
             this.logger.log(response.data)
             throw new BadRequestException(response.data)
         }
-        const mainMessage = response.data.find(dict => dict.type === 'email')
+        const mainMessage = response.data.contents.find(dict => dict.type === 'email')
 
         const mainBody = this.convertPlainTextToHtml(mainMessage.body)
         const mainSubject = mainMessage.subject
