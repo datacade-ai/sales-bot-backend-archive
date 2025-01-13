@@ -114,7 +114,7 @@ export class GenerateEmailService {
     }
     
     extractEmailsFromTheResponse(data: SaveGeneratedMessageDto ){
-        const mainMessage = data.emails.find(dict => dict.type === 'email')
+        const mainMessage = data.contents.find(dict => dict.type === 'email')
         const context = data.context
 
         const mainBody = this.convertPlainTextToHtml(mainMessage.body)
@@ -128,7 +128,7 @@ export class GenerateEmailService {
             userOrganizationId: context.userOrganizationId
         }
 
-        const followups = data.emails.filter(dict => dict.type === 'followup')
+        const followups = data.contents.filter(dict => dict.type === 'followup')
 
 
         return { generatedMessageDto, followups }
