@@ -210,8 +210,9 @@ export class AiCommunicationService {
             lead_name: params.leadName,
             lead_title: params.leadTitle,
             product_name: params.productName,
-            product_description: params.productDescription,
+            product_service: params.productName,
             product_service_name: params.productServiceName,
+            product_description: params.productDescription,
             key_features: params.keyFeatures,
             context: params.context
         };
