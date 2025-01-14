@@ -170,6 +170,11 @@ export class GCloudProvider{
         const sentRec = await this.emailStorage.createSentRec(emailSentRec, message.from);
         this.logger.debug(sentRec);
         this.eventEmitter.emit(Events.CANCEL_FOLLOWUP, thread.generatedMessage.id); 
+        this.eventEmitter.emit(Events.NOTIFY_FOR_REPLY,{
+          campaignId: thread.generatedMessage.campaignId,
+          leadId: thread.generatedMessage.leadId
+        });
+
       }
     }
 }

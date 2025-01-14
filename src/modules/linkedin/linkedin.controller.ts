@@ -50,5 +50,4 @@ export class LinkedinController{
     async flagDisconnected(@Param("accountId") accountId: number){
         return this.linkedinAccountService.flagDisconnected(accountId);
     }
-
 }

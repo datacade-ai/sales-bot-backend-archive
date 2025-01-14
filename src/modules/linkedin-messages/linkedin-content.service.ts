@@ -3,14 +3,23 @@ import { LinkedinContentRepository } from "./repositories/linkedin-content.repos
 import { CreateLinkedinContentDto } from "./dto/create-linkedin-content.dto";
 import { LinkedinContent } from "./entities/linkedin-content.entity";
 import { CustomQueryRunner } from "src/db-transaction-manager/queryRunner.service";
+import { EventEmitter2, OnEvent } from "@nestjs/event-emitter";
+import { CreateLinkedinActionsDto } from "../linkedin/dto/create-linkedin-actions.dto";
+import { LinkedinCampaignService } from "../linkedin/linkedin-campaign.service";
+import { LinkedinActionType } from "../linkedin/entities/linkedin-actions.entity";
+import { Events } from "src/events/events.enum";
+import { LinkedinActionsService } from "../linkedin/linkedin-actions.service";
+import { LeadManagementService } from "../lead-management/leadManagement.service";
 
 @Injectable()
 export class LinkedinContentService {
-    constructor(private readonly linkedinContentRepository: LinkedinContentRepository) {}
-
-    async createLinkedinContent(linkedinContent: CreateLinkedinContentDto): Promise<LinkedinContent> {
-        return this.linkedinContentRepository.createLinkedinContent(linkedinContent);
-    }
+    constructor(
+        private readonly linkedinContentRepository: LinkedinContentRepository,
+        private readonly eventEmitter: EventEmitter2,
+        private readonly linkedinCampaignService: LinkedinCampaignService,
+        private readonly linkedinActionsService: LinkedinActionsService,
+        private readonly leadManagementService: LeadManagementService
+    ) {}
 
     async bulkCreateLinkedinContent(linkedinContent: CreateLinkedinContentDto[]): Promise<LinkedinContent[]> {
         return this.linkedinContentRepository.bulkCreateLinkedinContent(linkedinContent);
@@ -26,6 +35,59 @@ export class LinkedinContentService {
 
     async discardMessagesByOrganizationLeadId(organizationLeadId: number): Promise<void> {
         return this.linkedinContentRepository.discardMessagesByOrganizationLeadId(organizationLeadId);
+    }
+
+    async getLinkedinAccountForOrganizationLead(organizationLeadId: number): Promise<number> {
+        let account:number;
+        
+        const latestAction = await this.linkedinActionsService.getLatestActionByOrganizationLeadId(organizationLeadId);
+
+        if (!latestAction) {
+            const linkedinCampaign = await this.linkedinCampaignService.selectLeastActiveLinkedinAccountByOrganizationLeadId(organizationLeadId);
+            account = linkedinCampaign.linkedinAccountId;
+        } else {
+            account = latestAction.linkedinAccountId;
+        }
+
+        return account;
+    }
+
+    @OnEvent(Events.CREATE_LINKEDIN_MESSAGE)
+    async linkedinMessagesHandler(organizationLeadId: number): Promise<void> {
+        const [message] = await this.linkedinContentRepository.getMessageByOrganizationLeadId(organizationLeadId);
+        const account = await this.getLinkedinAccountForOrganizationLead(organizationLeadId);
+        
+        const data: CreateLinkedinActionsDto = {
+            linkedinAccountId: account,
+            organizationLeadId: message.organizationLeadId,
+            actionType: LinkedinActionType.MESSAGE,
+            actionContentId: message.id,
+            campaignId: message.organizationLead.campaignId
+        }
+
+        this.eventEmitter.emit(Events.CREATE_LINKEDIN_ACTION, data);
+    }
+
+    @OnEvent(Events.CREATE_LINKEDIN_CONNECTION)
+    async linkedinConnectionWithMessageRequestHandler(organizationLeadId: number): Promise<void> {
+        let campaignId:number;
+        const linkedinContent = await this.linkedinContentRepository.getConnectionMessageByOrganizationLeadId(organizationLeadId);
+        const account = await this.getLinkedinAccountForOrganizationLead(organizationLeadId);
+        
+        if (!linkedinContent) {
+            const organizationLead = await this.leadManagementService.getOrganizationLeadById(organizationLeadId);
+            campaignId = organizationLead.campaignId;
+        }
+
+        const data: CreateLinkedinActionsDto = {
+            linkedinAccountId: account,
+            organizationLeadId: organizationLeadId,
+            actionType: LinkedinActionType.CONNECT,
+            actionContentId: linkedinContent?.id,
+            campaignId: campaignId ?? linkedinContent.organizationLead.campaignId
+        }
+
+        this.eventEmitter.emit(Events.CREATE_LINKEDIN_ACTION, data);
     }
 }
 

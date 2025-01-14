@@ -50,7 +50,6 @@ export class CampaignsV2Service {
 
     private async validateLinkedinAccounts(linkedinAccountIds:number[] , permittedUserOrganizationIds:number[]){
         
-        console.log(linkedinAccountIds,permittedUserOrganizationIds)
         const areLinkedinAccountsValid = await this.linkedinAccountService.validateLinkedinAccountsForUserOrganization(linkedinAccountIds,permittedUserOrganizationIds)
 
         if( ! areLinkedinAccountsValid ){
@@ -165,7 +164,9 @@ export class CampaignsV2Service {
             const newCampaign = await this.campaignTransaction(userOrganizationId,permittedUserOrganizationIds,dto,queryRunner)
             await queryRunner.update<Campaign>(Campaign, { id: newCampaign.id }, { parentId: newCampaign.id });
             await queryRunner.commitTransaction()
-
+            
+            this.eventEmitter.emit(Events.CONNECT_CAMPAIGN_TO_WORKFLOW, {campaignId:newCampaign.id,workflowId:dto.workflowId})
+            
             const createdCampaign = await this.getCampaignWithDetails(newCampaign.id)
 
             const payloadForAi:CampaignLeadGenerationDto = {

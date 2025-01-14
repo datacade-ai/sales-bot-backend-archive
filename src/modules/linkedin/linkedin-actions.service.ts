@@ -30,7 +30,7 @@ export class LinkedinActionsService {
                 organizationLeadId: action.organizationLeadId,
                 linkedinAccountId: action.linkedinAccountId,
                 isIncoming: false,
-                content: action.actionData.messageBody,
+                content: action.actionContent.body,
                 campaignId: action.campaignId
             }
 
@@ -47,10 +47,19 @@ export class LinkedinActionsService {
 
             this.eventEmitter.emit(Events.CREATE_LINKEDIN_CONNECTION, data);
         }
+        this.eventEmitter.emit(Events.MARK_WORK_AS_DONE_FOR_ORGANIZATION_LEAD, action.organizationLeadId);
         this.logger.debug(`Updating action status for action ${actionId}`);
     }
 
     async findOrganizationLeadByLinkedinUrl(linkedinUrl: string,uniqueId: string,actionType: LinkedinActionType,actionStatus: LinkedinActionStatus): Promise<LinkedinActions> {
         return this.linkedinActionsRepository.findOrganizationLeadByLinkedinUrl(linkedinUrl,uniqueId,actionType,actionStatus);
+    }
+
+    async getPendingActionsPerLinkedinAccount(accountIds: number[]) {
+        return this.linkedinActionsRepository.getPendingActionsPerLinkedinAccount(accountIds);
+    }
+
+    async getLatestActionByOrganizationLeadId(organizationLeadId: number): Promise<LinkedinActions> {
+        return this.linkedinActionsRepository.getLatestActionByOrganizationLeadId(organizationLeadId);
     }
 }

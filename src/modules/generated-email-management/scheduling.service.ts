@@ -1,4 +1,4 @@
-import { Injectable,Inject, Logger, BadRequestException } from "@nestjs/common";
+import { Injectable,Inject, Logger, BadRequestException, forwardRef } from "@nestjs/common";
 import { GeneratedMessageService } from "./generatedMessage.service";
 import { Cron, CronExpression } from "@nestjs/schedule";
 import { ThreadManagerService } from "../mail/meassage-storage/threadManager.service";
@@ -22,12 +22,13 @@ import { RequestUpdateMessageDto } from "./dto/request-update-message.dto";
 import { CommonUtils } from "src/utils/common-utils";
 import { GetScheduledMessagesDto } from "./dto/get-scheduled-messages.dto";
 import { DayOfWeek } from "../campaign-v2/entities/campaign.enum";
+
 @Injectable()
 export class SchedulingService {
     logger = new Logger('SchedulingService');
     
     constructor(
-        @Inject(GeneratedMessageService)
+        @Inject(forwardRef(()=>GeneratedMessageService))
         private readonly generatedMessageService: GeneratedMessageService,
 
         @Inject(ThreadManagerService)
@@ -172,6 +173,8 @@ export class SchedulingService {
                     baseColumn:{
                         userOrganizationId:true
                     },
+                    campaignId:true,
+                    leadId:true,    
                     campaign:{
                         id:true,
                         dayOfWeek:true,
@@ -278,10 +281,15 @@ export class SchedulingService {
                 generatedMessage: generatedMessage,
                 sentTo: message.to
             }
+
             sent++;
             this.eventEmitter.emit(Events.EMAIL_SENT,emailThread)
             this.generatedMessageService.sendMessage(message.generatedMessage.id);
             this.markAsSent(message.id,new Date());
+            this.eventEmitter.emit(Events.NOTIFY_JOB_EXECUTION,{
+                campaignId: message.generatedMessage.campaignId,
+                leadId: message.generatedMessage.leadId
+            })
         }
 
         if (sent > 0){

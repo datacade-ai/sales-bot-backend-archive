@@ -17,4 +17,20 @@ export class LinkedinCampaignRepository {
     async delete(campaignId: number, linkedinAccountId: number): Promise<void> {
         await this.repository.update({campaignId, linkedinAccountId}, { isDeleted: true });
     }
+
+    async getLinkedinAccountsByOrganizationLeadId(organizationLeadId: number): Promise<LinkedinCampaign[]> {
+        return this.repository.find({
+            where: { campaign:{
+                organizationLeads:{
+                    id: organizationLeadId
+                }
+            }},
+            relations: {
+                linkedinAccount: true, 
+                campaign: {
+                    organizationLeads: true
+                }
+            }
+        });
+    }
 }

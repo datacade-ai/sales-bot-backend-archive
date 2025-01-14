@@ -11,13 +11,17 @@ import { LinkedinMessagesController } from './linkedin-messages.controller';
 import { LinkedinContentRepository } from './repositories/linkedin-content.repository';
 import { LinkedinContentService } from './linkedin-content.service';
 import { LinkedinContent } from './entities/linkedin-content.entity';
+import { LeadManagementModule } from '../lead-management/leadManagement.module';
 
 @Module({
     imports: [TypeOrmModule.forFeature([
         LinkedinMessages,
         LinkedinConnections,
         LinkedinContent
-    ]), LinkedinModule],
+    ]), 
+    LinkedinModule,
+    LeadManagementModule
+    ],
     providers: [
         LinkedinMessagesService, 
         LinkedinMessagesRepository, 

@@ -11,6 +11,11 @@ import { FollowupStatus } from "./dto/followup-status .enum";
 import { GenerateMessageDto } from "./dto/create-generated-message.dto";
 import { CommonUtils } from "src/utils/common-utils";
 import { LinkedinContentService } from "../linkedin-messages/linkedin-content.service";
+import { SchedulingService } from "./scheduling.service";
+import { FollowupService } from "./followup.service";
+import { ScheduleFollowUpDto } from "./dto/schedule-follow-up.dto";
+import { OnEvent } from "@nestjs/event-emitter";
+import { Events } from "src/events/events.enum";
 
 @Injectable()
 export class GeneratedMessageService {
@@ -26,8 +31,26 @@ export class GeneratedMessageService {
 
         @InjectRepository(Followups)
         private readonly followupRepository: Repository<Followups>,
-        private readonly linkedinContentService: LinkedinContentService
+        
+        private readonly linkedinContentService: LinkedinContentService,
+
+        @Inject(forwardRef(()=>SchedulingService))
+        private readonly schedulingService: SchedulingService,
+
+        private readonly followupService: FollowupService
     ) {}
+
+    private async findMessagesByLeadIdAndCampaignId(leadId:number,campaignId:number){
+        return this.generatedMessageRepository.findOne({
+            where:{
+                leadId,
+                campaignId
+            },
+            relations:{
+                followups:true
+            }
+        })
+    }
 
     async getPendingGeneratedMessages(userOrganizationIds:number[],organizationId:number,page:number,recordsOnPage:number , parentCampaignId:number){
         
@@ -374,4 +397,39 @@ export class GeneratedMessageService {
         
         return generatedMessage.campaign.parent.children[0].id;
     }
+
+    @OnEvent(Events.EMAIL_HANDLER_FOR_ORGANIZATION_LEAD)
+    async emailHandlerForOrganizationLead(organizationLeadId:number){
+        const organizationLead = await this.leadManagementService.getOrganizationLeadById(organizationLeadId)
+        const { leadId, campaignId } = organizationLead
+        const message = await this.findMessagesByLeadIdAndCampaignId(leadId,campaignId)
+
+        if( ! message ){
+            this.logger.error(`Message not found for organization lead: ${organizationLeadId}`)
+            return
+        }
+
+        const { followups } = message
+
+        if ( message.status === EmailStatus.PENDING ){
+            const createScheduleDto:RequestUpdateMessageDto = {
+                generatedMessageId: message.id,
+                isEdited: false,
+            }
+            
+            await this.schedulingService.createSchedule(createScheduleDto)
+            return
+        }
+
+        const followup = followups.find(followup => followup.status === FollowupStatus.PENDING)
+
+        const scheduleFollowUpDto:ScheduleFollowUpDto = {
+            generatedMessageId: message.id,
+            order: followup.followupNumber
+        }
+
+        await this.followupService.scheduleFollowup(scheduleFollowUpDto)
+        return
+    }
 }
+

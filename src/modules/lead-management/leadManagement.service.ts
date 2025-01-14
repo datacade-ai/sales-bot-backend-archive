@@ -57,6 +57,14 @@ export class LeadManagementService {
         })
     }
 
+    async getOrganizationLeadById(organizationLeadId:number){
+        return this.organizationLeadRepositoryService.findOne(organizationLeadId)
+    }
+
+    async getOrganizationLeadByLeadIdAndCampaignId(leadId:number,campaignId:number){
+        return this.organizationLeadRepositoryService.findByLeadIdAndCampaignId(leadId,campaignId)
+    }
+
     async getCommunicationHistoryBulk(organizationLeadIds: number[]): Promise<Record<number, BulkLeadCommunicationDto[]>> {
         const query = this.leadCommunicationRepository.createQueryBuilder('leadCommunication')
           .select('leadCommunication.organizationLeadId', 'organizationLeadId')
@@ -295,14 +303,14 @@ export class LeadManagementService {
 
 
     async saveResearchData(researchDataDto:SaveResearchBodyDto){
-        const { context:{ organizationLeadId }, research_results, basic_info  } = researchDataDto
-        const talkingPoints = {
-            basic_info,
-            research_results
+        const { context:{ organizationLeadId }, research_report  } = researchDataDto
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        const talkingPoints:Record<string,any> = {
+            research_report
         }
 
         await this.organizationLeadRepository.update( { id : organizationLeadId },{ 
-            talkingPoints: talkingPoints,
+            talkingPoints,
             leadStatus:LeadStatus.WRITING_EMAIL
         }).catch((error)=>{
                 throw new BadRequestException(error)
@@ -407,10 +415,13 @@ export class LeadManagementService {
                 companyDescription: lead.domain,
                 leadName: `${lead.firstName} ${lead.lastName}`.trim(),
                 leadTitle: lead.title,
+                productService: campaign.productService,
                 productName: campaign.productServiceName,
                 productDescription: campaign.productServiceDescription,
                 productServiceName: campaign.productService,
                 keyFeatures: campaign.keyFeatures,
+                painPoints: campaign.painPoints,
+                proofPoints: campaign.proofPoints,
                 context: {
                     organizationLeadId: organizationLead.id
                 }
@@ -418,5 +429,17 @@ export class LeadManagementService {
          
             this.eventEmitter.emit(Events.CREATE_RESEARCH_DATA, researchParams)
         }
+    }
+
+    @OnEvent(Events.NOTIFY_JOB_EXECUTION)
+    async markWorkAsDoneForOrganizationLead( payload:{campaignId:number,leadId:number} ){
+        const organizationLead = await this.getOrganizationLeadByLeadIdAndCampaignId(payload.leadId,payload.campaignId)
+        this.eventEmitter.emit(Events.MARK_WORK_AS_DONE_FOR_ORGANIZATION_LEAD, organizationLead.id)
+    }
+
+    @OnEvent(Events.NOTIFY_FOR_REPLY)
+    async notifyForReply( payload:{campaignId:number,leadId:number} ){
+        const organizationLead = await this.getOrganizationLeadByLeadIdAndCampaignId(payload.leadId,payload.campaignId)
+        this.eventEmitter.emit(Events.TRIGGER_NEXT_NODE_ON_SUCCESS, organizationLead)
     }
 }

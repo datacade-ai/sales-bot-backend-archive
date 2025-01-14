@@ -18,6 +18,7 @@ import { HandleErrorBody } from "./dto/handle-error.dto";
 import { CampaignLeadGenerationDto } from "./dto/campaign-lead-generation.dto";
 import { ResearchParamsDto } from "./dto/research-param.dto";
 import { FindLeadsRequestDto } from "../campaign-v2/dto/ocean-search-params.dto";
+import { ResearchRequestDto } from "./dto/researc--request.dto";
 
 @Injectable()
 export class AiCommunicationService {
@@ -203,16 +204,16 @@ export class AiCommunicationService {
 
     @OnEvent(Events.CREATE_RESEARCH_DATA)
     async getResearchData(params: ResearchParamsDto ) {
-        const data = {
+        const data:ResearchRequestDto = {
             company_name: params.companyName,
-            company_domain: params.companyDomain,
-            company_description: params.companyDescription,
             lead_name: params.leadName,
             lead_title: params.leadTitle,
-            product_name: params.productName,
-            product_description: params.productDescription,
+            product_service: params.productService,
             product_service_name: params.productServiceName,
+            product_description: params.productDescription,
             key_features: params.keyFeatures,
+            pain_points: params.painPoints,
+            proof_points: params.proofPoints,
             context: params.context
         };
         this.logger.log("sending request to research data for organization lead id ", params.context.organizationLeadId )

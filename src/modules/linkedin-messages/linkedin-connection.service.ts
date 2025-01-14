@@ -1,9 +1,9 @@
 import { BadRequestException, Injectable } from "@nestjs/common";
 import { LinkedinConnectionsRepository } from "./repositories/linkedin-connections.repository";
 import { CreateLinkedinConnectionDto, ProcessLinkedinConnectionDto, ProcessSingleLinkedinConnectionDto } from "./dto/create-linkedin-connection.dto";
-import { LinkedinConnections } from "./entities/linkedin-connection.entity";
+import { LinkedinConnections, LinkedinConnectionStatus } from "./entities/linkedin-connection.entity";
 import { Events } from "src/events/events.enum";
-import { OnEvent } from "@nestjs/event-emitter";
+import { EventEmitter2, OnEvent } from "@nestjs/event-emitter";
 import { LinkedinActionsService } from "../linkedin/linkedin-actions.service";
 import { LinkedinActionType } from "../linkedin/entities/linkedin-actions.entity";
 import { LinkedinActionStatus } from "../linkedin/entities/linkedin-actions.entity";
@@ -14,7 +14,8 @@ export class LinkedinConnectionService {
     private readonly logger = new Logger(LinkedinConnectionService.name);
     constructor(
         private readonly linkedinConnectionsRepository: LinkedinConnectionsRepository,
-        private readonly linkedinActionsService: LinkedinActionsService
+        private readonly linkedinActionsService: LinkedinActionsService,
+        private readonly eventEmitter: EventEmitter2
     ) {}
 
     @OnEvent(Events.CREATE_LINKEDIN_CONNECTION)
@@ -34,7 +35,7 @@ export class LinkedinConnectionService {
         );
     }
 
-    async processConnection(input: ProcessSingleLinkedinConnectionDto): Promise<LinkedinConnections> {
+    async processConnection(input: ProcessSingleLinkedinConnectionDto) {
         const linkedinAction = await this.linkedinActionsService.findOrganizationLeadByLinkedinUrl(
             input.linkedinUrl, 
             input.uniqueId,
@@ -46,18 +47,12 @@ export class LinkedinConnectionService {
             throw new BadRequestException("Linkedin action not found");
         }
 
-        const data: CreateLinkedinConnectionDto = {
-            organizationLeadId: linkedinAction.organizationLeadId,
-            linkedinAccountId: linkedinAction.linkedinAccountId,
-            campaignId: linkedinAction.campaignId
-        };
-
         const linkedinConnection = await this.linkedinConnectionsRepository.findLinkedinConnectionByOrganizationLeadId(linkedinAction.organizationLeadId,linkedinAction.linkedinAccountId,linkedinAction.campaignId);
 
-        if(linkedinConnection) {
-            throw new BadRequestException("Linkedin connection already exists");
-        }
-
-        return this.linkedinConnectionsRepository.createLinkedinConnection(data);
+        await this.linkedinConnectionsRepository.updateLinkedinConnection(linkedinConnection.id, {
+            status: LinkedinConnectionStatus.CONNECTED
+        });
+        
+        this.eventEmitter.emit(Events.MARK_WORK_AS_DONE_FOR_ORGANIZATION_LEAD, linkedinAction.organizationLeadId);
     }
 }
