@@ -46,9 +46,11 @@ export class WorkflowRepository {
             startNode.isStartingNode = true;
             const newNode = await this.recursiveCreate(startNode,workflow,queryRunner);
             await queryRunner.commitTransaction();
+            await queryRunner.release();
             return newNode;
         } catch (error) {
             await queryRunner.rollbackTransaction();
+            await queryRunner.release();
             throw error;
         }
     }
