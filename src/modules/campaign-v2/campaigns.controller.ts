@@ -98,4 +98,14 @@ export class CampaignController {
   ) {
     return this.campaignV2Service.getCampaignStatistics( userOrganizationIds, parentId )
   }
+
+  @Role([ Roles.SUPER_USER, Roles.ORGANIZATION_OWNER, Roles.ORGANIZATION_MEMBER, Roles.ORGANIZATION_ADMIN ])
+  @Post("/change-status/:campaignId")
+  async changeCampaignStatus(
+    @Param("campaignId") campaignId:number,
+    @Body("isActive") isActive:boolean,
+    @UserOrganizationsPermissions() userOrganizationIds:number[]
+  ) {
+    return this.campaignV2Service.activateDeactivateCampaign(campaignId,isActive,userOrganizationIds)
+  }
 }

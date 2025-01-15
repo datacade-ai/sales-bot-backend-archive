@@ -289,7 +289,7 @@ export class CampaignsV2Service {
         return campaign
     }
 
-    @Cron(CronExpression.EVERY_DAY_AT_MIDNIGHT)
+    @Cron(CronExpression.EVERY_DAY_AT_1AM)
     async startProcess(){
 
         if (['local','development'].includes( this.environment )) {
@@ -300,25 +300,28 @@ export class CampaignsV2Service {
             .createQueryBuilder('campaign')
             .leftJoinAndSelect('campaign.baseColumn.userOrganization', 'userOrganization')
             .where('DATE(campaign.lastProcessedAt) < DATE(:threshold)', { threshold: new Date().toISOString().split('T')[0] })
-            .getOne();
-            
-        if (unprocessedCampaigns && ! this.isFindLeadsV2Enabled) {
-            this.eventEmitter.emit(Events.PROCESS_CAMPAIGNS, {campaignId: unprocessedCampaigns.id,organizationId: unprocessedCampaigns.baseColumn.userOrganization.organizationId});
-        }
+            .andWhere('campaign.isCurrent = true')
+            .andWhere('campaign.isActive = true')
+            .andWhere('campaign.isDeleted = false')
+            .getMany();
 
-        if ( unprocessedCampaigns && this.isFindLeadsV2Enabled) {
-            const campaignDetails:CampaignLeadGenerationDto = {
-                campaign: unprocessedCampaigns,
-                organizationId: unprocessedCampaigns.baseColumn.userOrganization.organizationId,
-                isNewCampaign: false
+        console.log("UNPROCESSED CAMPAIGNS =>",unprocessedCampaigns)
+         for (const campaign of unprocessedCampaigns) {
+            try {
+                const campaignDetails:CampaignLeadGenerationDto = {
+                    campaign: campaign,
+                    organizationId: campaign.baseColumn.userOrganization.organizationId,
+                    isNewCampaign: false
+                }
+
+                this.eventEmitter.emit(Events.CREATED_CAMPAIGN_V2, campaignDetails);
+                await this.campaignRepository.update( { id: campaign.id }, { lastProcessedAt: new Date() }).catch((error)=>{
+                    throw new BadRequestException(error)
+                })
+            } catch (error) {
+                this.logger.error(error)
             }
-
-            this.eventEmitter.emit(Events.CREATED_CAMPAIGN_V2, campaignDetails );
         }
-
-        await this.campaignRepository.update( { id: unprocessedCampaigns.id }, { lastProcessedAt: new Date() }).catch((error)=>{
-            throw new BadRequestException(error)
-        })
     }
 
     async notifyUserForLeadCreation(payload: LeadNotificationDto){
@@ -553,5 +556,20 @@ export class CampaignsV2Service {
         }
 
         this.eventEmitter.emit(Events.UPLOAD_LEAD_LIST, payload)
+    }
+
+    async activateDeactivateCampaign(campaignId: number, isActive: boolean, userOrganizationIds: number[]) {
+        const result = await this.campaignRepository.update(
+            { id: campaignId, baseColumn: { userOrganizationId: In(userOrganizationIds) } },
+            { isActive }
+        ).catch((error) => {
+            throw new BadRequestException(error)
+        });
+
+        if (result.affected === 0) {
+            throw new BadRequestException('Campaign not found or user does not have permission to modify it');
+        }
+
+        return result;
     }
 }
