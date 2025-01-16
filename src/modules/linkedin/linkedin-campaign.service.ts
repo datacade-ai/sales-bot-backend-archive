@@ -21,7 +21,18 @@ export class LinkedinCampaignService {
 
     async selectLeastActiveLinkedinAccountByOrganizationLeadId(organizationLeadId: number): Promise<LinkedinCampaign> {
         const accounts = await this.linkedinCampaignRepository.getLinkedinAccountsByOrganizationLeadId(organizationLeadId);
+        
+        if (!accounts.length) {
+            return null;
+        }
+
         const pendingActions = await this.linkedinActionsService.getPendingActionsPerLinkedinAccount(accounts.map(account => account.linkedinAccountId));
+        
+        if (! pendingActions.length) {
+            const randomIndex = Math.floor(Math.random() * accounts.length);
+            return accounts[randomIndex];
+        }
+
         return accounts.find(account => pendingActions[0].linkedinAccountId === account.linkedinAccountId);
     }
 }

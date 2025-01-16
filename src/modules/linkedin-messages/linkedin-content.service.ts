@@ -68,7 +68,7 @@ export class LinkedinContentService {
         this.eventEmitter.emit(Events.CREATE_LINKEDIN_ACTION, data);
     }
 
-    @OnEvent(Events.CREATE_LINKEDIN_CONNECTION)
+    @OnEvent(Events.CREATE_JOB_FOR_LINKEDIN_CONNECTION)
     async linkedinConnectionWithMessageRequestHandler(organizationLeadId: number): Promise<void> {
         let campaignId:number;
         const linkedinContent = await this.linkedinContentRepository.getConnectionMessageByOrganizationLeadId(organizationLeadId);

@@ -11,15 +11,21 @@ import { QueueMessageGroup } from "../messaging-queue/enum/sqs-messages-groups.e
 import { EventEmitter2 } from "@nestjs/event-emitter";
 import { Events } from "src/events/events.enum";
 import { Cron, CronExpression } from "@nestjs/schedule";
+import { ConfigService } from "@nestjs/config";
 
 @Injectable()
 export class LinkedinAccountService {
+    private queueName: string;
+
     constructor(
         private readonly linkedinAccountRepository: LinkedinAccountRepository,
         private readonly linkedinCommunicationService: LinkedinCommunicationService,
         private readonly linkedinActionsRepository: LinkedinActionsRepository,
         private readonly eventEmitter: EventEmitter2,
-    ) {}
+        private readonly configService: ConfigService   
+    ) {
+        this.queueName = this.configService.get<string>( "AWS_BACKEND_SQS_QUEUE_NAME_LINKEDIN", "" );
+    }
 
     async createLinkedinAccount(linkedinAccount: CreateLinkedinAccountDto): Promise<LinkedinAccount> {
         const uniqueId = await this.linkedinCommunicationService.createLinkedinAccount(linkedinAccount);
@@ -63,7 +69,8 @@ export class LinkedinAccountService {
                     payload: sessionBlueprint,
                     deduplicationId: v4(),
                     groupId: QueueMessageGroup.LINKEDIN,
-                    isParallelGroup: false
+                    isParallelGroup: false,
+                    queueName: this.queueName
                 }
                 
                 this.eventEmitter.emit(Events.SEND_MESSAGE_TO_QUEUE, data);

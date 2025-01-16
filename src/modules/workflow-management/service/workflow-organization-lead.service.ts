@@ -83,14 +83,13 @@ export class WorkflowOrganizationLeadService{
 
     async triggerNextNode(organizationLeadWorkflow:OrganizationLeadWorkflow , edge:TreeEdge ){
         const nextNodeId = edge === TreeEdge.YES 
-        ? organizationLeadWorkflow.workflow.onSuccess.id
-        : organizationLeadWorkflow.workflow.onFailure.id
+            ? organizationLeadWorkflow.workflow.onSuccess?.id || null
+            : organizationLeadWorkflow.workflow.onFailure?.id || null
 
-        if(! nextNodeId ){
+        if(!nextNodeId){
             await this.workflowOrganizationLeadRepository.updateByOrganizationLeadId(organizationLeadWorkflow.organizationLeadId, { 
                 status:OrganizationLeadWorkflowStatus.COMPLETED
-            } )
-
+            })
             return
         }
 

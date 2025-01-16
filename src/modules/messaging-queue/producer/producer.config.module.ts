@@ -20,8 +20,8 @@ import { TypeOrmModule } from "@nestjs/typeorm";
       useFactory: async( configService: ConfigService ): Promise<SqsOptions> => {
         const queueName = configService.get<string>( "AWS_BACKEND_SQS_QUEUE_NAME", "" );
         const queueUrl = configService.get<string>( "AWS_BACKEND_SQS_QUEUE_URL", "" );
-        // const queueUrlLinkedin = configService.get<string>( "AWS_BACKEND_SQS_QUEUE_URL_LINKEDIN", "" );
-        // const queueNameLinkedin = configService.get<string>( "AWS_BACKEND_SQS_QUEUE_NAME_LINKEDIN", "" );
+        const queueUrlLinkedin = configService.get<string>( "AWS_BACKEND_SQS_QUEUE_URL_LINKEDIN", "" );
+        const queueNameLinkedin = configService.get<string>( "AWS_BACKEND_SQS_QUEUE_NAME_LINKEDIN", "" );
 
         return {
           consumers: [],
@@ -29,6 +29,17 @@ import { TypeOrmModule } from "@nestjs/typeorm";
             {
               name: queueName,
               queueUrl,
+              sqs: new SQSClient( {
+                credentials:{
+                  accessKeyId: configService.get<string>( "AWS_ACCESS_KEY_ID", "" ),
+                  secretAccessKey: configService.get<string>( "AWS_SECRET_ACCESS_KEY", "" ),
+                },
+                region: configService.get<string>( "AWS_SQS_REGION", "" ),
+              } )
+            },
+            {
+              name: queueNameLinkedin,
+              queueUrl: queueUrlLinkedin,
               sqs: new SQSClient( {
                 credentials:{
                   accessKeyId: configService.get<string>( "AWS_ACCESS_KEY_ID", "" ),

@@ -422,7 +422,7 @@ export class GeneratedMessageService {
         }
 
         const followup = followups.find(followup => followup.status === FollowupStatus.PENDING)
-
+        
         const scheduleFollowUpDto:ScheduleFollowUpDto = {
             generatedMessageId: message.id,
             order: followup.followupNumber
