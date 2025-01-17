@@ -85,7 +85,7 @@ export class GenerateEmailService {
             pain_point: generateEmailDto.pain_point,
             key_feature: generateEmailDto.key_feature,
             proof_point: generateEmailDto.proof_point,
-            research: "Global Manufacturing Inc. has been at the forefront of adopting cutting-edge technologies in their production processes. They have recently invested heavily in AI and machine learning solutions to optimize their manufacturing operations. Their COO, Jane Doe, has been vocal about the company's commitment to digital transformation, particularly in areas of predictive maintenance and quality control. Global Manufacturing Inc. has seen a 15% reduction in unplanned downtime and a 20% increase in overall equipment effectiveness (OEE) since implementing AI-driven systems. They are currently exploring advanced robotics and IoT integration to further streamline their supply chain and improve real-time decision-making capabilities.",
+            research: "",
             approach: {
                 tone: tone.prompt,
                 personality: personality.prompt,
