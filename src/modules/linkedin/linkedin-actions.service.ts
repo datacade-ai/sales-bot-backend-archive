@@ -41,7 +41,8 @@ export class LinkedinActionsService {
             const data:CreateLinkedinConnectionDto = {
                 linkedinAccountId: action.linkedinAccountId,
                 organizationLeadId: action.organizationLeadId,
-                campaignId: action.campaignId
+                campaignId: action.campaignId,
+                content: action?.actionContent?.body || ""
             }
             this.logger.debug(`Creating linkedin connection for action ${actionId}`);
 

@@ -40,6 +40,7 @@ export class LinkedinConnectionsRepository {
             },
             select: {
                 id: true,
+                content: true,
                 organizationLead: {
                     lead: {
                         id: true,

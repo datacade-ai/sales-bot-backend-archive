@@ -34,4 +34,7 @@ export class LinkedinConnections extends BaseEntity {
 
     @Column({name:"status", default: LinkedinConnectionStatus.PENDING})
     status: LinkedinConnectionStatus;
+
+    @Column({name:"content", nullable: true})
+    content: string;
 }

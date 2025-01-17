@@ -455,7 +455,7 @@ export class LeadManagementService {
                 leadStatus: [FilterOperator.EQ],
                 createdAt: [FilterOperator.BTW, FilterOperator.GT, FilterOperator.LT]
             },
-            select: ['id', 'createdAt', 'leadStatus', 'lead','lead.firstName','lead.lastName','lead.email','lead.photoURL'],
+            select: ['id', 'createdAt', 'leadStatus', 'lead','lead.firstName','lead.lastName','lead.email','lead.photoURL','lastContactedAt'],
             relations: {
                 lead: true
             }

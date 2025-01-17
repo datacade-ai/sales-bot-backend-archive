@@ -272,12 +272,22 @@ export class ThreadManagerService {
                 }
             },
             relations: {
-                communications: true
+                communications: true,
+                generatedMessage: {
+                    campaign: true
+                }
             },
             select: {
                 id: true,
                 threadId: true,
                 sentTo: true,
+                isRead: true,
+                classificationType: true,
+                generatedMessage:{
+                    id: true,
+                    subject: true,
+                    campaign: {}
+                },
                 communications: {
                     id: true,
                     body: true,
