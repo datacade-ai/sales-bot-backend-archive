@@ -15,4 +15,32 @@ export class LinkedinMessagesRepository {
         const newLinkedinMessage = this.linkedinMessagesRepository.create(linkedinMessage);
         return this.linkedinMessagesRepository.save(newLinkedinMessage);
     }
+
+    async getMessagesByOrganizationLeadId(organizationLeadId: number): Promise<LinkedinMessages[]> {
+        return this.linkedinMessagesRepository.find({
+            where: {
+                organizationLeadId
+            },
+            relations: {
+                organizationLead: {
+                    lead: true
+                }
+            },
+            select: {
+                id: true,
+                organizationLead: {
+                    lead: {
+                        id: true,
+                        firstName: true,
+                        lastName: true,
+                        email: true,
+                        linkedinURL: true
+                    }
+                },
+                content: true,
+                createdAt: true,
+                updatedAt: true
+            }
+        });
+    }
 }

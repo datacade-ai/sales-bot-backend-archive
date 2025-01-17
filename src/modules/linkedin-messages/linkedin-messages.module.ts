@@ -12,6 +12,7 @@ import { LinkedinContentRepository } from './repositories/linkedin-content.repos
 import { LinkedinContentService } from './linkedin-content.service';
 import { LinkedinContent } from './entities/linkedin-content.entity';
 import { LeadManagementModule } from '../lead-management/leadManagement.module';
+import { MeassageStorageModule } from '../mail/meassage-storage/meassage-storage.module';
 
 @Module({
     imports: [TypeOrmModule.forFeature([
@@ -20,7 +21,8 @@ import { LeadManagementModule } from '../lead-management/leadManagement.module';
         LinkedinContent
     ]), 
     LinkedinModule,
-    LeadManagementModule
+    LeadManagementModule,
+    MeassageStorageModule
     ],
     providers: [
         LinkedinMessagesService, 
@@ -30,7 +32,7 @@ import { LeadManagementModule } from '../lead-management/leadManagement.module';
         LinkedinContentService,
         LinkedinContentRepository
     ],
-    exports: [LinkedinMessagesService, LinkedinContentService],
+    exports: [LinkedinMessagesService, LinkedinContentService, LinkedinConnectionService],
     controllers: [LinkedinMessagesController]
 })
 export class LinkedinMessagesModule {}

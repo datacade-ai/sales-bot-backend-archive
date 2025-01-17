@@ -1,4 +1,4 @@
-import { Controller } from "@nestjs/common";
+import { Controller, Get, Query } from "@nestjs/common";
 import { LinkedinMessagesService } from "./linkedin-messages.service";
 import { LinkedinMessages } from "./entities/linkedin-messages.entity";
 import { Body, Post } from "@nestjs/common";
@@ -6,13 +6,17 @@ import { SkipAuth, SkipOrganization, SkipPermission } from "src/guards/skip.deco
 import { ExternalCreateLinkedinMessageDto } from "./dto/create-linkedin-message.dto";
 import { ProcessLinkedinConnectionDto } from "./dto/create-linkedin-connection.dto";
 import { LinkedinConnectionService } from "./linkedin-connection.service";
+import { PaginateQuery } from "nestjs-paginate";
+import { LinkedinContentService } from "./linkedin-content.service";
+import { UserOrganizationsPermissions } from "src/common/decorators/permission.decorator";
 
 
 @Controller("linkedin-messages")
 export class LinkedinMessagesController {
     constructor(
         private readonly linkedinMessagesService: LinkedinMessagesService,
-        private readonly linkedinConnectionService: LinkedinConnectionService
+        private readonly linkedinConnectionService: LinkedinConnectionService,
+        private readonly linkedinContentService: LinkedinContentService
     ) {}
 
     @Post("create")
@@ -29,5 +33,13 @@ export class LinkedinMessagesController {
     @SkipPermission()
     async acceptedConnection(@Body() data: ProcessLinkedinConnectionDto) {
         await this.linkedinConnectionService.acceptConnections(data);
+    }
+
+    @Get("get-communications")
+    async getCommunications(
+        @UserOrganizationsPermissions() userOrganizationIds: number[],
+        @Query() query: PaginateQuery
+    ) {
+        return this.linkedinContentService.getLinkedinCommunications(userOrganizationIds, query);
     }
 }

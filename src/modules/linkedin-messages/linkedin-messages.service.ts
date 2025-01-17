@@ -46,4 +46,8 @@ export class LinkedinMessagesService {
         this.eventEmitter.emit(Events.MARK_WORK_AS_DONE_FOR_ORGANIZATION_LEAD, linkedinAction.organizationLeadId);
         return this.linkedinMessagesRepository.createLinkedinMessage(data);
     }
+
+    async getMessagesByOrganizationLeadId(organizationLeadId: number): Promise<LinkedinMessages[]> {
+        return this.linkedinMessagesRepository.getMessagesByOrganizationLeadId(organizationLeadId);
+    }
 }

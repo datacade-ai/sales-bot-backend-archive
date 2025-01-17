@@ -442,4 +442,25 @@ export class LeadManagementService {
         const organizationLead = await this.getOrganizationLeadByLeadIdAndCampaignId(payload.leadId,payload.campaignId)
         this.eventEmitter.emit(Events.TRIGGER_NEXT_NODE_ON_SUCCESS, organizationLead)
     }
+
+    async getPaginatedOrganizationLeads(userOrganizationIds: number[], query: PaginateQuery) {
+        const organizationLeads = await paginate(query, this.organizationLeadRepository, {
+            where: {
+                userOrganizationId: In(userOrganizationIds),
+                leadStatus: In([LeadStatus.CONTACTED, LeadStatus.REPLIED])
+            },
+            sortableColumns: ['createdAt', 'leadStatus'],
+            defaultSortBy: [['createdAt', 'DESC']],
+            filterableColumns: {
+                leadStatus: [FilterOperator.EQ],
+                createdAt: [FilterOperator.BTW, FilterOperator.GT, FilterOperator.LT]
+            },
+            select: ['id', 'createdAt', 'leadStatus', 'lead','lead.firstName','lead.lastName','lead.email','lead.photoURL'],
+            relations: {
+                lead: true
+            }
+        });
+        
+        return organizationLeads
+    }
 }
