@@ -89,7 +89,8 @@ export class LinkedinAccountService {
                 },
                 deduplicationId: v4(),
                 groupId: QueueMessageGroup.LINKEDIN_CHECK_CONNECTION,
-                isParallelGroup: false
+                isParallelGroup: false,
+                queueName: this.queueName
             }
             
             this.eventEmitter.emit(Events.SEND_MESSAGE_TO_QUEUE, data);
@@ -108,5 +109,8 @@ export class LinkedinAccountService {
     async getAccounts(userOrganizationIds:number[],organizationId:number){
         return this.linkedinAccountRepository.findLinkedinAccountsByUserOrganizationId(userOrganizationIds,organizationId)
     }
-    
+
+    async informTokenIssue(accountId:string){
+        this.eventEmitter.emit(Events.LINKEDIN_TOKEN_ISSUE_EMAIL, accountId);
+    }
 }
