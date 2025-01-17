@@ -1,4 +1,4 @@
-import { Injectable } from "@nestjs/common";
+import { Injectable, NotFoundException } from "@nestjs/common";
 import { LinkedinContentRepository } from "./repositories/linkedin-content.repository";
 import { CreateLinkedinContentDto } from "./dto/create-linkedin-content.dto";
 import { LinkedinContent } from "./entities/linkedin-content.entity";
@@ -10,6 +10,10 @@ import { LinkedinActionType } from "../linkedin/entities/linkedin-actions.entity
 import { Events } from "src/events/events.enum";
 import { LinkedinActionsService } from "../linkedin/linkedin-actions.service";
 import { LeadManagementService } from "../lead-management/leadManagement.service";
+import { LinkedinMessagesService } from "./linkedin-messages.service";
+import { LinkedinConnectionService } from "./linkedin-connection.service";
+import { PaginateQuery } from "nestjs-paginate";
+import { ThreadManagerService } from "../mail/meassage-storage/threadManager.service";
 
 @Injectable()
 export class LinkedinContentService {
@@ -18,7 +22,10 @@ export class LinkedinContentService {
         private readonly eventEmitter: EventEmitter2,
         private readonly linkedinCampaignService: LinkedinCampaignService,
         private readonly linkedinActionsService: LinkedinActionsService,
-        private readonly leadManagementService: LeadManagementService
+        private readonly leadManagementService: LeadManagementService,
+        private readonly linkedinMessagesService: LinkedinMessagesService,
+        private readonly linkedinConnectionService: LinkedinConnectionService,
+        private readonly threadManagerService: ThreadManagerService
     ) {}
 
     async bulkCreateLinkedinContent(linkedinContent: CreateLinkedinContentDto[]): Promise<LinkedinContent[]> {
@@ -88,6 +95,29 @@ export class LinkedinContentService {
         }
 
         this.eventEmitter.emit(Events.CREATE_LINKEDIN_ACTION, data);
+    }
+
+    async getCommunicationsList(userOrganizationIds: number[], query: PaginateQuery){
+        const organizationLeads = await this.leadManagementService.getPaginatedOrganizationLeads(userOrganizationIds, query);
+        return organizationLeads;
+    }
+
+    async getCommunicationDetails(organizationLeadId: number) {
+        const organizationLead = await this.leadManagementService.getOrganizationLeadById(organizationLeadId);
+        
+        if (!organizationLead || !organizationLeadId) {
+            throw new NotFoundException("Organization lead not found");
+        }
+
+        const messages = await this.linkedinMessagesService.getMessagesByOrganizationLeadId(organizationLead.id);
+        const connections = await this.linkedinConnectionService.getConnectionsByOrganizationLeadId(organizationLead.id);
+        const threads = await this.threadManagerService.getThreadsByOrganizationLeadId(organizationLead.id);
+
+        return  {
+            messages,
+            connections,
+            threads
+        }
     }
 }
 

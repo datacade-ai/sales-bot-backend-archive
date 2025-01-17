@@ -15,6 +15,7 @@ import { EmailDto } from "../dto/email.dto";
 import { OnEvent } from "@nestjs/event-emitter";
 import { Events } from "src/events/events.enum";
 import { ClassificationType } from "src/modules/ai-communication/enum/classfication-type.enum";
+import { LeadManagementService } from "src/modules/lead-management/leadManagement.service";
 
 @Injectable()
 export class ThreadManagerService {
@@ -36,6 +37,9 @@ export class ThreadManagerService {
 
         @InjectRepository(EmailThreadCommunication)
         private emailThreadCommunicationRepository: Repository<EmailThreadCommunication>,
+
+        @Inject(LeadManagementService)
+        private leadManagementService: LeadManagementService
     ) {}
 
     async getThreadForUser( userOrganizationIds:number[], classificationTypes?: ClassificationType[] ) {
@@ -255,4 +259,36 @@ export class ThreadManagerService {
 
         return sentEmail;
     }
-}
+
+    async getThreadsByOrganizationLeadId(organizationLeadId: number) {
+        const threads = await this.threadRepository.find({
+            where: {
+                generatedMessage: {
+                    campaign: {
+                        organizationLeads: {
+                            id: organizationLeadId
+                        }
+                    }
+                }
+            },
+            relations: {
+                communications: true
+            },
+            select: {
+                id: true,
+                threadId: true,
+                sentTo: true,
+                communications: {
+                    id: true,
+                    body: true,
+                    isIncoming: true,
+                    thread: {
+                        id: true,
+                    }
+                }
+            }
+        });
+
+        return threads;
+    }
+} 

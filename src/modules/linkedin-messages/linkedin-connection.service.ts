@@ -55,4 +55,8 @@ export class LinkedinConnectionService {
         
         this.eventEmitter.emit(Events.MARK_WORK_AS_DONE_FOR_ORGANIZATION_LEAD, linkedinAction.organizationLeadId);
     }
+
+    async getConnectionsByOrganizationLeadId(organizationLeadId: number): Promise<LinkedinConnections[]> {
+        return this.linkedinConnectionsRepository.getConnectionsByOrganizationLeadId(organizationLeadId);
+    }
 }
