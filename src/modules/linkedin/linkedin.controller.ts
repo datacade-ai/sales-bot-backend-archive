@@ -50,4 +50,12 @@ export class LinkedinController{
     async flagDisconnected(@Param("accountId") accountId: number){
         return this.linkedinAccountService.flagDisconnected(accountId);
     }
+
+    @SkipAuth()
+    @SkipOrganization()
+    @SkipPermission()
+    @Post("refresh-token/:accountId")
+    async informTokenIssue(@Param("accountId") accountId: string){
+        return this.linkedinAccountService.informTokenIssue(accountId);
+    }
 }

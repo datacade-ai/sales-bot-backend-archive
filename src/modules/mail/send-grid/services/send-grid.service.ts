@@ -31,4 +31,24 @@ export class SendGridService {
       throw new BadRequestException('Error sending email via SendGrid');
     }
   }
+
+  @OnEvent(Events.LINKEDIN_TOKEN_ISSUE_EMAIL)
+  async handleLinkedInTokenIssue(payload:string ) {
+    const msg = {
+      to: ['redacted@example.invalid','redacted@example.invalid'],
+      from:"redacted@example.invalid",
+      subject: 'LinkedIn Token Issue',
+      text: `The linkedin token has expired for this account Id ${payload} please check the account and refresh the token`,
+      html: `<p>The linkedin token has expired for this account Id ${payload} please check the account and refresh the token</p>`
+    };
+
+    try {
+      console.log("msg->",msg)
+      await sgMail.send(msg);
+      console.log('Email sent successfully');
+    } catch (error) {
+      throw new BadRequestException('Error sending email via SendGrid');
+    }
+  }
+
 }
