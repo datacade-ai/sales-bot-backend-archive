@@ -260,6 +260,41 @@ export class ThreadManagerService {
         return sentEmail;
     }
 
+    async getOrganizationLeadThreadDetails(organizationLeadId: number) {
+        const thread = await this.threadRepository.findOne({
+                where: {
+                    generatedMessage: {
+                        campaign: {
+                            organizationLeads: {
+                                id: organizationLeadId
+                            }
+                        }
+                    }
+                },
+                select:{
+                    id: true,
+                    isRead: true,
+                    sentTo: true,
+                    classificationType: true,
+                    lastInteractedAt: true,
+                    mailboxAccountId: true,
+                    generatedMessage: {
+                        id: true,
+                        subject: true,
+                        campaign: {}
+                    }
+                },
+                relations:{
+                    generatedMessage: true
+                },
+                order:{
+                    lastInteractedAt: "DESC"
+                }
+            });
+
+        return thread;
+    }
+
     async getThreadsByOrganizationLeadId(organizationLeadId: number) {
         const threads = await this.threadRepository.find({
             where: {

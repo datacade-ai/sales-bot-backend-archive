@@ -99,6 +99,12 @@ export class LinkedinContentService {
 
     async getCommunicationsList(userOrganizationIds: number[], query: PaginateQuery){
         const organizationLeads = await this.leadManagementService.getPaginatedOrganizationLeads(userOrganizationIds, query);
+
+        for (const organizationLead of organizationLeads.data) {
+            const thread = await this.threadManagerService.getOrganizationLeadThreadDetails(organizationLead.id);
+            organizationLead["info"] = thread;
+        }
+
         return organizationLeads;
     }
 
