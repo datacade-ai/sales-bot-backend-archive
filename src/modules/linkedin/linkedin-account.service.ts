@@ -28,8 +28,8 @@ export class LinkedinAccountService {
     }
 
     async createLinkedinAccount(linkedinAccount: CreateLinkedinAccountDto): Promise<LinkedinAccount> {
-        const uniqueId = await this.linkedinCommunicationService.createLinkedinAccount(linkedinAccount);
-        const linkedinAccountData = {...linkedinAccount, uniqueId};
+        const profileDetails     = await this.linkedinCommunicationService.createLinkedinAccount(linkedinAccount);
+        const linkedinAccountData = {...linkedinAccount, uniqueId: profileDetails.id, imageUrl: profileDetails.image_url, name: profileDetails.name};
         return this.linkedinAccountRepository.createLinkedinAccount(linkedinAccountData);
     }
 
@@ -75,7 +75,6 @@ export class LinkedinAccountService {
                 
                 this.eventEmitter.emit(Events.SEND_MESSAGE_TO_QUEUE, data);
             }
-            
     }
 
     @Cron(CronExpression.EVERY_DAY_AT_MIDNIGHT)

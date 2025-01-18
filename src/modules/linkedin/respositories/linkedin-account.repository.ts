@@ -80,7 +80,9 @@ export class LinkedinAccountRepository {
                 isActive:true,
                 dailyConnectionCapacity:true,
                 dailyMessageCapacity:true,
-                isDisconnected:true
+                isDisconnected:true,
+                imageUrl:true,
+                name:true
             }
         })
     }

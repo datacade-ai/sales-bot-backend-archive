@@ -15,7 +15,7 @@ import { SaveResearchBodyDto } from "./dto/save-research-body.dto";
 import { NotificationDto } from "../events/dto/notification.dto";
 import { NotificationMessage, NotificationType } from "src/common/enum/user-notification.enum";
 import { LeadStatus } from "./enum/lead-status.enum";
-import { UpdateOrganizationLeadDto } from "./dto/update-lead-dto";
+import { UpdateOrganizationLeadByIdDto, UpdateOrganizationLeadDto } from "./dto/update-lead-dto";
 import { LeadRepository } from "./services/lead.repository";
 import { CreateLeadListDto } from "./dto/create-lead-list.dto";
 import { Lead } from "./entities/leads.entity";
@@ -50,6 +50,18 @@ export class LeadManagementService {
         await this.organizationLeadRepository.update({
             leadId,
             campaignId
+        },{
+            ...organizationLeadUpdate
+        }).catch((error)=>{
+            throw new BadRequestException(error)
+        })
+    }
+
+    @OnEvent(Events.UPDATE_ORGANIZATION_LEAD_BY_ID)
+    async updateOrganizationLeadById(payload:UpdateOrganizationLeadByIdDto){
+        const { organizationLeadId, organizationLeadUpdate } = payload
+        await this.organizationLeadRepository.update({
+            id: organizationLeadId
         },{
             ...organizationLeadUpdate
         }).catch((error)=>{
@@ -463,4 +475,5 @@ export class LeadManagementService {
         
         return organizationLeads
     }
+
 }
