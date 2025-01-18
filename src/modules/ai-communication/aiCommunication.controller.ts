@@ -56,7 +56,7 @@ export class AiCommunicationController {
         try {
             await this.aiCommunicationService.handleError(error);
             return {
-                message: "Email saved successfully"
+                message: "Error handled successfully"
             }
         } catch (error) {
             throw new BadRequestException(error.message);

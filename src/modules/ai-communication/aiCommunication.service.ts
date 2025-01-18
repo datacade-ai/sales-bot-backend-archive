@@ -19,6 +19,7 @@ import { CampaignLeadGenerationDto } from "./dto/campaign-lead-generation.dto";
 import { ResearchParamsDto } from "./dto/research-param.dto";
 import { FindLeadsRequestDto } from "../campaign-v2/dto/ocean-search-params.dto";
 import { ResearchRequestDto } from "./dto/researc--request.dto";
+import { LeadStatus } from "../lead-management/enum/lead-status.enum";
 
 @Injectable()
 export class AiCommunicationService {
@@ -228,11 +229,17 @@ export class AiCommunicationService {
         this.eventEmitter.emit(Events.SEND_MESSAGE_TO_QUEUE, queueMessage);
     }
 
-
     async handleError(handleErrorBody:HandleErrorBody){
         const { context, error} = handleErrorBody;
         switch(error){
             case ErrorEvents.ERROR_ON_RESEARCH:
+
+                this.eventEmitter.emit(Events.UPDATE_ORGANIZATION_LEAD_BY_ID, {
+                    organizationLeadId: context.organizationLeadId,
+                    organizationLeadUpdate: {
+                        leadStatus: LeadStatus.ERROR_ON_RESEARCH
+                    }
+                })
                 this.eventEmitter.emit(Events.START_RESEARCH_EVENT, context.organizationLeadId)
                 break;
             

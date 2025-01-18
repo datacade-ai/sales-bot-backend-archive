@@ -125,7 +125,6 @@ export class LeadTransaction {
 
     @OnEvent(Events.START_RESEARCH_EVENT)
     async startResearchEvent(organizationLeadId:number){
-
         this.logger.log("starting research event")
         const queryRunner = new CustomQueryRunner();
         await this.generateResearch(queryRunner,organizationLeadId)
