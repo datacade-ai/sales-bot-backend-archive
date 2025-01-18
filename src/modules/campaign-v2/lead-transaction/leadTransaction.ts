@@ -273,12 +273,16 @@ export class LeadTransaction {
 
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     formatTalkingPoints(talkingPoints: Record<string, any>) {
-        const basicInfo = talkingPoints.basic_info || [];
-        const researchResults = talkingPoints.research_results || [];
-        
-        return [...basicInfo, ...researchResults]
+        if (!talkingPoints?.research_report) {
+            const basicInfo = talkingPoints.basic_info || [];
+            const researchResults = talkingPoints.research_results || [];
+            
+            return [...basicInfo, ...researchResults]
             .map(point => `question: ${point.question} answer: ${point.answer}`)
             .join('\n');
+        } else {
+            return talkingPoints.research_report
+        }
     }
 
 
