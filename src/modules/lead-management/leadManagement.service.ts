@@ -153,7 +153,8 @@ export class LeadManagementService {
                     lastCommunication: item.lastContactedAt,
                     communicationHistory: communications[item.id],
                     organizationLeadCreatedAt: item.createdAt,
-                    leadStatus: item.leadStatus
+                    leadStatus: item.leadStatus,
+                    leadTitle: item.lead.title
                 }
             })
 

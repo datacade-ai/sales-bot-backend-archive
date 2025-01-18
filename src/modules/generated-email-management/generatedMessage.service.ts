@@ -346,7 +346,9 @@ export class GeneratedMessageService {
             where:{
                 campaignId: campaignId,
                 leadId: leadId,
-                status: EmailStatus.PENDING
+                status: EmailStatus.PENDING,
+                isDeleted: false,
+                isCurrent: true
             }
         }).catch((error)=>{
             throw new BadRequestException(error)

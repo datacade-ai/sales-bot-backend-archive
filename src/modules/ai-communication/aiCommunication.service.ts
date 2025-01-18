@@ -208,7 +208,7 @@ export class AiCommunicationService {
             company_name: params.companyName,
             lead_name: params.leadName,
             lead_title: params.leadTitle,
-            product_service: params.productServiceName,
+            product_service: params.productName,
             product_service_name: params.productServiceName,
             product_description: params.productDescription,
             key_features: params.keyFeatures,
