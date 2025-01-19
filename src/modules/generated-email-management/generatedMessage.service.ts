@@ -437,7 +437,11 @@ export class GeneratedMessageService {
 
     @OnEvent(Events.EMAIL_HANDLER_FOR_ORGANIZATION_LEAD)
     async emailHandlerForOrganizationLead(organizationLeadId:number){
+        this.logger.debug(`Starting email handler for organization lead: ${organizationLeadId}`);
+        
         const organizationLead = await this.leadManagementService.getOrganizationLeadById(organizationLeadId)
+        this.logger.debug(`Found organization lead with leadId: ${organizationLead.leadId}, campaignId: ${organizationLead.campaignId}`);
+        
         const { leadId, campaignId } = organizationLead
         const message = await this.findWorkflowMessagesByLeadIdAndCampaignId(leadId,campaignId)
 
@@ -445,20 +449,24 @@ export class GeneratedMessageService {
             this.logger.error(`Message not found for organization lead: ${organizationLeadId}`)
             return
         }
+        this.logger.debug(`Found message with id: ${message.id}, status: ${message.status}`);
 
         const { followups } = message
 
         if ( message.status === EmailStatus.PENDING ){
+            this.logger.debug(`Message is pending, creating schedule for message: ${message.id}`);
             const createScheduleDto:RequestUpdateMessageDto = {
                 generatedMessageId: message.id,
                 isEdited: false,
             }
             
             await this.schedulingService.createSchedule(createScheduleDto)
+            this.logger.debug(`Schedule created successfully for message: ${message.id}`);
             return
         }
 
         const followup = followups.find(followup => followup.status === FollowupStatus.PENDING)
+        this.logger.debug(`Found pending followup: ${followup?.id}, followup number: ${followup?.followupNumber}`);
         
         const scheduleFollowUpDto:ScheduleFollowUpDto = {
             generatedMessageId: message.id,
@@ -466,6 +474,7 @@ export class GeneratedMessageService {
         }
 
         await this.followupService.scheduleFollowup(scheduleFollowUpDto)
+        this.logger.debug(`Followup scheduled successfully for message: ${message.id}, followup: ${followup.id}`);
         return
     }
 }

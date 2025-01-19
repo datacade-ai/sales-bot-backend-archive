@@ -1,4 +1,4 @@
-import { BadRequestException, Injectable } from "@nestjs/common";
+import { BadRequestException, Injectable, Logger } from "@nestjs/common";
 import { WorkflowCampaignService } from "./workflow-campaign.service";
 import { OrganizationLeadWorkflowStatus } from "../enum/workflow-node-status.enum";
 import { OrganizationLeadWorkflow } from "../entities/organization-lead-workflow.entity";
@@ -13,6 +13,8 @@ import { GeneratedMessageService } from "src/modules/generated-email-management/
 
 @Injectable()
 export class WorkflowOrganizationLeadService{
+    private readonly logger = new Logger(WorkflowOrganizationLeadService.name);
+
     constructor(
         private readonly workflowCampaignService:WorkflowCampaignService,
         private readonly workflowOrganizationLeadRepository:WorkflowOrganizationLeadRepository,
@@ -21,6 +23,7 @@ export class WorkflowOrganizationLeadService{
     ){}
 
     async startWorkflowForOrganizationLead(organizationLeadId:number , campaignId:number){
+        this.logger.log(`Starting workflow for organization lead ${organizationLeadId} with campaign ${campaignId}`);
         const campaignWorkflow = await this.workflowCampaignService.getWorkflowByCampaignId(campaignId)
         const { workflow } = campaignWorkflow
 
@@ -38,11 +41,14 @@ export class WorkflowOrganizationLeadService{
 
         await this.workflowOrganizationLeadRepository.createOrganizationLeadWorkflow(organizationLeadWorkflow)
         await this.generatedMessageService.updateStatusForMessagesByOrganizationLeadId(organizationLeadId,EmailStatus.IN_WORKFLOW)
+        this.logger.log(`Workflow started successfully for organization lead ${organizationLeadId}`);
     }
 
     @Cron(CronExpression.EVERY_MINUTE)
     async processPendingWorkflows() {
+        this.logger.debug('Processing pending workflows');
         const pendingWorkflows = await this.workflowOrganizationLeadRepository.findPendingJobs();
+        this.logger.log(`Found ${pendingWorkflows.length} pending workflows to process`);
 
         for (const workflow of pendingWorkflows) {
             const event = getEventForNodeType(workflow.workflow.type)
@@ -53,7 +59,9 @@ export class WorkflowOrganizationLeadService{
 
     @Cron(CronExpression.EVERY_MINUTE)
     async processMaxWaitTime(){
+        this.logger.debug('Processing max wait time for workflows');
         const pendingWorkflows = await this.workflowOrganizationLeadRepository.findExpiredWaitingJobs();
+        this.logger.log(`Found ${pendingWorkflows.length} expired waiting jobs to process`);
         for (const workflow of pendingWorkflows) {
             await this.triggerNextNode(workflow, TreeEdge.NO)
         }
@@ -61,6 +69,7 @@ export class WorkflowOrganizationLeadService{
 
     @OnEvent(Events.MARK_WORK_AS_DONE_FOR_ORGANIZATION_LEAD)
     async markJobAsDoneForOrganizationLead(organizationLeadId:number){
+        this.logger.log(`Marking job as done for organization lead ${organizationLeadId}`);
         const organizationLeadWorkflow = await this.workflowOrganizationLeadRepository.getWorkflowByOrganizationLeadId(organizationLeadId)
 
         if(! organizationLeadWorkflow || organizationLeadWorkflow.maxWaitTime ){
@@ -71,10 +80,12 @@ export class WorkflowOrganizationLeadService{
             maxWaitTime: new Date(Date.now() + organizationLeadWorkflow.workflow.waitTime * 1000 ),
             status:OrganizationLeadWorkflowStatus.WAITING_FOR_REPLY
         } )
+        this.logger.log(`Successfully marked job as done for organization lead ${organizationLeadId}`);
     }
 
     @OnEvent(Events.TRIGGER_NEXT_NODE_ON_SUCCESS)
     async triggerSuccessNode(organizationLeadId:number){
+        this.logger.log(`Triggering success node for organization lead ${organizationLeadId}`);
         const organizationLeadWorkflow = await this.workflowOrganizationLeadRepository.getWorkflowByOrganizationLeadId(organizationLeadId)
 
         if(! organizationLeadWorkflow ){
@@ -82,15 +93,18 @@ export class WorkflowOrganizationLeadService{
         }
 
         await this.triggerNextNode(organizationLeadWorkflow, TreeEdge.YES)
+        this.logger.log(`Successfully triggered next node for organization lead ${organizationLeadId}`);
     }
 
 
     async triggerNextNode(organizationLeadWorkflow:OrganizationLeadWorkflow , edge:TreeEdge ){
+        this.logger.log(`Triggering next node for organization lead ${organizationLeadWorkflow.organizationLeadId} with edge ${edge}`);
         const nextNodeId = edge === TreeEdge.YES 
             ? organizationLeadWorkflow.workflow.onSuccess?.id || null
             : organizationLeadWorkflow.workflow.onFailure?.id || null
 
         if(!nextNodeId){
+            this.logger.log(`Workflow completed for organization lead ${organizationLeadWorkflow.organizationLeadId}`);
             await this.workflowOrganizationLeadRepository.updateByOrganizationLeadId(organizationLeadWorkflow.organizationLeadId, { 
                 status:OrganizationLeadWorkflowStatus.COMPLETED
             })
@@ -103,7 +117,7 @@ export class WorkflowOrganizationLeadService{
            executionTime: new Date(Date.now() + organizationLeadWorkflow.workflow.delayTime * 1000),
            maxWaitTime: null
         } )
-
+        this.logger.log(`Successfully moved to next node for organization lead ${organizationLeadWorkflow.organizationLeadId}`);
         return 
     }
 }
