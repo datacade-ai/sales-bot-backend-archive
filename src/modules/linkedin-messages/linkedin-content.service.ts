@@ -77,32 +77,40 @@ export class LinkedinContentService {
 
     @OnEvent(Events.CREATE_JOB_FOR_LINKEDIN_CONNECTION)
     async linkedinConnectionWithMessageRequestHandler(organizationLeadId: number): Promise<void> {
-        console.log(`[LinkedIn Connection Handler] Starting connection request for organizationLeadId: ${organizationLeadId}`);
-        
-        let campaignId:number;
-        const linkedinContent = await this.linkedinContentRepository.getConnectionMessageByOrganizationLeadId(organizationLeadId);
-        console.log(`[LinkedIn Connection Handler] Retrieved linkedinContent:`, linkedinContent);
-        
-        const account = await this.getLinkedinAccountForOrganizationLead(organizationLeadId);
-        console.log(`[LinkedIn Connection Handler] Selected LinkedIn account:`, account);
-        
-        if (!linkedinContent) {
-            console.log(`[LinkedIn Connection Handler] No connection message found, fetching organizationLead details`);
-            const organizationLead = await this.leadManagementService.getOrganizationLeadById(organizationLeadId);
-            campaignId = organizationLead.campaignId;
-        }
+        try {
+            console.log(`[LinkedIn Connection Handler] Starting connection request for organizationLeadId: ${organizationLeadId}`);
+            
+            let campaignId: number;
+            const linkedinContent = await this.linkedinContentRepository.getConnectionMessageByOrganizationLeadId(organizationLeadId);
+            console.log(`[LinkedIn Connection Handler] Retrieved linkedinContent:`, linkedinContent);
+            
+            const account = await this.getLinkedinAccountForOrganizationLead(organizationLeadId);
+            console.log(`[LinkedIn Connection Handler] Selected LinkedIn account:`, account);
+            
+            if (!linkedinContent) {
+                console.log(`[LinkedIn Connection Handler] No connection message found, fetching organizationLead details`);
+                const organizationLead = await this.leadManagementService.getOrganizationLeadById(organizationLeadId);
+                if (!organizationLead) {
+                    throw new NotFoundException(`Organization lead not found with id: ${organizationLeadId}`);
+                }
+                campaignId = organizationLead.campaignId;
+            }
 
-        const data: CreateLinkedinActionsDto = {
-            linkedinAccountId: account,
-            organizationLeadId: organizationLeadId,
-            actionType: LinkedinActionType.CONNECT,
-            actionContentId: linkedinContent?.id,
-            campaignId: campaignId ?? linkedinContent.organizationLead.campaignId
-        }
-        console.log(`[LinkedIn Connection Handler] Created LinkedIn action data:`, data);
+            const data: CreateLinkedinActionsDto = {
+                linkedinAccountId: account,
+                organizationLeadId: organizationLeadId,
+                actionType: LinkedinActionType.CONNECT,
+                actionContentId: linkedinContent?.id,
+                campaignId: campaignId ?? linkedinContent.organizationLead.campaignId
+            }
+            console.log(`[LinkedIn Connection Handler] Created LinkedIn action data:`, data);
 
-        this.eventEmitter.emit(Events.CREATE_LINKEDIN_ACTION, data);
-        console.log(`[LinkedIn Connection Handler] Emitted CREATE_LINKEDIN_ACTION event`);
+            this.eventEmitter.emit(Events.CREATE_LINKEDIN_ACTION, data);
+            console.log(`[LinkedIn Connection Handler] Emitted CREATE_LINKEDIN_ACTION event`);
+        } catch (error) {
+            console.error(`[LinkedIn Connection Handler] Error processing connection request:`, error);
+            throw error;
+        }
     }
 
     async getCommunicationsList(userOrganizationIds: number[], query: PaginateQuery){
