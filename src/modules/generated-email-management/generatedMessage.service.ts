@@ -52,6 +52,19 @@ export class GeneratedMessageService {
         })
     }
 
+    async findWorkflowMessagesByLeadIdAndCampaignId(leadId:number,campaignId:number){
+        return this.generatedMessageRepository.findOne({
+            where:{
+                leadId,
+                campaignId,
+                status: EmailStatus.IN_WORKFLOW
+            },
+            relations:{
+                followups:true
+            }
+        })
+    }
+    
     async getPendingGeneratedMessages(userOrganizationIds:number[],organizationId:number,page:number,recordsOnPage:number , parentCampaignId:number){
         
         recordsOnPage = recordsOnPage || 10;
@@ -325,6 +338,27 @@ export class GeneratedMessageService {
         return this.generatedMessageRepository.save(messages);
     }
 
+    async updateStatusForMessagesByOrganizationLeadId(organizationLeadId:number,status:EmailStatus){
+        const messages = await this.generatedMessageRepository.find({
+            where:{
+                campaign:{
+                    organizationLeads:{
+                        id:organizationLeadId
+                    }
+                },
+                isDeleted: false,
+                isCurrent: true,
+                isDiscarded: false
+            }
+        });
+
+        for(const message of messages){
+            message.status = status;
+        }
+
+        return this.generatedMessageRepository.save(messages);
+    }
+
     async undiscardMessageForLead(leadId:number){
         const messages = await this.generatedMessageRepository.find({
             where:{
@@ -405,7 +439,7 @@ export class GeneratedMessageService {
     async emailHandlerForOrganizationLead(organizationLeadId:number){
         const organizationLead = await this.leadManagementService.getOrganizationLeadById(organizationLeadId)
         const { leadId, campaignId } = organizationLead
-        const message = await this.findMessagesByLeadIdAndCampaignId(leadId,campaignId)
+        const message = await this.findWorkflowMessagesByLeadIdAndCampaignId(leadId,campaignId)
 
         if( ! message ){
             this.logger.error(`Message not found for organization lead: ${organizationLeadId}`)
