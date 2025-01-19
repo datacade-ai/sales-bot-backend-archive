@@ -25,10 +25,9 @@ export class QueueProducerService {
 
   @OnEvent(Events.SEND_MESSAGE_TO_QUEUE)
   async sendMessage( message: QueueEvent ) {
-
-    const { payload,deduplicationId, groupId, isParallelGroup } = message;
+    const { payload, deduplicationId, groupId, isParallelGroup } = message;
     let parallelGroupId:string = groupId;
-    this.queueName = message.queueName || this.queueName;
+    const queueNameToUse = message.queueName || this.queueName;
 
     try {
       const id =  v4();
@@ -46,8 +45,8 @@ export class QueueProducerService {
         groupId: parallelGroupId
       }
 
-      await this.sqsService.send( this.queueName, payloadForQueue );
-      this.logger.log(`Message sent to queue: ${this.queueName} on group: ${parallelGroupId}`)
+      await this.sqsService.send( queueNameToUse, payloadForQueue );
+      this.logger.log(`Message sent to queue: ${queueNameToUse} on group: ${parallelGroupId}`)
 
       await this.eventMessageService.createEventLog({
         eventType: groupId,
