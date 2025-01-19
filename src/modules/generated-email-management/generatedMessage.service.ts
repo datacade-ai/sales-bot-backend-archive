@@ -113,6 +113,7 @@ export class GeneratedMessageService {
             const linkedinContent = await this.linkedinContentService.getPendingMessagesByCampaignIdAndLeadId(p.generateMessage_campaign_id,p.leadId);
             const organizationLead = await this.leadManagementService.getTalkingPointsForLead(organizationId,p.leadId);
             p.talkingPoints = organizationLead?.talkingPoints
+            p.organizationLeadId = organizationLead?.id
             p.followups = followups;
             p.linkedinContent = linkedinContent;
         }
