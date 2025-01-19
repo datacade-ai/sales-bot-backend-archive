@@ -133,5 +133,9 @@ export class LinkedinContentService {
             threads
         }
     }
+
+    async removeLinkedinContentByOrganizationLeadId(organizationLeadId:number){
+        await this.linkedinContentRepository.discardMessagesByOrganizationLeadId(organizationLeadId);
+    }
 }
 

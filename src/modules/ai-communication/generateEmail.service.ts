@@ -317,6 +317,7 @@ export class GenerateEmailService {
             await this.followupService.createFollowupsViaQueryRunner(queryRunner,followupsToBeSaved);
 
             await this.linkedinContentService.discardMessagesByOrganizationLeadId(organizationLeadWithRelations.id);
+            await this.linkedinContentService.removeLinkedinContentByOrganizationLeadId(organizationLeadWithRelations.id);
             await this.linkedinContentService.createLinkedinContentViaQueryRunner(queryRunner, linkedinContent);
 
             await queryRunner.commitTransaction();
