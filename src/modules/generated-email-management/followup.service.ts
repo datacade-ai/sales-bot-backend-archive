@@ -181,6 +181,10 @@ export class FollowupService {
     }
 
     async deleteFollowups(queryRunner:CustomQueryRunner,generatedMessageId:number){
-        await this.followupRepositoryService.deleteFollowups(queryRunner,generatedMessageId);
+        await queryRunner.update(Followups,{ generatedMessageId },
+            {
+                isDeleted:true,
+                isCurrent:false
+            });
     }
 }

@@ -1,0 +1,53 @@
+import { Column, Entity,JoinColumn,ManyToOne } from "typeorm";
+import { BaseEntity } from 'src/entity-base/base.entity';
+import { LinkedinAccount } from "./linkedin-account.entity";
+import { Campaign } from "src/modules/campaign-v2/entities/campaigns.entity";
+import { OrganizationLead } from 'src/modules/lead-management/entities/organizationLeads.entity';
+
+export enum LinkedinActionType {
+    CONNECT = "CONNECT",
+    MESSAGE = "MESSAGE"
+}
+
+export enum LinkedinActionStatus {
+    PENDING = "PENDING",
+    COMPLETED = "COMPLETED"
+}
+
+export class ActionData {
+    messageBody?: string;
+    messageSubject?: string;
+} 
+
+@Entity("linkedin_actions")
+export class LinkedinActions extends BaseEntity {
+    @Column({ name: "linkedin_account_id" })
+    linkedinAccountId: number;
+
+    @ManyToOne(() => LinkedinAccount)
+    @JoinColumn({ name: "linkedin_account_id" })
+    linkedinAccount: LinkedinAccount;
+
+    @Column({ name: "organization_lead_id" })
+    organizationLeadId: number;
+
+    @ManyToOne(() => OrganizationLead)
+    @JoinColumn({ name: "organization_lead_id" })
+    organizationLead: OrganizationLead;
+
+    @Column({ name: "action_type", type:"varchar" })
+    actionType: LinkedinActionType;
+
+    @Column({ name: "action_status", type:"varchar",default: LinkedinActionStatus.PENDING })
+    actionStatus: LinkedinActionStatus;
+
+    @Column({name:"action_data", type: "jsonb"})
+    actionData:ActionData
+
+    @Column({name:"campaign_id"})
+    campaignId: number;
+
+    @ManyToOne(() => Campaign)
+    @JoinColumn({name:"campaign_id"})
+    campaign: Campaign;
+}

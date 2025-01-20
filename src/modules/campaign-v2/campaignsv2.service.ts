@@ -3,7 +3,6 @@ import { InjectRepository } from "@nestjs/typeorm";
 import { DeepPartial, FindOptionsRelations, In, Repository } from "typeorm";
 import { Campaign } from "./entities/campaigns.entity";
 import { MainCampaignDto } from "./dto/main.dto";
-import { Persona } from "./entities/personas.entity";
 import { CustomQueryRunner } from "src/db-transaction-manager/queryRunner.service";
 import { EventEmitter2 } from "@nestjs/event-emitter";
 import { Events } from "src/events/events.enum";
@@ -17,6 +16,13 @@ import { ConfigService } from "@nestjs/config";
 import { CampaignLeadGenerationDto } from "../ai-communication/dto/campaign-lead-generation.dto";
 import { Cron } from "@nestjs/schedule";
 import { CronExpression } from "@nestjs/schedule";
+import { MailService } from "../mail/mail.service";
+import { CampaignMailbox } from "./entities/campaign-mailbox.entity";
+import { LeadSource } from "./enum/lead-source";
+import { LeadUploadDto } from "./dto/lead-upload.dto";
+import { CreateLeadListDto } from "../lead-management/dto/create-lead-list.dto";
+import { LinkedinAccountService } from "../linkedin/linkedin-account.service";
+import { LinkedinCampaign } from "../linkedin/entities/linkedin-campaign.entity";
 
 @Injectable()
 export class CampaignsV2Service {
@@ -29,8 +35,28 @@ export class CampaignsV2Service {
         @InjectRepository(Campaign)
         private readonly campaignRepository: Repository<Campaign>,
         private readonly eventEmitter:EventEmitter2,
-        private readonly configService: ConfigService
+        private readonly configService: ConfigService,
+        private readonly mailService:MailService,
+        private readonly linkedinAccountService: LinkedinAccountService
     ) {}
+
+    private async validateMailboxIds(mailboxIds:number[] , permittedUserOrganizationIds:number[]){
+        const areMailboxesValid = await this.mailService.validateMailboxesForUserOrganization(mailboxIds,permittedUserOrganizationIds)
+
+        if( ! areMailboxesValid ){
+            throw new BadRequestException("Invalid mailbox ids")
+        }
+    }
+
+    private async validateLinkedinAccounts(linkedinAccountIds:number[] , permittedUserOrganizationIds:number[]){
+        
+        console.log(linkedinAccountIds,permittedUserOrganizationIds)
+        const areLinkedinAccountsValid = await this.linkedinAccountService.validateLinkedinAccountsForUserOrganization(linkedinAccountIds,permittedUserOrganizationIds)
+
+        if( ! areLinkedinAccountsValid ){
+            throw new BadRequestException("Invalid linkedin account ids")
+        }
+    }
 
     private async findCampaginById(campaignId:number , relations:FindOptionsRelations<Campaign>){
         return this.campaignRepository.findOne({
@@ -40,6 +66,21 @@ export class CampaignsV2Service {
           relations
         }).catch((error)=>{
           throw new BadRequestException(error)
+        })
+    }
+
+    private findManualLeadCampaign( userOrganizationId:number , campaignId:number ){
+        return this.campaignRepository.findOne({
+            where: {
+                id: campaignId,
+                baseColumn: { userOrganizationId },
+                leadSource: LeadSource.CSV
+            },
+            relations:{
+                baseColumn:{
+                    userOrganization: true
+                }
+            }
         })
     }
 
@@ -56,9 +97,8 @@ export class CampaignsV2Service {
         })
     }
 
-    private async campaignTransaction( userOrganizationId:number, dto:MainCampaignDto , queryRunner:CustomQueryRunner, parentId?:number){
-        const personaDto = dto.campaignDetails.personas
-        delete dto.campaignDetails.personas
+    private async campaignTransaction( userOrganizationId:number,permittedUserOrganizationIds:number[],dto:MainCampaignDto , queryRunner:CustomQueryRunner, parentId?:number){
+        await this.validateMailboxIds(dto.campaignMailboxes,permittedUserOrganizationIds)
         
         // TODO: Remove hardcoded values and replace with the actual values
         dto.campaignDetails.pricePerYearUSD = 1000
@@ -69,20 +109,41 @@ export class CampaignsV2Service {
             ...dto.campaignSettings,
             ...dto.searchParameters,
             approachInstructions: dto.campaignDetails.instructions,
+            personParams: dto.peopleFilters,
+            companyParams: dto.companiesFilters,
             isCurrent:true,
+            leadSource: dto.leadSource,
             ...( parentId && { parentId } )
         } as unknown as Partial<Campaign>;
 
         const campaignWithUserOrganizationId = CommonUtils.addUserOrganizationId(campaign,userOrganizationId)
         const newCampaign = await queryRunner.create<Campaign>(Campaign,campaignWithUserOrganizationId);
 
-        const persona = personaDto.map(persona => ({
-            ...persona,
-            campaignId: newCampaign.id
-        }));
+        const campaignMailboxes = dto.campaignMailboxes.map(mailboxId => {
+            const campaginMailbox:Partial<CampaignMailbox> = {
+                mailboxId,
+                campaignId: newCampaign.id
+            }
 
-        await queryRunner.create<Persona>(Persona,persona as DeepPartial<Persona>);
+            return campaginMailbox
+        });
+        
+        let linkedinCampaigns:Partial<LinkedinCampaign>[] = []
+        if(dto.campaignLinkedinAccounts?.length > 0){
+            await this.validateLinkedinAccounts(dto.campaignLinkedinAccounts,permittedUserOrganizationIds)
 
+            linkedinCampaigns = dto.campaignLinkedinAccounts.map(linkedinAccountId => {
+                const linkedinCampaign:Partial<LinkedinCampaign> = {
+                    linkedinAccountId,
+                    campaignId: newCampaign.id
+                }
+                return linkedinCampaign
+            });
+        }
+
+        await queryRunner.create<CampaignMailbox>(CampaignMailbox,campaignMailboxes as DeepPartial<CampaignMailbox>);
+        await queryRunner.create<LinkedinCampaign>(LinkedinCampaign,linkedinCampaigns as DeepPartial<LinkedinCampaign>);
+        
         return newCampaign;
     }
 
@@ -94,7 +155,6 @@ export class CampaignsV2Service {
                   userOrganization: {
                     organization: true
                 }},
-                personas: true,
                 tone: true,
                 personality: true
             }
@@ -103,11 +163,11 @@ export class CampaignsV2Service {
         })
     }
     
-    async createCampaign( userOrganizationId:number, dto:MainCampaignDto){
+    async createCampaign( userOrganizationId:number,permittedUserOrganizationIds:number[],dto:MainCampaignDto){
         const queryRunner = new CustomQueryRunner()
         try {
             await queryRunner.startTransaction()
-            const newCampaign = await this.campaignTransaction(userOrganizationId,dto,queryRunner)
+            const newCampaign = await this.campaignTransaction(userOrganizationId,permittedUserOrganizationIds,dto,queryRunner)
             await queryRunner.update<Campaign>(Campaign, { id: newCampaign.id }, { parentId: newCampaign.id });
             await queryRunner.commitTransaction()
 
@@ -119,17 +179,21 @@ export class CampaignsV2Service {
                 isNewCampaign: true
             }
 
-            this.isFindLeadsV2Enabled 
-            ? this.eventEmitter.emit(Events.CREATED_CAMPAIGN_V2,payloadForAi) 
-            : this.eventEmitter.emit(Events.CREATED_CAMPAIGN,payloadForAi);
+            if( dto.leadSource === LeadSource.LEAD_DATABASE ){
+                this.isFindLeadsV2Enabled 
+                ? this.eventEmitter.emit(Events.CREATED_CAMPAIGN_V2,payloadForAi) 
+                : this.eventEmitter.emit(Events.CREATED_CAMPAIGN,payloadForAi);
+            }
 
             return {
                 message: "Campaign created successfully",
                 campaignId: newCampaign.id
             }
+
         } catch (error) {
             queryRunner.rollbackTransaction()
             this.logger.error(error)
+            throw new BadRequestException(error)
         } finally {
             await queryRunner.release()
         }
@@ -161,7 +225,7 @@ export class CampaignsV2Service {
         try {
             await queryRunner.startTransaction()
             await queryRunner.update<Campaign>(Campaign, { parentId: campaignEditDto.parentId }, { isCurrent: false, isActive: false });
-            const newCampaign = await this.campaignTransaction( parentCampaign.baseColumn.userOrganizationId,campaignEditDto.campaign,queryRunner,campaignEditDto.parentId )
+            const newCampaign = await this.campaignTransaction( parentCampaign.baseColumn.userOrganizationId,userOrganizationIds,campaignEditDto.campaign,queryRunner,campaignEditDto.parentId )
             await queryRunner.update<Campaign>(Campaign, { id: newCampaign.id }, { lastProcessedAt: parentCampaign.children[0].lastProcessedAt });
             await queryRunner.commitTransaction()
 
@@ -218,7 +282,7 @@ export class CampaignsV2Service {
             relations:{
                 tone: true,
                 personality: true,
-                personas: true
+                campaignMailboxes: true
             }
         });
 
@@ -229,7 +293,7 @@ export class CampaignsV2Service {
         return campaign
     }
 
-    @Cron(CronExpression.EVERY_DAY_AT_MIDNIGHT)
+    @Cron(CronExpression.EVERY_DAY_AT_1AM)
     async startProcess(){
 
         if (['local','development'].includes( this.environment )) {
@@ -239,27 +303,29 @@ export class CampaignsV2Service {
         const unprocessedCampaigns = await this.campaignRepository
             .createQueryBuilder('campaign')
             .leftJoinAndSelect('campaign.baseColumn.userOrganization', 'userOrganization')
-            .leftJoinAndSelect('campaign.personas', 'personas')
             .where('DATE(campaign.lastProcessedAt) < DATE(:threshold)', { threshold: new Date().toISOString().split('T')[0] })
-            .getOne();
-            
-        if (unprocessedCampaigns && ! this.isFindLeadsV2Enabled) {
-            this.eventEmitter.emit(Events.PROCESS_CAMPAIGNS, {campaignId: unprocessedCampaigns.id,organizationId: unprocessedCampaigns.baseColumn.userOrganization.organizationId});
-        }
+            .andWhere('campaign.isCurrent = true')
+            .andWhere('campaign.isActive = true')
+            .andWhere('campaign.isDeleted = false')
+            .getMany();
 
-        if ( unprocessedCampaigns && this.isFindLeadsV2Enabled) {
-            const campaignDetails:CampaignLeadGenerationDto = {
-                campaign: unprocessedCampaigns,
-                organizationId: unprocessedCampaigns.baseColumn.userOrganization.organizationId,
-                isNewCampaign: false
+        console.log("UNPROCESSED CAMPAIGNS =>",unprocessedCampaigns)
+         for (const campaign of unprocessedCampaigns) {
+            try {
+                const campaignDetails:CampaignLeadGenerationDto = {
+                    campaign: campaign,
+                    organizationId: campaign.baseColumn.userOrganization.organizationId,
+                    isNewCampaign: false
+                }
+
+                this.eventEmitter.emit(Events.CREATED_CAMPAIGN_V2, campaignDetails);
+                await this.campaignRepository.update( { id: campaign.id }, { lastProcessedAt: new Date() }).catch((error)=>{
+                    throw new BadRequestException(error)
+                })
+            } catch (error) {
+                this.logger.error(error)
             }
-
-            this.eventEmitter.emit(Events.CREATED_CAMPAIGN_V2, campaignDetails );
         }
-
-        await this.campaignRepository.update( { id: unprocessedCampaigns.id }, { lastProcessedAt: new Date() }).catch((error)=>{
-            throw new BadRequestException(error)
-        })
     }
 
     async notifyUserForLeadCreation(payload: LeadNotificationDto){
@@ -267,7 +333,7 @@ export class CampaignsV2Service {
         const { firstName , lastName, photoURL } = lead
         const relations:FindOptionsRelations<Campaign> = {
           baseColumn:{
-            userOrganization:true
+            userOrganization: true
           }
         }
         
@@ -466,9 +532,7 @@ export class CampaignsV2Service {
         return this.campaignRepository.findOne({
             where:{ 
                 parentId,
-                isCurrent:true,
-                isDeleted:false,
-                isActive:true
+                isCurrent:true
             },
             relations:{
                 tone:true,
@@ -476,5 +540,40 @@ export class CampaignsV2Service {
                 language:true
             }
         })
+    }
+
+
+
+    async uploadLeadList( userOrganizationId:number, leadListDto: LeadUploadDto ){
+        const { leads, campaignId } = leadListDto
+
+        const campaign = await this.findManualLeadCampaign( userOrganizationId , campaignId )
+
+        if(! campaign ){
+            throw new BadRequestException("Campaign not found")
+        }
+
+        const payload: CreateLeadListDto = {
+            campaign,
+            leads,
+            userOrganizationId
+        }
+
+        this.eventEmitter.emit(Events.UPLOAD_LEAD_LIST, payload)
+    }
+
+    async activateDeactivateCampaign(campaignId: number, isActive: boolean, userOrganizationIds: number[]) {
+        const result = await this.campaignRepository.update(
+            { id: campaignId, baseColumn: { userOrganizationId: In(userOrganizationIds) } },
+            { isActive }
+        ).catch((error) => {
+            throw new BadRequestException(error)
+        });
+
+        if (result.affected === 0) {
+            throw new BadRequestException('Campaign not found or user does not have permission to modify it');
+        }
+
+        return result;
     }
 }

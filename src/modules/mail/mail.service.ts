@@ -17,6 +17,7 @@ import { GmailHistoryProvider } from './gmail/history.service';
 import { MailServiceFactory } from './mail-service-factory';
 import { OnEvent } from '@nestjs/event-emitter';
 import { MailboxHealthService } from '../mailbox-health/mailboxHealth.service';
+import { ConfigService } from '@nestjs/config';
 
 @Injectable()
 export class MailService {
@@ -37,8 +38,15 @@ export class MailService {
 
         private readonly mailServiceFactory: MailServiceFactory,
 
-        private readonly mailboxHealthService: MailboxHealthService
+        private readonly mailboxHealthService: MailboxHealthService,
+
+        private readonly configService:ConfigService
     ) {}
+
+    async validateMailboxesForUserOrganization(mailboxIds: number[], permittedUserOrganizationIds: number[]): Promise<boolean> {
+        const mailboxes = await this.mailboxAccountRepositoryService.findMailboxesByUserOrganizationIdAndIds(permittedUserOrganizationIds,mailboxIds)
+        return mailboxes.length === mailboxIds.length;
+    }
 
     async createMailbox(mailboxAccountDto: MailboxAccountDto): Promise<MailboxAccount> {
         let newMailboxAccount:MailboxAccount;
@@ -97,8 +105,8 @@ export class MailService {
         return this.mailboxAccountRepositoryService.findByUserOrganizationIdsAndOrganization(userOrganizationIds,organizationId)
     }
 
-    async getMailboxesByUserOrganizationId(userOrganizationId:number): Promise<MailboxAccount[]> {
-        return this.mailboxAccountRepositoryService.findByUserOrganizationId(userOrganizationId)
+    async getMailboxesByUserOrganizationId(userOrganizationId:number, campaignId:number): Promise<MailboxAccount[]> {
+        return this.mailboxAccountRepositoryService.findByUserOrganizationId(userOrganizationId, campaignId)
     }
 
     async getMailboxes(organizationId:number): Promise<MailboxAccount[]> {
@@ -128,17 +136,15 @@ export class MailService {
 
     async getMailboxAndValidate(id: number): Promise<MailboxAccount> {
         const mailbox = await this.mailboxAccountRepository.findOne({
-            where: { id }
+            where: { id },
+            relations:{
+                baseColumn:true
+            }
         });
         if (!mailbox) {
             throw new Error('Mailbox not found');
         }
-
-        const threadCount = await this.threadManagerService.countThreadsByMailbox(mailbox.id);
-
-        if (threadCount >= mailbox.dailyCapacity) {
-            return null;
-        }
+        await this.threadManagerService.validateMailboxes([ mailbox.id ],mailbox.baseColumn.userOrganizationId);
 
         return mailbox;
     }
@@ -219,10 +225,10 @@ export class MailService {
     }
 
     async getMailboxesForPlacementTest(){
-        const limit = 50;
+        const limit = this.configService.get("TESTING_EMAIL_LIMIT") || 50;
         const query = this.mailboxAccountRepository.createQueryBuilder("mailbox")
         .where("mailbox.lastPlacementTestDate IS NULL")
-        .orWhere("mailbox.lastPlacementTestDate IS NOT NULL AND (SELECT COUNT(distinct id) FROM email_thread thread WHERE thread.mailboxAccountId = mailbox.id AND thread.createdAt > mailbox.lastPlacementTestDate) >= :limit", { limit })
+        .orWhere("mailbox.lastPlacementTestDate IS NOT NULL AND (SELECT COUNT(distinct id) FROM email_threads thread WHERE thread.mailboxAccountId = mailbox.id AND thread.createdAt > mailbox.lastPlacementTestDate) >= :limit", { limit })
         .getMany();
         return query;
     }

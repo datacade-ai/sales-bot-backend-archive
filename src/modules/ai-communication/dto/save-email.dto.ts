@@ -20,7 +20,7 @@ class SaveGeneratedMessageContext {
 export class SaveGeneratedMessageDto {
     @IsNotEmpty()
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    emails: any
+    contents: any
 
     @IsNotEmpty()
     @ValidateNested()

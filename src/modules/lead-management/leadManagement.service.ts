@@ -16,6 +16,12 @@ import { NotificationDto } from "../events/dto/notification.dto";
 import { NotificationMessage, NotificationType } from "src/common/enum/user-notification.enum";
 import { LeadStatus } from "./enum/lead-status.enum";
 import { UpdateOrganizationLeadDto } from "./dto/update-lead-dto";
+import { LeadRepository } from "./services/lead.repository";
+import { CreateLeadListDto } from "./dto/create-lead-list.dto";
+import { Lead } from "./entities/leads.entity";
+import { OrganizationLeadRepository } from "./services/organization-lead.dto";
+import { ResearchParamsDto } from "../ai-communication/dto/research-param.dto";
+import { LeadSource } from "../campaign-v2/enum/lead-source";
 
 
 @Injectable()
@@ -31,7 +37,11 @@ export class LeadManagementService {
         @Inject(forwardRef(()=>GeneratedMessageService))
         private readonly generateMessageService: GeneratedMessageService,
 
-        private readonly eventEmitter: EventEmitter2
+        private readonly eventEmitter: EventEmitter2,
+
+        private readonly leadRepository: LeadRepository,
+
+        private readonly organizationLeadRepositoryService: OrganizationLeadRepository
     ) {}
 
     @OnEvent(Events.UPDATE_ORGANIZATION_LEAD)
@@ -135,7 +145,8 @@ export class LeadManagementService {
                     lastCommunication: item.lastContactedAt,
                     communicationHistory: communications[item.id],
                     organizationLeadCreatedAt: item.createdAt,
-                    leadStatus: item.leadStatus
+                    leadStatus: item.leadStatus,
+                    leadTitle: item.lead.title
                 }
             })
 
@@ -285,14 +296,14 @@ export class LeadManagementService {
 
 
     async saveResearchData(researchDataDto:SaveResearchBodyDto){
-        const { context:{ organizationLeadId }, research_results, basic_info  } = researchDataDto
-        const talkingPoints = {
-            basic_info,
-            research_results
+        const { context:{ organizationLeadId }, research_report  } = researchDataDto
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        const talkingPoints:Record<string,any> = {
+            research_report
         }
 
         await this.organizationLeadRepository.update( { id : organizationLeadId },{ 
-            talkingPoints: talkingPoints,
+            talkingPoints,
             leadStatus:LeadStatus.WRITING_EMAIL
         }).catch((error)=>{
                 throw new BadRequestException(error)
@@ -327,7 +338,6 @@ export class LeadManagementService {
                     lead:true,
                     organization:true,
                     recipientCompany:true,
-                    persona:true,
                     campaign:{
                         approach:true,
                         tone:true,
@@ -353,8 +363,64 @@ export class LeadManagementService {
                 lead:true,
                 organization:true,
                 recipientCompany:true,
-                persona:true
             }
         })
+    }
+
+
+    @OnEvent(Events.UPLOAD_LEAD_LIST)
+    async createLeadList(createLeadListDto:CreateLeadListDto){
+        const { campaign, userOrganizationId, leads } = createLeadListDto
+
+       const leadsToCreate = leads.map(lead=> {
+        const leadToCreate : Partial<Lead> = {
+            firstName: lead.firstName,
+            lastName: lead.lastName,
+            email: lead.email,
+            domain: lead.domain,
+            ...(lead.title && { title:lead.title }),
+            leadSource: LeadSource.CSV
+        }
+        return leadToCreate
+       })
+
+       const createdLeads = await this.leadRepository.createMany(leadsToCreate)
+
+        const organizationLeadsToCreate = createdLeads.map(lead=> {
+        const organizationLeadToCreate : Partial<OrganizationLead> = {
+            lead: lead,
+            campaignId: campaign.id,
+            userOrganizationId,
+            organizationId: campaign.baseColumn.userOrganization.organizationId
+        }
+        return organizationLeadToCreate
+       })
+
+       const createdOrganizationLeads = await this.organizationLeadRepositoryService.createMany(organizationLeadsToCreate)
+
+       for( let i = 0; i < createdOrganizationLeads.length; i++ ){
+            const organizationLead = createdOrganizationLeads[i]
+            const lead = createdLeads[i]
+
+            const researchParams: ResearchParamsDto = {
+                companyName: lead.domain,
+                companyDomain: lead.domain,
+                companyDescription: lead.domain,
+                leadName: `${lead.firstName} ${lead.lastName}`.trim(),
+                leadTitle: lead.title,
+                productService: campaign.productService,
+                productName: campaign.productServiceName,
+                productDescription: campaign.productServiceDescription,
+                productServiceName: campaign.productService,
+                keyFeatures: campaign.keyFeatures,
+                painPoints: campaign.painPoints,
+                proofPoints: campaign.proofPoints,
+                context: {
+                    organizationLeadId: organizationLead.id
+                }
+            }
+         
+            this.eventEmitter.emit(Events.CREATE_RESEARCH_DATA, researchParams)
+        }
     }
 }

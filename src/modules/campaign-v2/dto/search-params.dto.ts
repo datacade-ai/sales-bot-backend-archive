@@ -1,4 +1,4 @@
-import { IsString, IsNotEmpty,IsNumber, IsArray, ValidateNested, IsObject } from 'class-validator';
+import { IsNumber, IsArray, ValidateNested, IsOptional } from 'class-validator';
 import { Type } from 'class-transformer';
 import { NumEmployeesRangeDto } from './employee-number.dto';  // Assuming EmployeeRange is a separate DTO
 import { Campaign } from '../entities/campaigns.entity';
@@ -8,20 +8,19 @@ export class SearchParamsDto {
     campaign?: Campaign;
 
     @IsArray()
-    @IsString({ each: true })
-    @IsNotEmpty()
+    @IsOptional()
     keywords: string[];
 
     @IsArray()
-    @IsString({ each: true })
+    @IsOptional()
     locations: string[];
     
     @IsNumber()
+    @IsOptional()
     leadPerCompany: number;
 
-    @IsNotEmpty()
-    @IsObject()
     @ValidateNested()
     @Type(() => NumEmployeesRangeDto)
+    @IsOptional()
     numEmployeesRange: NumEmployeesRangeDto;
 }

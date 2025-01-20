@@ -37,4 +37,11 @@ export class UserOrganizations extends BaseEntity{
 
   @OneToMany(()=>Campaign,campaign=>campaign.baseColumn.userOrganization)
   campaigns:Campaign[];
+
+  @Column({name:"is_whatsapp_enabled",default:false})
+  isWhatsappEnabled:boolean;
+
+  @Column({name:"whatsapp_phone_number",nullable:true})
+  whatsappPhoneNumber:string;
 }
+

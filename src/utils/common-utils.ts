@@ -1,4 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
+import crypto from 'crypto';
+
 export class CommonUtils {
   static toCamelCase<T>(obj: any): T {
     if (Array.isArray(obj)) {
@@ -49,5 +51,38 @@ export class CommonUtils {
 
   static selectRandomFromArray(length:number) {
     return Math.floor(Math.random() * length)
-}
+  }
+
+  static encryptString(data: string, encryptionKey: string): string {
+    try {
+      const key = Buffer.from(encryptionKey.padEnd(32).slice(0, 32));
+      const iv = crypto.randomBytes(16);
+      const cipher = crypto.createCipheriv('aes-256-cbc', key, iv);
+      
+      let encrypted = cipher.update(data, 'utf8', 'base64');
+      encrypted += cipher.final('base64');
+      
+      return iv.toString('base64') + ':' + encrypted;
+    } catch (error) {
+      console.error('Encryption error:', error);
+      throw new Error('Failed to encrypt data');
+    }
+  }
+
+  static decryptString(encryptedData: string, encryptionKey: string): string {
+    try {
+      const [ivString, encrypted] = encryptedData.split(':');
+      const key = Buffer.from(encryptionKey.padEnd(32).slice(0, 32));
+      const iv = Buffer.from(ivString, 'base64');
+      const decipher = crypto.createDecipheriv('aes-256-cbc', key, iv);
+      
+      let decrypted = decipher.update(encrypted, 'base64', 'utf8');
+      decrypted += decipher.final('utf8');
+      
+      return decrypted;
+    } catch (error) {
+      console.error('Decryption error:', error);
+      throw new Error('Failed to decrypt data');
+    }
+  }
 }

@@ -13,9 +13,11 @@ import { InviteEmailDto } from 'src/modules/mail/send-grid/dtos/invite-email.dto
 import { UsersService } from '../users.service';
 import { RoleHierarchyService } from '../../roles/service/role-hierarchy.service';
 import { UserContext } from 'src/common/interfaces/context.interface';
+import { Logger } from '@nestjs/common';
 
 @Injectable()
 export class UserInviteService {
+  private readonly logger = new Logger(UserInviteService.name);
   constructor(
     private readonly userInviteRepository: UserInviteRepository,
     private readonly aiCommunicationService: AiCommunicationService,
@@ -32,30 +34,38 @@ export class UserInviteService {
 
     this.roleHierarchyService.canManageRole(contextRole,role);
 
+    this.logger.debug("Creating user invite", { email, role, organizationId });
+
     const userRole = await this.roleService.getRoleByName(role);
 
     if (!userRole) {
+        this.logger.error("Role does not exist", { email, role, organizationId });
         throw new BadRequestException('Role does not exist');
     }
 
     const userInviteExists = await this.userInviteRepository.findUserInviteByWhereClause({ email });
 
     if(userInviteExists){
+        this.logger.error("User invite already exists", { email, role, organizationId });
         throw new BadRequestException('User invite already exists');
     }
 
     const userExists = await this.userService.findUserByEmail(email);
 
     if ( userExists ) {
-      throw new BadRequestException('User already exists');
+        this.logger.error("User already exists", { email, role, organizationId });
+        throw new BadRequestException('User already exists');
     }
 
     if ( role !== Roles.ORGANIZATION_OWNER && ! organizationId ) {
+        this.logger.error("Organization id is required", { email, role, organizationId });
         throw new BadRequestException('Organization id is required');
     }
     
     const inviteToken = await this.jwtService.generateInviteToken(email);
     const userSignupDto = await this.aiCommunicationService.getDataForInvitedUser(createUserInviteDto.email);
+
+    this.logger.debug("User signup data fetched");
 
     const { personInfo: personalInfo, organizationInfo} = userSignupDto
 
@@ -79,6 +89,8 @@ export class UserInviteService {
         userPhotoUrl: personalInfo.photoUrl,
         organizationLogoUrl: organizationInfo.logoUrl
     };
+
+    this.logger.debug("New user invite created");
 
     await this.userInviteRepository.createAndInsertUserInvite(newUserInvite);
     this.eventEmitter.emit(Events.SEND_INVITE_EMAIL, {

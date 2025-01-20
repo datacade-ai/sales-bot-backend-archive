@@ -10,7 +10,7 @@ import { MeassageStorageModule } from '../meassage-storage/meassage-storage.modu
     exports: [GraphProvider, MicrosoftStrategy],
     imports: [
         forwardRef(() => MailModule),
-        CampaignV2Module,
+        forwardRef(()=>CampaignV2Module),
         forwardRef(() => MeassageStorageModule)
     ]
 })

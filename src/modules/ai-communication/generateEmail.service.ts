@@ -85,7 +85,7 @@ export class GenerateEmailService {
             pain_point: generateEmailDto.pain_point,
             key_feature: generateEmailDto.key_feature,
             proof_point: generateEmailDto.proof_point,
-            research: "Global Manufacturing Inc. has been at the forefront of adopting cutting-edge technologies in their production processes. They have recently invested heavily in AI and machine learning solutions to optimize their manufacturing operations. Their COO, Jane Doe, has been vocal about the company's commitment to digital transformation, particularly in areas of predictive maintenance and quality control. Global Manufacturing Inc. has seen a 15% reduction in unplanned downtime and a 20% increase in overall equipment effectiveness (OEE) since implementing AI-driven systems. They are currently exploring advanced robotics and IoT integration to further streamline their supply chain and improve real-time decision-making capabilities.",
+            research: "",
             approach: {
                 tone: tone.prompt,
                 personality: personality.prompt,
@@ -101,7 +101,7 @@ export class GenerateEmailService {
         });
     
         if(response.status === 200){
-            return {content: response.data};
+            return {content: response.data.contents};
         }else{
             console.log(JSON.stringify(response.data))
             throw new Error('Failed to generate email');
@@ -114,7 +114,7 @@ export class GenerateEmailService {
     }
     
     extractEmailsFromTheResponse(data: SaveGeneratedMessageDto ){
-        const mainMessage = data.emails.find(dict => dict.type === 'email')
+        const mainMessage = data.contents.find(dict => dict.type === 'email')
         const context = data.context
 
         const mainBody = this.convertPlainTextToHtml(mainMessage.body)
@@ -128,7 +128,7 @@ export class GenerateEmailService {
             userOrganizationId: context.userOrganizationId
         }
 
-        const followups = data.emails.filter(dict => dict.type === 'followup')
+        const followups = data.contents.filter(dict => dict.type === 'followup')
 
 
         return { generatedMessageDto, followups }
@@ -144,9 +144,10 @@ export class GenerateEmailService {
 
         if (response.status !== 200) {
             this.logger.error('Failed to generate email');
+            this.logger.log(response.data)
             throw new BadRequestException(response.data)
         }
-        const mainMessage = response.data.find(dict => dict.type === 'email')
+        const mainMessage = response.data.contents.find(dict => dict.type === 'email')
 
         const mainBody = this.convertPlainTextToHtml(mainMessage.body)
         const mainSubject = mainMessage.subject
@@ -159,7 +160,7 @@ export class GenerateEmailService {
             userOrganizationId: input.context.userOrganizationId
         }
 
-        const followups = response.data.filter(dict => dict.type === 'followup')
+        const followups = response.data.contents.filter(dict => dict.type === 'followup')
 
 
         return { generatedMessageDto, followups }
@@ -218,7 +219,7 @@ export class GenerateEmailService {
 
         const campaign = await this.campaignsV2Service.getLatestCampaignByParentId(organizationLeadWithRelations.campaign.parentId);
 
-        const random = CommonUtils.selectRandomFromArray(organizationLeadWithRelations.persona.painPoints.length);
+        const random = CommonUtils.selectRandomFromArray(campaign.painPoints.length);
         const randomProofPoint = CommonUtils.selectRandomFromArray(campaign.proofPoints.length);
         const formattedTalkingPoints = this.leadTransaction.formatTalkingPoints(organizationLeadWithRelations.talkingPoints);
 
@@ -233,12 +234,12 @@ export class GenerateEmailService {
             organization_name: organizationLeadWithRelations.organization.name,
             recipient_employee_name: organizationLeadWithRelations.lead.firstName + " " + organizationLeadWithRelations.lead.lastName,
             recipient_employee_title: organizationLeadWithRelations.lead.title,
-            recipient_company_name: organizationLeadWithRelations.recipientCompany?.companyName,
+            recipient_company_name: organizationLeadWithRelations.recipientCompany?.companyName || organizationLeadWithRelations.lead.domain,
             product_service_description: campaign.productServiceDescription,
             product_service: campaign.productService,
             product_service_name: campaign.productServiceName,
-            pain_point: organizationLeadWithRelations.persona.painPoints[random],
-            key_feature: organizationLeadWithRelations.persona.keyFeatures[random],
+            pain_point: campaign.painPoints[random],
+            key_feature: campaign.keyFeatures[random],
             proof_point: campaign.proofPoints[randomProofPoint],
             research: formattedTalkingPoints,
             approach: {
@@ -250,20 +251,27 @@ export class GenerateEmailService {
 
         const queryRunner = new CustomQueryRunner();
         const { generatedMessageDto, followups } = await this.writeEmailApi(generateEmailPayload);
+
         try {
             await queryRunner.startTransaction("READ UNCOMMITTED");
             generatedMessageDto.userOrganizationId = organizationLeadWithRelations.userOrganizationId;
-            const newGeneratedMessage = await this.generatedMessageService.createGeneratedMessageViaQueryRunner(queryRunner,generatedMessageDto,organizationLeadWithRelations.userOrganizationId);
-            const followupsToBeSaved = this.createFollowups(followups, newGeneratedMessage.id);
-            await this.followupService.createFollowupsViaQueryRunner(queryRunner,followupsToBeSaved);
-            if ( generatedMessage ){
+
+            if ( generatedMessage ) {
+                generatedMessageDto.createdAt = generatedMessage.createdAt;
                 await this.followupService.deleteFollowups(queryRunner, generatedMessage.id)
                 await this.generatedMessageService.deleteGeneratedMessage(queryRunner, generatedMessage.id)
             }
+
+            const newGeneratedMessage = await this.generatedMessageService.createGeneratedMessageViaQueryRunner(queryRunner,generatedMessageDto,organizationLeadWithRelations.userOrganizationId);
+            const followupsToBeSaved = this.createFollowups(followups, newGeneratedMessage.id);
+            await this.followupService.createFollowupsViaQueryRunner(queryRunner,followupsToBeSaved);
+
             await queryRunner.commitTransaction();
+
         } catch (error) {
             queryRunner.rollbackTransaction();
             throw new BadRequestException(error)
+
         } finally {
             await queryRunner.release();
         }
