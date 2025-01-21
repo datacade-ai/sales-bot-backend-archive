@@ -1,6 +1,6 @@
 import { Mailbox } from 'mimetext';
 import { BaseEntity } from 'src/entity-base/base.entity';
-import { ClassificationType } from 'src/modules/ai-communication/enum/classfication-type.enum';
+import { ClassificationType } from 'src/modules/content/enums/classfication-type.enum';
 import { OrganizationLead } from 'src/modules/lead-management/entities/organizationLeads.entity';
 import { LinkedinAccount } from 'src/modules/linkedin/entities/linkedin-account.entity';
 import { NodeType } from 'src/modules/workflow-management/dto/create-workflow.dto';

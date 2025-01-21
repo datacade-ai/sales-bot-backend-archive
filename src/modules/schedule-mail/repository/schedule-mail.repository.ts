@@ -1,10 +1,9 @@
 import { Injectable, BadRequestException } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
-import { CreateScheduleDto } from "src/modules/generated-email-management/dto/create-schedule.dto";
-import { ScheduleStatus } from "src/modules/generated-email-management/dto/scheduleStatus.enum";
+import { CreateScheduleDto } from "../dto/create-schedule.dto";
 import { Repository, In } from "typeorm";
 import { ScheduledMail } from "../entity/schedule-mail.entity";
-
+import { ScheduleStatus } from "../enum/schedule-status.enum";
 
 @Injectable()
 export class ScheduleMailRepository {

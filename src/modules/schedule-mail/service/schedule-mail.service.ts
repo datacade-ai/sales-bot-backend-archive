@@ -4,8 +4,6 @@ import { Cron, CronExpression } from "@nestjs/schedule";
 import { DayOfWeek } from "src/modules/campaign-v2/entities/campaign.enum";
 import { CreateCommunicationDto } from "src/modules/communication/dto/communication.dto";
 import { CreateScheduleMessageV2Dto } from "REDACTED.dto";
-import { CreateScheduleDto } from "src/modules/generated-email-management/dto/create-schedule.dto";
-import { ScheduleStatus } from "src/modules/generated-email-management/dto/scheduleStatus.enum";
 import { EmailDto } from "src/modules/mail/dto/email.dto";
 import { EmailService } from "src/modules/mail/email.service";
 import { ThreadManagerService } from "src/modules/mail/meassage-storage/threadManager.service";
@@ -18,6 +16,8 @@ import { Events } from "src/events/events.enum";
 import { parse, isAfter, isBefore } from 'date-fns';
 import Fuse from "fuse.js";
 import { formatInTimeZone  } from 'date-fns-tz';
+import { ScheduleStatus } from "../enum/schedule-status.enum";
+import { CreateScheduleDto } from "../dto/create-schedule.dto";
 
 @Injectable()
 export class ScheduleMailService {

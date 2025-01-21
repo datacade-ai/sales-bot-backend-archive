@@ -18,8 +18,9 @@ import { LeadStatus } from "../lead-management/enum/lead-status.enum";
 import { HandleErrorBody } from "./dto/handle-error.dto";
 import { FindLeadsRequestDto } from "./dto/find-lead.dto";
 import { CommonUtils } from "src/utils/common-utils";
-import { UserSignupDto } from "../ai-communication/dto/user-signup.dto";
-import { ClassificationType } from "../ai-communication/enum/classfication-type.enum";
+import { ClassificationType } from "./enums/classfication-type.enum";
+import { UserSignupDto } from "./dto/user-signup.dto";
+
 
 @Injectable()
 export class AiCommunicationsService {

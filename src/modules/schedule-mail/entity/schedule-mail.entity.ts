@@ -3,7 +3,7 @@ import { Entity,Column, JoinColumn, ManyToOne, OneToOne } from "typeorm";
 import { Organizations } from "src/modules/organization/entities/organization.entity";
 import { BaseEmbeddedEntity } from "src/entity-base/base-embedded.entity";
 import { ContentEntity } from "src/modules/content/entities/content.entity";
-import { ScheduleStatus } from "src/modules/generated-email-management/dto/scheduleStatus.enum";
+import { ScheduleStatus } from "../enum/schedule-status.enum";
 
 @Entity("scheduled_messages")
 export class ScheduledMail extends BaseEntity {
