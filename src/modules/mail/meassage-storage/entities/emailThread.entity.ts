@@ -1,18 +1,19 @@
 import { BaseEntity } from "src/entity-base/base.entity";
-import { Column,Entity,JoinColumn, ManyToOne, OneToMany } from "typeorm";
+import { Column,Entity,JoinColumn, ManyToOne, OneToMany, OneToOne } from "typeorm";
 import { MailboxAccount } from "../../entities/mailboxAccount.entity";
 import { BaseEmbeddedEntity } from "src/entity-base/base-embedded.entity";
 import { ClassificationType } from "src/modules/content/enums/classfication-type.enum";
 import { EmailThreadCommunication } from "./emailSentRec.entity";
+import { GenerateMessage } from "src/common/db/config/temporary/generatedMessaes.entity";
 
 @Entity({name: 'email_threads'})
 export class EmailThreads extends BaseEntity{
     @Column(() => BaseEmbeddedEntity, { prefix: false } )
     baseColumn: BaseEmbeddedEntity
 
-    // @OneToOne(()=>GenerateMessage)
-    // @JoinColumn({name: 'generated_message_id',foreignKeyConstraintName:"generatedMessage-EmailThreads"})
-    // generatedMessage: GenerateMessage;
+    @OneToOne(()=>GenerateMessage)
+    @JoinColumn({name: 'generated_message_id',foreignKeyConstraintName:"generatedMessage-EmailThreads"})
+    generatedMessage: GenerateMessage;
 
     //TODO: make this column not nullable
     @Column({name: 'generated_message_id', nullable: true })

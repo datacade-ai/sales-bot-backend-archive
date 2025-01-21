@@ -15,6 +15,7 @@ import { CampaignV2Module } from '../campaign-v2/campaigns.module';
 import { LeadRepository } from './services/lead.repository';
 import { OrganizationLeadRepository } from './services/organization-lead.dto';
 import { LeadTransaction } from './leadTransaction';
+import { ContentModule } from '../content/content.module';
 
 @Module({
     imports: [
@@ -27,7 +28,7 @@ import { LeadTransaction } from './leadTransaction';
             OrganizationLead,
             LeadCommunication
         ]),
-        // forwardRef(()=>GeneratedEmailManagementModule),
+        ContentModule,
         forwardRef(()=>CampaignV2Module)
     ],
     controllers: [LeadManagementController],

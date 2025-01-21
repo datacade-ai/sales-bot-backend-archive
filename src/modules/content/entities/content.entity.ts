@@ -14,7 +14,8 @@ export enum ContentType{
 export enum ContentStatus{
     PENDING = "pending",
     SENT = "sent",
-    DISCARDED = "discarded"
+    DISCARDED = "discarded",
+    IN_WORKFLOW = "in_workflow"
 }
 
 @Entity()

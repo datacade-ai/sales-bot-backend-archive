@@ -1,4 +1,4 @@
-import { Controller, Post, Body, BadRequestException, UsePipes, Get } from '@nestjs/common';
+import { Controller, Post, Body, BadRequestException, UsePipes, Get, Query } from '@nestjs/common';
 import { ContentService } from './content.service';
 import { CreateContentRequest } from './dto/create-content-request.dto';
 import { AiCommunicationsService } from './ai-communications.service';
@@ -13,6 +13,8 @@ import { Roles } from 'src/common/db/seeds/utils/enums';
 import { ToneService } from './service/tone.service';
 import { PersonalityService } from './service/personality.service';
 import { LanguageService } from './service/language.service';
+import { PaginateQuery } from 'nestjs-paginate';
+import { UserOrganizationsPermissions } from 'src/common/decorators/permission.decorator';
 
 @Controller('content')
 export class ContentController {
@@ -28,8 +30,11 @@ export class ContentController {
     @SkipAuth()
     @SkipOrganization()
     @SkipPermission()
-    createContent(@Body() content: CreateContentRequest){
-        return this.contentService.createBulkContent(content);
+    async createContent(@Body() content: CreateContentRequest){
+        await this.contentService.createBulkContent(content);
+        return {
+            message: "Content created successfully"
+        }
     }
 
     @Post('generate-sample')
@@ -41,7 +46,7 @@ export class ContentController {
     @SkipOrganization()
     @SkipPermission()
     @UsePipes(new ValidationPipe({ transform: true }))
-    @Post('error')
+    @Post('ai/error')
     async handleError(@Body() error: HandleErrorBody) {
         try {
             await this.aiCommunicationsService.handleError(error);
@@ -70,5 +75,11 @@ export class ContentController {
     @Get('languages')
     async getLanguages() {
         return this.languageService.getAllLanguages();
+    }
+
+    @Role([ Roles.SUPER_USER, Roles.ORGANIZATION_OWNER, Roles.ORGANIZATION_MEMBER, Roles.ORGANIZATION_ADMIN ])
+    @Get('pending-content')
+    async getPendingContent(@UserOrganizationsPermissions() userOrganizationIds: number[],@Query() query: PaginateQuery) {
+        return this.contentService.getPendingContentByUserOrganizationIds(userOrganizationIds,query);
     }
 }

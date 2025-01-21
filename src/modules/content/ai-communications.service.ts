@@ -20,6 +20,9 @@ import { FindLeadsRequestDto } from "./dto/find-lead.dto";
 import { CommonUtils } from "src/utils/common-utils";
 import { ClassificationType } from "./enums/classfication-type.enum";
 import { UserSignupDto } from "./dto/user-signup.dto";
+import { CampaignLeadGenerationDto } from "./dto/campaign-lead-generation.dto";
+import { QueueEvent } from "../messaging-queue/interface/queue.event.interface";
+import { QueueMessageGroup } from "../messaging-queue/enum/sqs-messages-groups.enum";
 
 
 @Injectable()
@@ -48,7 +51,8 @@ export class AiCommunicationsService {
         const sampleInput: GenerateContentDto = {
             context: {
                 instructions: generateContentDto.instructions,
-                organizationLeadId: 0
+                organizationLeadId: 0,
+                userOrganizationId: 0
             },
             organization_name: "Tech Solutions Ltd.",
             recipient_employee_name: "Jane Doe",
@@ -76,7 +80,8 @@ export class AiCommunicationsService {
         this.contentService.createBulkContent({
             contents: response.content, 
             context: {
-                organizationLeadId: input.context.organizationLeadId
+                organizationLeadId: input.context.organizationLeadId,
+                userOrganizationId: input.context.userOrganizationId
             }
         });
     }
@@ -191,5 +196,33 @@ export class AiCommunicationsService {
             this.logger.error(error);
             return ClassificationType.NEUTRAL;
         }
+    }
+
+    @OnEvent(Events.CREATED_CAMPAIGN_V2)
+    async sendCampaignToAIV2(campaignPayload: CampaignLeadGenerationDto) {
+        this.logger.log('Sending campaign to AI V2');
+        const { campaign, organizationId, isNewCampaign } = campaignPayload;
+        
+        const structureData:FindLeadsRequestDto = {
+            peopleFilters: campaign.personParams,
+            companiesFilters: campaign.companyParams,
+            context: {
+                campaignId: campaign.id,
+                organizationId,
+                parentCampaignId: campaign.parentId,
+            },
+            target: campaign.leadsPerDay
+        };
+        
+        this.logger.log(`Sending search leads for campaign ${campaign.id}`);
+
+        const queueMessage: QueueEvent = {
+            payload: structureData,
+            groupId: isNewCampaign ? QueueMessageGroup.SEARCH_LEADS_FOR_NEW_CAMPAIGN : QueueMessageGroup.SEARCH_LEADS_FOR_EXISTING_CAMPAIGN,
+            isParallelGroup: false,
+            deduplicationId: campaign.id.toString()
+        };
+
+        this.eventEmitter.emit(Events.SEND_MESSAGE_TO_QUEUE, queueMessage);
     }
 }
