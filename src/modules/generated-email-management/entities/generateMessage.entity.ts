@@ -3,7 +3,6 @@ import { Lead } from "src/modules/lead-management/entities/leads.entity";
 import { Entity,Column, JoinColumn, ManyToOne, OneToMany, OneToOne } from "typeorm";
 import {EmailStatus} from '../dto/statuses.enum'
 import { Campaign } from "src/modules/campaign-v2/entities/campaigns.entity";
-import { ScheduledMessages } from "./scheduledMessages.entity";
 import { Followups } from "./followup.entity";
 import { EmailThreads } from "src/modules/mail/meassage-storage/entities/emailThread.entity";
 import { BaseEmbeddedEntity } from "src/entity-base/base-embedded.entity";
@@ -30,9 +29,6 @@ export class GenerateMessage  extends BaseEntity{
     @OneToMany(() => Followups, followups => followups.generatedMessage)
     followups: Followups[];
 
-    @OneToMany(() => ScheduledMessages, scheduledMessages => scheduledMessages.generatedMessage)
-    scheduledMessages: ScheduledMessages[];
-
     @Column()
     body: string;
 
@@ -56,4 +52,5 @@ export class GenerateMessage  extends BaseEntity{
 
     @Column({name:"is_discarded",type:"bool",default: false})
     isDiscarded: boolean;
+    
 }

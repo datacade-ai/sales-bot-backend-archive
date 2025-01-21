@@ -271,7 +271,6 @@ export class ThreadManagerService {
         const email:EmailDto ={
             to:thread.sentTo,
             message:replyEmailDto.reply,
-            generatedMessage:thread.generatedMessage,
             subject:thread.generatedMessage.subject,
             threadId:thread.threadId
         } 

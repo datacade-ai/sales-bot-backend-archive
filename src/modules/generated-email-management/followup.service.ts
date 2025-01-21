@@ -2,12 +2,10 @@ import { BadRequestException, forwardRef, Inject, Injectable, Logger } from "@ne
 import { InjectRepository } from "@nestjs/typeorm";
 import { Followups } from "./entities/followup.entity";
 import { RequestCreateFollowupDto } from "./dto/create-followup.dto";
-import { LessThanOrEqual,Repository } from "typeorm";
+import { Repository } from "typeorm";
 import { ThreadManagerService } from "../mail/meassage-storage/threadManager.service";
-import { Cron, CronExpression } from "@nestjs/schedule";
 import { FollowupStatus } from "./dto/followup-status .enum";
-import { SchedulingService } from "./scheduling.service";
-import { EmailDto } from "../mail/dto/email.dto";
+// import { SchedulingService } from "./scheduling.service";
 import { EmailService } from "../mail/email.service";
 import { EventEmitter2, OnEvent } from "@nestjs/event-emitter";
 import { Events } from "src/events/events.enum";
@@ -24,8 +22,8 @@ export class FollowupService {
         @InjectRepository(Followups)
         private followupRepository: Repository<Followups>,
         
-        @Inject(SchedulingService)
-        private schedulingService: SchedulingService,
+        // @Inject(SchedulingService)
+        // private schedulingService: SchedulingService,
 
         @Inject(ThreadManagerService)
         private threadManagerService: ThreadManagerService,
@@ -35,7 +33,9 @@ export class FollowupService {
 
         @Inject(EmailService)
         private emailService: EmailService,
+        
         private readonly followupRepositoryService: FollowupRepository,
+
         private readonly eventEmitter: EventEmitter2
     ) {}
 
@@ -113,69 +113,20 @@ export class FollowupService {
         await this.followupRepository.update({generatedMessageId},{status:FollowupStatus.CANCELLED});
     }
 
-    filterFollowups(followup:Followups){
-        const timezone = this.schedulingService.getTimezone(
-            followup.generatedMessage.lead.country,
-            followup.generatedMessage.lead.city
-        ); 
-        const from = followup.generatedMessage.campaign.allowSendingFrom
-        const to = followup.generatedMessage.campaign.allowSendingTo
-        return this.schedulingService.canSendMessage(
-            from,
-            to,
-            timezone,
-            followup.generatedMessage.campaign.dayOfWeek
-        )
-    }
-
-    @Cron( CronExpression.EVERY_5_MINUTES )
-    async sendFollowUp(_followupId:number){
-        this.logger.debug('sending followup');
-        const activeFollowups = await this.followupRepository.find(
-            {
-                where:{
-                    status: FollowupStatus.SCHEDULED,
-                    followupDate: LessThanOrEqual(new Date()),
-                    isCurrent: true
-                },
-                relations: [
-                    "generatedMessage",
-                    "generatedMessage.campaign",
-                    "generatedMessage.campaign.baseColumn.userOrganization.organization",
-                    "generatedMessage.thread",
-                    "generatedMessage.lead",
-                ]
-            }
-        );
-        this.logger.debug(`active followups: ${activeFollowups.length}`);
-        const filteredFollowups = activeFollowups.filter(this.filterFollowups.bind(this));
-        this.logger.debug(`filtered followups: ${filteredFollowups.length}`);
-        for (const followup of filteredFollowups) {
-            const mailbox = await this.mailService.getMailboxAndValidate(followup.mailboxId);
-            
-            if(!mailbox){
-                this.logger.error('No available mailboxes found for organization. skipping message. retrying again soon');
-                continue;
-            }
-
-            const emailDto:EmailDto = {
-                to: followup.generatedMessage.lead.email,
-                subject: followup.subject,
-                message: followup.body,
-                threadId: followup.generatedMessage.thread.threadId,
-                generatedMessage: followup.generatedMessage
-            }
-
-            await Promise.all([
-                this.emailService.sendEmail(mailbox.id,emailDto),
-                this.sentFollowup(followup.id),
-                this.eventEmitter.emit(Events.NOTIFY_JOB_EXECUTION,{
-                    campaignId: followup.generatedMessage.campaign.id,
-                    leadId: followup.generatedMessage.lead.id
-                })
-            ]);
-        }
-    }
+    // filterFollowups(followup:Followups){
+    //     const timezone = this.schedulingService.getTimezone(
+    //         followup.generatedMessage.lead.country,
+    //         followup.generatedMessage.lead.city
+    //     ); 
+    //     const from = followup.generatedMessage.campaign.allowSendingFrom
+    //     const to = followup.generatedMessage.campaign.allowSendingTo
+    //     return this.schedulingService.canSendMessage(
+    //         from,
+    //         to,
+    //         timezone,
+    //         followup.generatedMessage.campaign.dayOfWeek
+    //     )
+    // }
 
     async deleteFollowups(queryRunner:CustomQueryRunner,generatedMessageId:number){
         await queryRunner.update(Followups,{ generatedMessageId },

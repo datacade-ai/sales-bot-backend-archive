@@ -1,6 +1,7 @@
 import { BaseEntity } from "src/entity-base/base.entity";
 import { Column, Entity, JoinColumn, ManyToOne } from "typeorm";
 import { OrganizationLead } from "src/modules/lead-management/entities/organizationLeads.entity";
+import { BaseEmbeddedEntity } from "src/entity-base/base-embedded.entity";
 
 export enum ContentType{
     EMAIL = "email",
@@ -18,6 +19,9 @@ export enum ContentStatus{
 
 @Entity()
 export class ContentEntity extends BaseEntity{
+    @Column(() => BaseEmbeddedEntity, { prefix: false } )
+    baseColumn: BaseEmbeddedEntity
+
     @Column({nullable: true})
     subject:string;
 

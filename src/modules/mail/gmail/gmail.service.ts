@@ -104,7 +104,8 @@ export class GmailService implements IEmailServerAPI {
 
     const response:IEmailSentResponse = {
       threadId: emailWithLabel.data.threadId,
-      mailboxAccount: this.mailboxAccount
+      mailboxAccount: this.mailboxAccount,
+      messageId: messageId
     } 
 
     return response;

@@ -4,7 +4,6 @@ import { EmailDto } from "./dto/email.dto";
 import { Hosts } from "./entities/mailHosts.enum";
 import { GraphProvider } from "./outlook/graph.provider";
 import { EmailSentResponse } from "./outlook/dto/email-sent-response.dto";
-import { EmailThreadDto } from "./meassage-storage/dto/emailThread.dto";
 import { EventEmitter2, OnEvent } from "@nestjs/event-emitter";
 import { Events } from "src/events/events.enum";
 // import { GeneratedMessageService } from "../generated-email-management/generatedMessage.service";
@@ -53,24 +52,11 @@ export class EmailService {
         const response = await mailbox.sendEmail(emailDto.to, emailDto.subject, emailDto.message,emailDto.threadId);
         returnData = {
             threadId: response.threadId,
-            mailboxAccount: response.mailboxAccount
+            mailboxAccount: response.mailboxAccount,
+            messageId: response.messageId
         }
 
         this.logger.log("email sent successfully with thread id", returnData.threadId);
-
-        const emailThreadDto:EmailThreadDto = {
-            threadId: returnData.threadId,
-            mailboxAccount: mailboxAccount,
-            sentTo: emailDto.to,
-            generatedMessage: emailDto.generatedMessage
-        }
-
-        this.logger.log("Creating a thread and scheduling the followups");
-        if (!emailDto.threadId){
-            this.eventEmitter.emit(Events.EMAIL_SENT, emailThreadDto);
-        }
-        
-        // await this.generatedMessageService.approveMessage(emailDto.generatedMessage.id);
         return returnData;
     }
 

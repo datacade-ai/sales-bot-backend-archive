@@ -1,4 +1,4 @@
-import { IsEnum, IsNumber, IsString, ValidateNested } from "class-validator";
+import { IsEnum, IsNumber, IsString } from "class-validator";
 import { ScheduleStatus } from "./scheduleStatus.enum";
 
 export class CreateScheduleDto {
@@ -6,8 +6,8 @@ export class CreateScheduleDto {
     @IsString()
     to: string;
     
-    @ValidateNested()
-    generatedMessageId: number;
+    @IsNumber()
+    contentId: number;
     
     @IsString()
     timezone: string;

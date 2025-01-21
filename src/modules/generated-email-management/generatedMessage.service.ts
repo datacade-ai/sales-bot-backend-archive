@@ -11,7 +11,7 @@ import { FollowupStatus } from "./dto/followup-status .enum";
 import { GenerateMessageDto } from "./dto/create-generated-message.dto";
 import { CommonUtils } from "src/utils/common-utils";
 import { LinkedinContentService } from "../linkedin-messages/linkedin-content.service";
-import { SchedulingService } from "./scheduling.service";
+// import { SchedulingService } from "./scheduling.service";
 import { FollowupService } from "./followup.service";
 import { ScheduleFollowUpDto } from "./dto/schedule-follow-up.dto";
 import { OnEvent } from "@nestjs/event-emitter";
@@ -34,8 +34,8 @@ export class GeneratedMessageService {
         
         private readonly linkedinContentService: LinkedinContentService,
 
-        @Inject(forwardRef(()=>SchedulingService))
-        private readonly schedulingService: SchedulingService,
+        // @Inject(forwardRef(()=>SchedulingService))
+        // private readonly schedulingService: SchedulingService,
 
         private readonly followupService: FollowupService
     ) {}
@@ -455,12 +455,12 @@ export class GeneratedMessageService {
 
         if ( message.status === EmailStatus.PENDING ){
             this.logger.debug(`Message is pending, creating schedule for message: ${message.id}`);
-            const createScheduleDto:RequestUpdateMessageDto = {
-                generatedMessageId: message.id,
-                isEdited: false,
-            }
+            // const createScheduleDto:RequestUpdateMessageDto = {
+            //     generatedMessageId: message.id,
+            //     isEdited: false,
+            // }
             
-            await this.schedulingService.createSchedule(createScheduleDto)
+            // await this.schedulingService.createSchedule(createScheduleDto)
             this.logger.debug(`Schedule created successfully for message: ${message.id}`);
             return
         }

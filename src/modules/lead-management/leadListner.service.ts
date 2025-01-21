@@ -155,11 +155,8 @@ export class LeadListenerService {
 
   @OnEvent(Events.LEAD_COMMUNICATED)
   async createLeadCommunication(data: CreateLeadCommunicationDto) {
-    const leadCommunication = this.leadCommunicationRepository.create(data);
-    await this.leadCommunicationRepository.save(leadCommunication);
-    this.logger.log(`Lead communication created with id ${leadCommunication.id}`);
-
     const organizationLead = await this.organizationLeadRepository.findOne({where: {id: data.organizationLeadId}});
+
       await this.organizationLeadRepository.update(
         { id: data.organizationLeadId },
         {
@@ -167,8 +164,7 @@ export class LeadListenerService {
           ...(organizationLead.leadStatus === LeadStatus.EMAIL_GENERATED && { leadStatus: LeadStatus.CONTACTED })
         }
       );
-    
-  }
+  } 
 
   @OnEvent(Events.RECIEVED_NOTIFICATION)
   async updateLeadStatusToReplied( payload:LeadRepliedDto ) {

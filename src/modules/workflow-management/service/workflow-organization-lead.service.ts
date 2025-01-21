@@ -96,7 +96,6 @@ export class WorkflowOrganizationLeadService{
         this.logger.log(`Successfully triggered next node for organization lead ${organizationLeadId}`);
     }
 
-
     async triggerNextNode(organizationLeadWorkflow:OrganizationLeadWorkflow , edge:TreeEdge ){
         this.logger.log(`Triggering next node for organization lead ${organizationLeadWorkflow.organizationLeadId} with edge ${edge}`);
         const nextNodeId = edge === TreeEdge.YES 

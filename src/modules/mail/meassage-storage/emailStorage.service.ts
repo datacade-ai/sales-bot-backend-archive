@@ -5,9 +5,7 @@ import { Repository } from "typeorm";
 import { EmailThreadCommunication } from "./entities/emailSentRec.entity";
 import { EmailThreads } from "./entities/emailThread.entity";
 import { EmailSentRecDto } from "./dto/emailSentRec.dto";
-import { EmailThreadDto } from "./dto/emailThread.dto";
 import { Logger } from "@nestjs/common";
-import { OnEvent } from "@nestjs/event-emitter";
 import { Events } from "src/events/events.enum";
 import { EventEmitter2 } from "@nestjs/event-emitter";
 import { ChannelsEnum} from "src/modules/lead-management/entities/leadCommunication.entity";
@@ -39,15 +37,6 @@ export class EmailStorage{
         @Inject(AiCommunicationsService)
         private readonly aiCommunicationService: AiCommunicationsService
     ){}
-
-    @OnEvent(Events.EMAIL_SENT)
-    async createThread(threadDto: EmailThreadDto): Promise<EmailThreads>{
-        const { baseColumn:{ userOrganizationId} } = threadDto.generatedMessage
-        const thread = this.emailThreadRepository.create(threadDto);
-        const threadWithUserOrganization = CommonUtils.addUserOrganizationId(thread, userOrganizationId);
-        const savedThread = await this.emailThreadRepository.save(threadWithUserOrganization);
-        return savedThread;
-    }
 
     async createSentRec(sentRecDto: EmailSentRecDto, senderEmail: string): Promise<EmailThreadCommunication> {
         let mailClassfication: ClassificationType = null;
