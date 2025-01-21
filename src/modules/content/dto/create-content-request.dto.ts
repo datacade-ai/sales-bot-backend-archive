@@ -20,6 +20,9 @@ export class Content {
 export class Context{
     @IsNotEmpty()
     organizationLeadId: number;
+
+    @IsNotEmpty()
+    userOrganizationId: number;
 }
 
 export class CreateContentRequest {

@@ -23,7 +23,7 @@ export class GenerateContentDto {
     @IsArray()
     @ValidateNested({each: true})
     @Type(() => EmailInstructions)
-    context: {instructions: EmailInstructions[], organizationLeadId: number};
+    context: {instructions: EmailInstructions[], organizationLeadId: number, userOrganizationId: number};
 
     @IsNotEmpty()
     @IsString()

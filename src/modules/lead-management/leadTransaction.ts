@@ -106,7 +106,8 @@ export class LeadTransaction {
         
         this.eventEmitter.emit(Events.CREATE_RESEARCH_DATA ,{
             context:{
-                organizationLeadId: organizationLeadWithRelations.id
+                organizationLeadId: organizationLeadWithRelations.id,
+                userOrganizationId: organizationLeadWithRelations.userOrganizationId
             },
             companyName: organizationLeadWithRelations.recipientCompany?.companyName,
             companyDescription: `sources ${organizationLeadWithRelations.recipientCompany?.twitterURL} ${organizationLeadWithRelations.recipientCompany?.facebookURL} ${organizationLeadWithRelations.recipientCompany?.linkedinURL} ${organizationLeadWithRelations.recipientCompany?.website}`,
@@ -326,7 +327,7 @@ export class LeadTransaction {
                 language: organizationLeadWithRelations.campaign.language.language
             },
         };
-        console.log(generateEmailPayload)
+
         this.logger.log("emitting email event to AI")
         
         this.eventEmitter.emit(Events.LEAD_CREATED,  generateEmailPayload );

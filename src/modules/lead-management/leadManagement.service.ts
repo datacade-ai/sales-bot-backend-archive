@@ -22,6 +22,7 @@ import { Lead } from "./entities/leads.entity";
 import { OrganizationLeadRepository } from "./services/organization-lead.dto";
 import { ResearchParamsDto } from "../content/dto/research-param.dto";
 import { LeadSource } from "../campaign-v2/enum/lead-source";
+import { ContentService } from "../content/content.service";
 
 
 @Injectable()
@@ -33,12 +34,7 @@ export class LeadManagementService {
         @InjectRepository(LeadCommunication)
         private readonly leadCommunicationRepository: Repository<LeadCommunication>,
 
-
-       
-       
-       
-        // @Inject(forwardRef(()=>GeneratedMessageService))
-        // private readonly generateMessageService: GeneratedMessageService,
+        private readonly contentService: ContentService,
 
         private readonly eventEmitter: EventEmitter2,
 
@@ -479,5 +475,4 @@ export class LeadManagementService {
         
         return organizationLeads
     }
-
 }

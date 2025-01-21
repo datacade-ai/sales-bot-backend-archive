@@ -39,6 +39,6 @@ import { SqsService } from './sqs.service';
       ToneEntity
     ])
   ],
-  exports: [AiCommunicationsService]
+  exports: [AiCommunicationsService, ContentService]
 })
 export class ContentModule {}

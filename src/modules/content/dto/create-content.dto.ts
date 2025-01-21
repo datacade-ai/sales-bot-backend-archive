@@ -6,4 +6,5 @@ export class CreateContentDto{
     type:ContentType;
     order:number;
     organizationLeadId:number;
+    baseColumn:{userOrganizationId:number};
 }
