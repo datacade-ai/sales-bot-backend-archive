@@ -13,7 +13,7 @@ import { CampaignEditDto } from "./dto/campaign-edit.dto";
 // import { ClassificationType } from "../ai-communication/enum/classfication-type.enum";
 import { DailyStats } from "./interface/daily-stat.interface";
 import { ConfigService } from "@nestjs/config";
-import { CampaignLeadGenerationDto } from "../ai-communication/dto/campaign-lead-generation.dto";
+import { CampaignLeadGenerationDto } from "src/modules/content/dto/campaign-lead-generation.dto";
 import { Cron } from "@nestjs/schedule";
 import { CronExpression } from "@nestjs/schedule";
 import { MailService } from "../mail/mail.service";

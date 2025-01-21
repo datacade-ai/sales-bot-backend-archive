@@ -14,7 +14,7 @@ import { EmailService } from "../email.service";
 // import { EmailDto } from "../dto/email.dto";
 import { OnEvent } from "@nestjs/event-emitter";
 import { Events } from "src/events/events.enum";
-import { ClassificationType } from "src/modules/ai-communication/enum/classfication-type.enum";
+import { ClassificationType } from "src/modules/content/enums/classfication-type.enum";
 import { LeadManagementService } from "src/modules/lead-management/leadManagement.service";
 
 @Injectable()

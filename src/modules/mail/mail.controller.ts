@@ -19,7 +19,7 @@ import { Roles } from 'src/common/db/seeds/utils/enums';
 import { UserOrganizationsPermissions } from 'src/common/decorators/permission.decorator';
 // import { UserOrganization } from 'src/decorators/userOrganization.decorator';
 // import { UserOrganizations } from '../roles/entities/userOrganization.entity';
-import { ClassificationType } from '../ai-communication/enum/classfication-type.enum';
+import { ClassificationType } from 'src/modules/content/enums/classfication-type.enum';
 
 @Controller('mail')
 export class MailController {

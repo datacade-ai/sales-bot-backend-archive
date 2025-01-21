@@ -4,7 +4,7 @@ import { CampaignSettings } from "./campaignSetting.entity";
 import { CampaignStatus } from "src/constants/CampaignConstant";
 import { BaseEntity } from "src/entity-base/base.entity";
 import { SearchParameters } from "./campaignsSearchParams.entity";
-import { Approch } from "src/modules/ai-communication/entities/approch.entity";
+import { Approch } from "src/modules/content/entities/approch.entity";
 import { Persona } from "./personas.entity";
 import { ProductService,FollowupObject,DayOfWeek,EmployeeRange,EmailInstructions } from "./campaign.enum";
 import { OrganizationLead } from "src/modules/lead-management/entities/organizationLeads.entity";

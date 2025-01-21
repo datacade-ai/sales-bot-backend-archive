@@ -13,7 +13,7 @@ import { EventEmitter2 } from "@nestjs/event-emitter";
 import { LeadManagementService } from "src/modules/lead-management/leadManagement.service";
 import { CommonUtils } from "src/utils/common-utils";
 import { AiCommunicationsService } from "src/modules/content/ai-communications.service";
-import { ClassificationType } from "src/modules/ai-communication/enum/classfication-type.enum";
+import { ClassificationType } from "src/modules/content/enums/classfication-type.enum";
 import { BOUNCED_EMAIL, BOUNCED_EMAIL_SENDER } from "src/common/constants";
 import { LeadRepliedDto } from "src/modules/lead-management/dto/lead-replied.dto";
 

@@ -20,7 +20,7 @@ import { LeadRepository } from "./services/lead.repository";
 import { CreateLeadListDto } from "./dto/create-lead-list.dto";
 import { Lead } from "./entities/leads.entity";
 import { OrganizationLeadRepository } from "./services/organization-lead.dto";
-import { ResearchParamsDto } from "../ai-communication/dto/research-param.dto";
+import { ResearchParamsDto } from "../content/dto/research-param.dto";
 import { LeadSource } from "../campaign-v2/enum/lead-source";
 
 
