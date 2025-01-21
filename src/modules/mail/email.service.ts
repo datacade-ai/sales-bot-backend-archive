@@ -7,7 +7,7 @@ import { EmailSentResponse } from "./outlook/dto/email-sent-response.dto";
 import { EmailThreadDto } from "./meassage-storage/dto/emailThread.dto";
 import { EventEmitter2, OnEvent } from "@nestjs/event-emitter";
 import { Events } from "src/events/events.enum";
-import { GeneratedMessageService } from "../generated-email-management/generatedMessage.service";
+// import { GeneratedMessageService } from "../generated-email-management/generatedMessage.service";
 import { IEmailServerAPI } from "./interfaces/EmailServerAPI.interface";
 import { MailboxAccount } from "./entities/mailboxAccount.entity";
 import { MailServiceFactory } from "./mail-service-factory";
@@ -30,8 +30,8 @@ export class EmailService {
         @Inject(EventEmitter2)
         private readonly eventEmitter: EventEmitter2,
 
-        @Inject(forwardRef(() => GeneratedMessageService))
-        private readonly generatedMessageService: GeneratedMessageService,
+        // @Inject(forwardRef(() => GeneratedMessageService))
+        // private readonly generatedMessageService: GeneratedMessageService,
 
         private readonly mailServiceFactory: MailServiceFactory,
 
@@ -70,7 +70,7 @@ export class EmailService {
             this.eventEmitter.emit(Events.EMAIL_SENT, emailThreadDto);
         }
         
-        await this.generatedMessageService.approveMessage(emailDto.generatedMessage.id);
+        // await this.generatedMessageService.approveMessage(emailDto.generatedMessage.id);
         return returnData;
     }
 

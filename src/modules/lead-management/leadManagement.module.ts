@@ -10,10 +10,11 @@ import { OrganizationLead } from './entities/organizationLeads.entity';
 import { LeadManagementService } from './leadManagement.service';
 import { LeadManagementController } from './leadManagement.controller';
 import { LeadCommunication } from './entities/leadCommunication.entity';
-import { GeneratedEmailManagementModule } from '../generated-email-management/generatedMessageManagement.module';
+// import { GeneratedEmailManagementModule } from '../generated-email-management/generatedMessageManagement.module';
 import { CampaignV2Module } from '../campaign-v2/campaigns.module';
 import { LeadRepository } from './services/lead.repository';
 import { OrganizationLeadRepository } from './services/organization-lead.dto';
+import { LeadTransaction } from './leadTransaction';
 
 @Module({
     imports: [
@@ -26,7 +27,7 @@ import { OrganizationLeadRepository } from './services/organization-lead.dto';
             OrganizationLead,
             LeadCommunication
         ]),
-        forwardRef(()=>GeneratedEmailManagementModule),
+        // forwardRef(()=>GeneratedEmailManagementModule),
         forwardRef(()=>CampaignV2Module)
     ],
     controllers: [LeadManagementController],
@@ -34,7 +35,8 @@ import { OrganizationLeadRepository } from './services/organization-lead.dto';
         LeadListenerService,
         LeadManagementService,
         LeadRepository,
-        OrganizationLeadRepository
+        OrganizationLeadRepository,
+        LeadTransaction
     ],
     exports: [LeadListenerService,LeadManagementService],
 })

@@ -1,0 +1,74 @@
+import { Controller, Post, Body, BadRequestException, UsePipes, Get } from '@nestjs/common';
+import { ContentService } from './content.service';
+import { CreateContentRequest } from './dto/create-content-request.dto';
+import { AiCommunicationsService } from './ai-communications.service';
+import { GenerateSampleDto } from './dto/generate-sample.dto';
+import { SkipPermission } from 'src/guards/skip.decorator';
+import { HandleErrorBody } from './dto/handle-error.dto';
+import { ValidationPipe } from '@nestjs/common';
+import { SkipOrganization } from 'src/guards/skip.decorator';
+import { SkipAuth } from 'src/guards/skip.decorator';
+import { Role } from 'src/guards/role.decorator';
+import { Roles } from 'src/common/db/seeds/utils/enums';
+import { ToneService } from './service/tone.service';
+import { PersonalityService } from './service/personality.service';
+import { LanguageService } from './service/language.service';
+
+@Controller('content')
+export class ContentController {
+    constructor(
+        private readonly contentService: ContentService, 
+        private readonly aiCommunicationsService: AiCommunicationsService,
+        private readonly toneService: ToneService,
+        private readonly personalityService: PersonalityService,
+        private readonly languageService: LanguageService
+    ){}
+
+    @Post('ai')
+    @SkipAuth()
+    @SkipOrganization()
+    @SkipPermission()
+    createContent(@Body() content: CreateContentRequest){
+        return this.contentService.createBulkContent(content);
+    }
+
+    @Post('generate-sample')
+    generateSampleContent(@Body() content: GenerateSampleDto){
+        return this.aiCommunicationsService.generateSampleContent(content);
+    }
+
+    @SkipAuth()
+    @SkipOrganization()
+    @SkipPermission()
+    @UsePipes(new ValidationPipe({ transform: true }))
+    @Post('error')
+    async handleError(@Body() error: HandleErrorBody) {
+        try {
+            await this.aiCommunicationsService.handleError(error);
+            return {
+                message: "Error handled successfully"
+            }
+        } catch (error) {
+            console.log(error)
+            throw new BadRequestException(error.message);
+        }
+    }
+
+    @Role([ Roles.SUPER_USER, Roles.ORGANIZATION_OWNER, Roles.ORGANIZATION_MEMBER, Roles.ORGANIZATION_ADMIN ])
+    @Get('tones')
+    async getTones() {
+        return this.toneService.getAllTonesTypes();
+    }
+    
+    @Role([ Roles.SUPER_USER, Roles.ORGANIZATION_OWNER, Roles.ORGANIZATION_MEMBER, Roles.ORGANIZATION_ADMIN ])
+    @Get('personalities')
+    async getPersonalites() {
+        return this.personalityService.getAllPersonalities();
+    }
+
+    @Role([ Roles.SUPER_USER, Roles.ORGANIZATION_OWNER, Roles.ORGANIZATION_MEMBER, Roles.ORGANIZATION_ADMIN ])
+    @Get('languages')
+    async getLanguages() {
+        return this.languageService.getAllLanguages();
+    }
+}

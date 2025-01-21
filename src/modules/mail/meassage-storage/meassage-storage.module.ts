@@ -8,7 +8,7 @@ import { UsersModule } from 'src/modules/home/redacted';
 import { MailModule } from '../mail.module';
 import { LeadManagementModule } from 'src/modules/lead-management/leadManagement.module';
 import { GmailModule } from '../gmail/gmail.module';
-import { AiCommunicationModule } from 'src/modules/ai-communication/aiCommunication.module';
+import { ContentModule } from 'src/modules/content/content.module';
 
 @Module({
     imports: [
@@ -17,7 +17,7 @@ import { AiCommunicationModule } from 'src/modules/ai-communication/aiCommunicat
         forwardRef(() => MailModule),
         forwardRef(() => LeadManagementModule),
         forwardRef(() => GmailModule),
-        forwardRef(() => AiCommunicationModule)
+        forwardRef(() => ContentModule)
     ],
     controllers: [],
     providers: [EmailStorage,ThreadManagerService],

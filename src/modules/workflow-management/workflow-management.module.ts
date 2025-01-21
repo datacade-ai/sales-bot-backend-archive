@@ -10,7 +10,7 @@ import { WorkflowCampaign } from './entities/workflow-campaign.entity';
 import { OrganizationLeadWorkflow } from './entities/organization-lead-workflow.entity';
 import { WorkflowOrganizationLeadService } from './service/workflow-organization-lead.service';
 import { WorkflowOrganizationLeadRepository } from './reposotories/workflow-organization-lead.repository';
-import { GeneratedEmailManagementModule } from 'src/modules/generated-email-management/generatedMessageManagement.module';
+// import { GeneratedEmailManagementModule } from 'src/modules/generated-email-management/generatedMessageManagement.module';
 
 @Module({
   imports:[TypeOrmModule.forFeature([
@@ -18,7 +18,7 @@ import { GeneratedEmailManagementModule } from 'src/modules/generated-email-mana
     WorkflowCampaign,
     OrganizationLeadWorkflow
   ]),
-  GeneratedEmailManagementModule
+  // GeneratedEmailManagementModule
   ],
   controllers: [  WorkflowManagementController],
   providers: [
@@ -31,4 +31,3 @@ import { GeneratedEmailManagementModule } from 'src/modules/generated-email-mana
   ],
 })
 export class WorkflowManagementModule {}
-  

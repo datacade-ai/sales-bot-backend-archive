@@ -203,7 +203,7 @@ export class AiCommunicationService {
         }
     }
 
-    @OnEvent(Events.CREATE_RESEARCH_DATA)
+    // @OnEvent(Events.CREATE_RESEARCH_DATA)
     async getResearchData(params: ResearchParamsDto ) {
         const data:ResearchRequestDto = {
             company_name: params.companyName,

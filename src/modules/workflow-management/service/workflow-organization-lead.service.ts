@@ -8,8 +8,8 @@ import { TreeEdge } from "../enum/tree-edege.dto";
 import { Events } from "src/events/events.enum";
 import { EventEmitter2, OnEvent } from "@nestjs/event-emitter";
 import { getEventForNodeType } from "../dto/create-workflow.dto";
-import { EmailStatus } from "src/modules/generated-email-management/dto/statuses.enum";
-import { GeneratedMessageService } from "src/modules/generated-email-management/generatedMessage.service";
+// import { EmailStatus } from "src/modules/generated-email-management/dto/statuses.enum";
+// import { GeneratedMessageService } from "src/modules/generated-email-management/generatedMessage.service";
 
 @Injectable()
 export class WorkflowOrganizationLeadService{
@@ -19,7 +19,7 @@ export class WorkflowOrganizationLeadService{
         private readonly workflowCampaignService:WorkflowCampaignService,
         private readonly workflowOrganizationLeadRepository:WorkflowOrganizationLeadRepository,
         private readonly eventEmitter: EventEmitter2,
-        private readonly generatedMessageService:GeneratedMessageService
+        // private readonly generatedMessageService:GeneratedMessageService
     ){}
 
     async startWorkflowForOrganizationLead(organizationLeadId:number , campaignId:number){
@@ -40,7 +40,7 @@ export class WorkflowOrganizationLeadService{
         }
 
         await this.workflowOrganizationLeadRepository.createOrganizationLeadWorkflow(organizationLeadWorkflow)
-        await this.generatedMessageService.updateStatusForMessagesByOrganizationLeadId(organizationLeadId,EmailStatus.IN_WORKFLOW)
+        // await this.generatedMessageService.updateStatusForMessagesByOrganizationLeadId(organizationLeadId,EmailStatus.IN_WORKFLOW)
         this.logger.log(`Workflow started successfully for organization lead ${organizationLeadId}`);
     }
 

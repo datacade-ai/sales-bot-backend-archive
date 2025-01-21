@@ -6,9 +6,8 @@ import { Campaign } from './entities/campaigns.entity';
 import { CampaignDetails } from './entities/campaignsDetails.entity';
 import { CampaignSettings } from './entities/campaignSetting.entity';
 import { SearchParameters } from './entities/campaignsSearchParams.entity';
-import { LeadTransaction } from './lead-transaction/leadTransaction';
 import { LeadManagementModule } from '../lead-management/leadManagement.module';
-import { GeneratedEmailManagementModule } from '../generated-email-management/generatedMessageManagement.module';
+// import { GeneratedEmailManagementModule } from '../generated-email-management/generatedMessageManagement.module';
 import { CampaignsV2Service } from './campaignsv2.service';
 import { Persona } from './entities/personas.entity';
 import { CampaignListenerService } from './listners/campagin.listner';
@@ -18,7 +17,7 @@ import { LinkedinModule } from '../linkedin/linkedin.module';
 
 @Module({
     providers: [
-        LeadTransaction,
+        // LeadTransaction,
         CampaignsV2Service,
         CampaignListenerService
     ],
@@ -36,10 +35,10 @@ import { LinkedinModule } from '../linkedin/linkedin.module';
             CampaignMailbox
         ]),
         forwardRef(()=>LeadManagementModule),
-        forwardRef(()=>GeneratedEmailManagementModule),
+        // forwardRef(()=>GeneratedEmailManagementModule),
         forwardRef(()=>MailModule),
         LinkedinModule
     ],
-    exports: [ CampaignsV2Service, LeadTransaction ],
+    exports: [ CampaignsV2Service ],
 })
 export class CampaignV2Module {}

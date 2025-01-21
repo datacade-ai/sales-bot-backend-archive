@@ -1,0 +1,194 @@
+import { ConfigService } from "@nestjs/config";
+import { Injectable } from "@nestjs/common";
+import { LanguageService } from "./service/language.service";
+import { PersonalityService } from "./service/personality.service";
+import { ToneService } from "./service/tone.service";
+import { GenerateSampleDto } from "./dto/generate-sample.dto";
+import axios, { AxiosResponse } from "axios";
+import { GenerateContentDto } from "./dto/generate-content.dto";
+import { Events } from "src/events/events.enum";
+import { EventEmitter2, OnEvent } from "@nestjs/event-emitter";
+import { ContentService } from "./content.service";
+import { Logger } from "@nestjs/common";
+import { ResearchParamsDto } from "./dto/research-param.dto";
+import { ResearchRequestDto } from "./dto/research-request.dto";
+import { SqsService } from "./sqs.service";
+import { ErrorEvents } from "src/common/enum/error-events.enum";
+import { LeadStatus } from "../lead-management/enum/lead-status.enum";
+import { HandleErrorBody } from "./dto/handle-error.dto";
+import { FindLeadsRequestDto } from "./dto/find-lead.dto";
+import { CommonUtils } from "src/utils/common-utils";
+import { UserSignupDto } from "../ai-communication/dto/user-signup.dto";
+import { ClassificationType } from "../ai-communication/enum/classfication-type.enum";
+
+@Injectable()
+export class AiCommunicationsService {
+    private url: URL;
+    private readonly logger = new Logger(AiCommunicationsService.name);
+    constructor(
+        private readonly configService: ConfigService,
+        private readonly toneService: ToneService,
+        private readonly personalityService: PersonalityService,
+        private readonly languageService: LanguageService,
+        private readonly contentService: ContentService,
+        private readonly eventEmitter: EventEmitter2,
+        private readonly sqsService: SqsService
+    ){
+        this.url = new URL(this.configService.get('BASE_URL_APOLO'));
+    }
+
+    async generateSampleContent(generateContentDto: GenerateSampleDto){
+        const [tone, personality, language] = await Promise.all([
+            this.toneService.getToneById(generateContentDto.toneId),
+            this.personalityService.getPersonalityById(generateContentDto.personalityId),
+            this.languageService.getLanguageById(generateContentDto.languageId)
+        ])
+
+        const sampleInput: GenerateContentDto = {
+            context: {
+                instructions: generateContentDto.instructions,
+                organizationLeadId: 0
+            },
+            organization_name: "Tech Solutions Ltd.",
+            recipient_employee_name: "Jane Doe",
+            recipient_employee_title: "Chief Operations Officer",
+            recipient_company_name: "Global Manufacturing Inc.",
+            product_service_description: generateContentDto.product_service_description,
+            product_service: generateContentDto.product_service,
+            pain_point: generateContentDto.pain_point,
+            key_feature: generateContentDto.key_feature,
+            proof_point: generateContentDto.proof_point,
+            research: "",
+            approach: {
+                tone: tone.prompt,
+                personality: personality.prompt,
+                language: language.language
+            },
+            product_service_name: generateContentDto.product_service_name
+        }
+
+        return this.generateEmailRequestHttp(sampleInput);
+    }
+
+    async generateEmailForLead(input:GenerateContentDto){
+        const response = await this.generateEmailRequestHttp(input);
+        this.contentService.createBulkContent({
+            contents: response.content, 
+            context: {
+                organizationLeadId: input.context.organizationLeadId
+            }
+        });
+    }
+
+    @OnEvent(Events.CREATE_RESEARCH_DATA)
+    async getResearchData(params: ResearchParamsDto ) {
+        const data:ResearchRequestDto = {
+            company_name: params.companyName,
+            lead_name: params.leadName,
+            lead_title: params.leadTitle,
+            product_service: params.productName,
+            product_service_name: params.productServiceName,
+            product_description: params.productDescription,
+            key_features: params.keyFeatures,
+            pain_points: params.painPoints,
+            proof_points: params.proofPoints,
+            context: params.context
+        };
+        this.logger.log("sending request to research data for organization lead id ", params.context.organizationLeadId )
+
+        this.sqsService.sendResearchData(data);
+    }
+
+    async handleError(handleErrorBody:HandleErrorBody){
+        const { context, error} = handleErrorBody;
+        switch(error){
+            case ErrorEvents.ERROR_ON_RESEARCH:
+
+                this.eventEmitter.emit(Events.UPDATE_ORGANIZATION_LEAD_BY_ID, {
+                    organizationLeadId: context.organizationLeadId,
+                    organizationLeadUpdate: {
+                        leadStatus: LeadStatus.ERROR_ON_RESEARCH
+                    }
+                })
+                this.eventEmitter.emit(Events.START_RESEARCH_EVENT, context.organizationLeadId)
+                break;
+            
+            case ErrorEvents.ERROR_ON_WRITING_EMAIL:
+                this.eventEmitter.emit(Events.START_WRITE_EMAIL_EVENT, context.organizationLeadId)
+                break;
+        }
+    }
+
+    async generateEmailRequestHttp(generateContentDto: GenerateContentDto){
+        const response = await axios.post(this.url.href + 'v2/write_email', generateContentDto,{
+            validateStatus: () => {
+                return true; 
+            },
+        });
+    
+        if(response.status === 200){
+            return response.data;
+        }else{
+            console.log(JSON.stringify(response.data))
+            throw new Error(JSON.stringify(response.data));
+        }
+    }
+
+    async searchSampleLeads(payload: FindLeadsRequestDto){
+        const url = this.url.href + "v2/find-leads-ocean-sample"
+
+        const response:AxiosResponse = await axios.post(url, payload, {
+            validateStatus: () => {
+                return true;
+            }
+        })
+        return response.data
+    }
+    
+    async getDataForInvitedUser( email:string ){
+        const url = this.url.href + 'v2/signup_info';
+        const data = { email }
+
+        const response:AxiosResponse = await axios.post(url,  data , {
+            validateStatus: () => {
+                return true;
+            }
+        })
+
+        if(response.status === 200){
+            this.logger.log('Data for invited user fetched successfully');
+            const dataInCamelCase = CommonUtils.toCamelCase(response.data);
+            return dataInCamelCase as UserSignupDto;
+
+        } else {
+            this.logger.error('Failed to fetch data for invited user');
+            this.logger.error(response.data);
+        }
+    }
+
+    async classifyEmail(email:string){
+        const url = this.url.href + 'v2/classify_email';
+        const data = { email }
+        try {
+            const response:AxiosResponse = await axios.post(url, data, {
+                validateStatus: () => {
+                return true;
+                }
+            })
+
+            if(response.status === 200){
+                this.logger.log('Email classified successfully');
+                return response.data.category as ClassificationType;
+            } else {
+                this.logger.error('Failed to classify email');
+                this.logger.error(response.data);
+                return ClassificationType.NEUTRAL;
+            }
+
+        } catch (error) {
+            this.logger.error('Failed to classify email');
+            this.logger.error(error);
+            return ClassificationType.NEUTRAL;
+        }
+    }
+}

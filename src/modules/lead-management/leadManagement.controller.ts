@@ -10,12 +10,17 @@ import { Roles } from "src/common/db/seeds/utils/enums";
 import { UserOrganizationsPermissions } from "src/common/decorators/permission.decorator";
 import { SkipAuth, SkipOrganization, SkipPermission } from "src/guards/skip.decorator";
 import { SaveResearchBodyDto } from "./dto/save-research-body.dto";
+import { LeadTransaction } from "./leadTransaction";
+import { LeadCreationRequestDto } from "./dto/lead-transaction/lead-creation-request.dto";
 
 @Controller("leads")
 export class LeadManagementController {
     constructor(
         @Inject(LeadManagementService)
-        private readonly leadManagementService: LeadManagementService
+        private readonly leadManagementService: LeadManagementService,
+        
+        @Inject(LeadTransaction)
+        private readonly leadTransaction: LeadTransaction
     ) {}
 
     @Role([Roles.SUPER_USER, Roles.ORGANIZATION_OWNER, Roles.ORGANIZATION_MEMBER, Roles.ORGANIZATION_ADMIN ])
@@ -51,8 +56,16 @@ export class LeadManagementController {
     @SkipAuth()
     @SkipOrganization()
     @SkipPermission()
-    @Post("/research")
+    @Post("ai/research")
     async saveResearchData(@Body( new ValidationPipe({ transform: true }) ) researchDataDto: SaveResearchBodyDto ){
         return this.leadManagementService.saveResearchData(researchDataDto)
+    }
+
+    @SkipAuth()
+    @SkipOrganization()
+    @SkipPermission()
+    @Post("/ai/create-lead")
+    async createLead(@Body( new ValidationPipe({ transform: true }) ) researchDataDto: LeadCreationRequestDto ){
+        return this.leadTransaction.StartTransactionV2(researchDataDto)
     }
 }

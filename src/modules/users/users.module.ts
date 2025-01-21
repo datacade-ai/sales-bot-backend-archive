@@ -13,7 +13,7 @@ import { UserInviteService } from './service/user-invite.service';
 import { UserInvite } from './entities/user-invite.entity';
 import { UserInviteRepository } from './repository/user-invite.repository';
 import { UserInviteController } from './controller/user-invite.controller';
-import { AiCommunicationModule } from '../ai-communication/aiCommunication.module';
+import { ContentModule } from '../content/content.module';
 @Module({
   imports: [
     TypeOrmModule.forFeature([
@@ -24,7 +24,7 @@ import { AiCommunicationModule } from '../ai-communication/aiCommunication.modul
     forwardRef(() => AuthModule),
     forwardRef(() => RolesModule),
     AttributesModule,
-    AiCommunicationModule
+    ContentModule
   ],
   controllers: [UsersController,UserInviteController  ],
   providers: [

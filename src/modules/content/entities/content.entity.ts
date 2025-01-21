@@ -17,8 +17,8 @@ export enum ContentStatus{
 }
 
 @Entity()
-export class Content extends BaseEntity{
-    @Column()
+export class ContentEntity extends BaseEntity{
+    @Column({nullable: true})
     subject:string;
 
     @Column()
@@ -27,10 +27,10 @@ export class Content extends BaseEntity{
     @Column()
     type:ContentType;
 
-    @Column()
+    @Column({default: ContentStatus.PENDING})
     status:ContentStatus;
 
-    @Column()
+    @Column({default: 0})
     order:number;
 
     @Column({name: "organization_lead_id"})

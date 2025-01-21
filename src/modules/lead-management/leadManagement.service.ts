@@ -1,11 +1,11 @@
-import {Injectable, Inject, NotFoundException,forwardRef, BadRequestException} from "@nestjs/common";
+import {Injectable, NotFoundException, BadRequestException} from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
 import { OrganizationLead } from "./entities/organizationLeads.entity";
 import { In, Repository } from "typeorm";
 import { RequestLeadDiscardDto, RequestLeadUnDiscardDto } from "./dto/leadDiscard.dto";
 import { Organizations } from "../organization/entities/organization.entity";
 import { LeadCommunication } from "./entities/leadCommunication.entity";
-import { GeneratedMessageService } from "../generated-email-management/generatedMessage.service";
+// import { GeneratedMessageService } from "../generated-email-management/generatedMessage.service";
 import { FilterOperator, PaginateQuery, paginate } from 'nestjs-paginate'
 import { ReturnLeadGridDto } from "./dto/return-lead-grid.dto";
 import { BulkLeadCommunicationDto } from "./dto/bulk-lead-communication.dto";
@@ -33,9 +33,12 @@ export class LeadManagementService {
         @InjectRepository(LeadCommunication)
         private readonly leadCommunicationRepository: Repository<LeadCommunication>,
 
+
        
-        @Inject(forwardRef(()=>GeneratedMessageService))
-        private readonly generateMessageService: GeneratedMessageService,
+       
+       
+        // @Inject(forwardRef(()=>GeneratedMessageService))
+        // private readonly generateMessageService: GeneratedMessageService,
 
         private readonly eventEmitter: EventEmitter2,
 
@@ -272,7 +275,7 @@ export class LeadManagementService {
             reasonForDiscard:LeadDiscardDto.reasonForDiscard
         })
 
-        this.generateMessageService.discardMessageForLead(organizationLead.lead.id)
+        // this.generateMessageService.discardMessageForLead(organizationLead.lead.id)
 
         return {
             message:"Lead discarded successfully"
@@ -297,7 +300,7 @@ export class LeadManagementService {
             reasonForDiscard:null
         })
 
-        this.generateMessageService.undiscardMessageForLead(organizationLead.lead.id)
+        // this.generateMessageService.undiscardMessageForLead(organizationLead.lead.id)
 
         return {
             message:"Lead un-discarded successfully"

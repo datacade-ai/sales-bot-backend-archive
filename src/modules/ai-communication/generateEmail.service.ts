@@ -18,7 +18,6 @@ import { LanguageService } from "./service/language.service";
 import { CampaignsV2Service } from "../campaign-v2/campaignsv2.service";
 import { LeadManagementService } from "../lead-management/leadManagement.service";
 import { CommonUtils } from "src/utils/common-utils";
-import { LeadTransaction } from "../campaign-v2/lead-transaction/leadTransaction";
 import { CustomQueryRunner } from "src/db-transaction-manager/queryRunner.service";
 import { EmailStatus } from "../generated-email-management/dto/statuses.enum";
 import { SaveGeneratedMessageDto, Types } from "./dto/save-email.dto";
@@ -49,7 +48,7 @@ export class GenerateEmailService {
         private readonly languageService: LanguageService,
         private readonly campaignsV2Service: CampaignsV2Service,
         private readonly leadManagementService: LeadManagementService,
-        private readonly leadTransaction: LeadTransaction,
+        // private readonly leadTransaction: LeadTransaction,
         private readonly linkedinContentService: LinkedinContentService
 
     ) {
@@ -271,7 +270,7 @@ export class GenerateEmailService {
 
         const random = CommonUtils.selectRandomFromArray(campaign.painPoints.length);
         const randomProofPoint = CommonUtils.selectRandomFromArray(campaign.proofPoints.length);
-        const formattedTalkingPoints = this.leadTransaction.formatTalkingPoints(organizationLeadWithRelations.talkingPoints);
+        const formattedTalkingPoints = ""
 
         const generateEmailPayload = {
             context: {
