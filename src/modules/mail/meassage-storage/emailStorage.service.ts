@@ -8,14 +8,15 @@ import { EmailSentRecDto } from "./dto/emailSentRec.dto";
 import { Logger } from "@nestjs/common";
 import { Events } from "src/events/events.enum";
 import { EventEmitter2 } from "@nestjs/event-emitter";
-import { ChannelsEnum} from "src/modules/lead-management/entities/leadCommunication.entity";
-import { CreateLeadCommunicationDto } from "src/modules/lead-management/dto/lead-communication.dto";
+// import { ChannelsEnum} from "src/modules/lead-management/entities/leadCommunication.entity";
+// import { CreateLeadCommunicationDto } from "src/modules/lead-management/dto/lead-communication.dto";
 import { LeadManagementService } from "src/modules/lead-management/leadManagement.service";
 import { CommonUtils } from "src/utils/common-utils";
 import { AiCommunicationsService } from "src/modules/content/ai-communications.service";
 import { ClassificationType } from "src/modules/ai-communication/enum/classfication-type.enum";
 import { BOUNCED_EMAIL, BOUNCED_EMAIL_SENDER } from "src/common/constants";
 import { LeadRepliedDto } from "src/modules/lead-management/dto/lead-replied.dto";
+
 @Injectable()
 export class EmailStorage{
 
@@ -81,14 +82,15 @@ export class EmailStorage{
         const newMessage = await this.emailSentRecRepository.save(sentRec);
         this.updateLastInteractedAt(sentRecDto.threadId, newMessage.createdAt);
 
-        const organizationLead = await this.getOrganizationLead(sentRecDto.threadId);
-        const leadCommunicationDto:CreateLeadCommunicationDto = {
-            ...organizationLead,
-            channel:ChannelsEnum.EMAIL,
-            isIncoming:sentRecDto.isIncoming,
-        }
+        // // const organizationLead = await this.getOrganizationLead(sentRecDto.threadId);
+        // const leadCommunicationDto:CreateLeadCommunicationDto = {
+        //     organizationLeadId:sentRecDto.organizationLeadId,
+        //     recipientCompanyId:sentRecDto.recipientCompanyId,
+        //     channel:ChannelsEnum.EMAIL,
+        //     isIncoming:sentRecDto.isIncoming,
+        // }
         
-        this.eventEmitter.emit(Events.LEAD_COMMUNICATED, leadCommunicationDto);
+        // this.eventEmitter.emit(Events.LEAD_COMMUNICATED, leadCommunicationDto);
         this.eventEmitter.emit(Events.UPDATE_THREAD, { threadId: sentRecDto.threadId, classificationType: mailClassfication , isIncoming: sentRecDto.isIncoming });
 
         if(sentRecDto.isIncoming && mailClassfication !== ClassificationType.BOUNCED){
@@ -134,23 +136,23 @@ export class EmailStorage{
         });
     }
 
-    async getOrganizationLead(threadId: string){
-        const thread = await this.emailThreadRepository.findOne({
-            where: {threadId},
-            relations:[
-                'mailboxAccount',
-                'generatedMessage',
-                'generatedMessage.lead',
-                'mailboxAccount.organization',
-                'generatedMessage.lead.recipientCompany'
-            ]
-        });
+    // async getOrganizationLead(threadId: string){
+    //     const thread = await this.emailThreadRepository.findOne({
+    //         where: {threadId},
+    //         relations:[
+    //             'mailboxAccount',
+    //             'generatedMessage',
+    //             'generatedMessage.lead',
+    //             'mailboxAccount.organization',
+    //             'generatedMessage.lead.recipientCompany'
+    //         ]
+    //     });
 
-        const organization = thread.mailboxAccount.organization;
-        const organizationLead = await this.leadManagementService.getLeadOrganization(organization.id,thread.generatedMessage.lead.id);
-        return {
-            organizationLeadId: organizationLead.id,
-            recipientCompanyId: thread.generatedMessage.lead.recipientCompany.id
-        };
-    }
+    //     const organization = thread.mailboxAccount.organization;
+    //     const organizationLead = await this.leadManagementService.getLeadOrganization(organization.id,thread.generatedMessage.lead.id);
+    //     return {
+    //         organizationLeadId: organizationLead.id,
+    //         recipientCompanyId: thread.generatedMessage.lead.recipientCompany.id
+    //     };
+    // }
 }

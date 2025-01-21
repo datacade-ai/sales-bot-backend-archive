@@ -1,4 +1,4 @@
-import { Controller, Get, Query } from "@nestjs/common";
+import { Controller } from "@nestjs/common";
 import { LinkedinMessagesService } from "./linkedin-messages.service";
 import { LinkedinMessages } from "./entities/linkedin-messages.entity";
 import { Body, Post } from "@nestjs/common";
@@ -6,9 +6,9 @@ import { SkipAuth, SkipOrganization, SkipPermission } from "src/guards/skip.deco
 import { ExternalCreateLinkedinMessageDto } from "./dto/create-linkedin-message.dto";
 import { ProcessLinkedinConnectionDto } from "./dto/create-linkedin-connection.dto";
 import { LinkedinConnectionService } from "./linkedin-connection.service";
-import { PaginateQuery } from "nestjs-paginate";
+// import { PaginateQuery } from "nestjs-paginate";
 import { LinkedinContentService } from "./linkedin-content.service";
-import { UserOrganizationsPermissions } from "src/common/decorators/permission.decorator";
+// import { UserOrganizationsPermissions } from "src/common/decorators/permission.decorator";
 
 
 @Controller("linkedin-messages")
@@ -35,16 +35,16 @@ export class LinkedinMessagesController {
         await this.linkedinConnectionService.acceptConnections(data);
     }
 
-    @Get("get-communications")
-    async getCommunications(
-        @UserOrganizationsPermissions() userOrganizationIds: number[],
-        @Query() query: PaginateQuery
-    ) {
-        return this.linkedinContentService.getCommunicationsList(userOrganizationIds, query);
-    }
+    // @Get("get-communications")
+    // async getCommunications(
+    //     @UserOrganizationsPermissions() userOrganizationIds: number[],
+    //     @Query() query: PaginateQuery
+    // ) {
+    //     return this.linkedinContentService.getCommunicationsList(userOrganizationIds, query);
+    // }
 
-    @Get("get-communication-details")
-    async getCommunicationDetails(@Query("id") id: number) {
-        return this.linkedinContentService.getCommunicationDetails(id);
-    }
+    // @Get("get-communication-details")
+    // async getCommunicationDetails(@Query("id") id: number) {
+    //     return this.linkedinContentService.getCommunicationDetails(id);
+    // }
 }

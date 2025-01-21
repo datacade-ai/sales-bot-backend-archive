@@ -12,7 +12,7 @@ import { LinkedinActionsService } from "../linkedin/linkedin-actions.service";
 import { LeadManagementService } from "../lead-management/leadManagement.service";
 import { LinkedinMessagesService } from "./linkedin-messages.service";
 import { LinkedinConnectionService } from "./linkedin-connection.service";
-import { PaginateQuery } from "nestjs-paginate";
+// import { PaginateQuery } from "nestjs-paginate";
 import { ThreadManagerService } from "../mail/meassage-storage/threadManager.service";
 
 @Injectable()
@@ -113,34 +113,34 @@ export class LinkedinContentService {
         }
     }
 
-    async getCommunicationsList(userOrganizationIds: number[], query: PaginateQuery){
-        const organizationLeads = await this.leadManagementService.getPaginatedOrganizationLeads(userOrganizationIds, query);
+    // async getCommunicationsList(userOrganizationIds: number[], query: PaginateQuery){
+    //     const organizationLeads = await this.leadManagementService.getPaginatedOrganizationLeads(userOrganizationIds, query);
 
-        for (const organizationLead of organizationLeads.data) {
-            const thread = await this.threadManagerService.getOrganizationLeadThreadDetails(organizationLead.id);
-            organizationLead["info"] = thread;
-        }
+    //     for (const organizationLead of organizationLeads.data) {
+    //         const thread = await this.threadManagerService.getOrganizationLeadThreadDetails(organizationLead.id);
+    //         organizationLead["info"] = thread;
+    //     }
 
-        return organizationLeads;
-    }
+    //     return organizationLeads;
+    // }
 
-    async getCommunicationDetails(organizationLeadId: number) {
-        const organizationLead = await this.leadManagementService.getOrganizationLeadById(organizationLeadId);
+    // async getCommunicationDetails(organizationLeadId: number) {
+    //     const organizationLead = await this.leadManagementService.getOrganizationLeadById(organizationLeadId);
         
-        if (!organizationLead || !organizationLeadId) {
-            throw new NotFoundException("Organization lead not found");
-        }
+    //     if (!organizationLead || !organizationLeadId) {
+    //         throw new NotFoundException("Organization lead not found");
+    //     }
 
-        const messages = await this.linkedinMessagesService.getMessagesByOrganizationLeadId(organizationLead.id);
-        const connections = await this.linkedinConnectionService.getConnectionsByOrganizationLeadId(organizationLead.id);
-        const threads = await this.threadManagerService.getThreadsByOrganizationLeadId(organizationLead.id);
+    //     const messages = await this.linkedinMessagesService.getMessagesByOrganizationLeadId(organizationLead.id);
+    //     const connections = await this.linkedinConnectionService.getConnectionsByOrganizationLeadId(organizationLead.id);
+    //     const threads = await this.threadManagerService.getThreadsByOrganizationLeadId(organizationLead.id);
 
-        return  {
-            messages,
-            connections,
-            threads
-        }
-    }
+    //     return  {
+    //         messages,
+    //         connections,
+    //         threads
+    //     }
+    // }
 
     async removeLinkedinContentByOrganizationLeadId(organizationLeadId:number){
         await this.linkedinContentRepository.discardMessagesByOrganizationLeadId(organizationLeadId);

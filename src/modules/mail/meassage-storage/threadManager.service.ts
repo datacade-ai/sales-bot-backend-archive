@@ -1,4 +1,4 @@
-import { BadRequestException, forwardRef, Inject, Injectable, InternalServerErrorException, Logger, NotFoundException } from "@nestjs/common";
+import { BadRequestException, forwardRef, Inject, Injectable, InternalServerErrorException, Logger } from "@nestjs/common";
 import { MailService } from "../mail.service";
 import { EmailThreads } from "./entities/emailThread.entity";
 import { IsNull, Not, Repository } from "typeorm";
@@ -9,9 +9,9 @@ import { EnrichmentService } from "../emailEnrichment.service";
 import { MailboxAccount } from "../entities/mailboxAccount.entity";
 import {format} from 'date-fns';
 import { MailboxStatus } from "../dto/mailbox-status.dto";
-import { ReplyEmailDto } from "../dto/reply-email.dto";
+// import { ReplyEmailDto } from "../dto/reply-email.dto";
 import { EmailService } from "../email.service";
-import { EmailDto } from "../dto/email.dto";
+// import { EmailDto } from "../dto/email.dto";
 import { OnEvent } from "@nestjs/event-emitter";
 import { Events } from "src/events/events.enum";
 import { ClassificationType } from "src/modules/ai-communication/enum/classfication-type.enum";
@@ -240,120 +240,121 @@ export class ThreadManagerService {
         return recentlyUsed.map(mailbox => mailbox.mailboxId) as number[];
     }
 
-    async getThreadByGeneratedMessageId(generatedMessageId: number) {
-        return this.threadRepository.findOne(
-            {
-                where:{
-                    generatedMessage : {id: generatedMessageId}
-                },
-                relations:[
-                    'generatedMessage',
-                    'generatedMessage.campaign',
-                    'generatedMessage.campaign.campaignSettings',
-                    'generatedMessage.followups',
-                    'mailboxAccount'
-                ]
-            }
-        );
-    }
+    // async getThreadByGeneratedMessageId(generatedMessageId: number) {
+    //     return this.threadRepository.findOne(
+    //         {
+    //             where:{
+    //                 generatedMessage : {id: generatedMessageId}
+    //             },
+    //             relations:[
+    //                 'generatedMessage',
+    //                 'generatedMessage.campaign',
+    //                 'generatedMessage.campaign.campaignSettings',
+    //                 'generatedMessage.followups',
+    //                 'mailboxAccount'
+    //             ]
+    //         }
+    //     );
+    // }
 
-    async replyToThread(replyEmailDto:ReplyEmailDto) {
-        const thread = await this.threadRepository.findOne({
-            where:{
-                threadId:replyEmailDto.threadId
-            },
-            relations:['mailboxAccount','generatedMessage']
-        });
+    // async replyToThread(replyEmailDto:ReplyEmailDto) {
+    //     const thread = await this.threadRepository.findOne({
+    //         where:{
+    //             threadId:replyEmailDto.threadId
+    //         },
+    //         relations:['mailboxAccount','generatedMessage']
+    //     });
 
-        if(!thread) {
-            throw new NotFoundException("Thread not found!");
-        }
-        const email:EmailDto ={
-            to:thread.sentTo,
-            message:replyEmailDto.reply,
-            subject:thread.generatedMessage.subject,
-            threadId:thread.threadId
-        } 
+    //     if(!thread) {
+    //         throw new NotFoundException("Thread not found!");
+    //     }
+    //     const email:EmailDto ={
+    //         to:thread.sentTo,
+    //         message:replyEmailDto.reply,
+    //         generatedMessage:thread.generatedMessage,
+    //         subject:thread.generatedMessage.subject,
+    //         threadId:thread.threadId
+    //     } 
 
-        const sentEmail = await this.emailService.sendEmail(thread.mailboxAccountId,email);
+    //     const sentEmail = await this.emailService.sendEmail(thread.mailboxAccountId,email);
 
-        return sentEmail;
-    }
+    //     return sentEmail;
+    // }
 
-    async getOrganizationLeadThreadDetails(organizationLeadId: number) {
-        const thread = await this.threadRepository.findOne({
-                where: {
-                    generatedMessage: {
-                        campaign: {
-                            organizationLeads: {
-                                id: organizationLeadId
-                            }
-                        }
-                    }
-                },
-                select:{
-                    id: true,
-                    isRead: true,
-                    sentTo: true,
-                    classificationType: true,
-                    lastInteractedAt: true,
-                    mailboxAccountId: true,
-                    generatedMessage: {
-                        id: true,
-                        subject: true,
-                        campaign: {}
-                    }
-                },
-                relations:{
-                    generatedMessage: true
-                },
-                order:{
-                    lastInteractedAt: "DESC"
-                }
-            });
+    // async getOrganizationLeadThreadDetails(organizationLeadId: number) {
+    //     const thread = await this.threadRepository.findOne({
+    //             where: {
+    //                 generatedMessage: {
+    //                     campaign: {
+    //                         organizationLeads: {
+    //                             id: organizationLeadId
+    //                         }
+    //                     }
+    //                 }
+    //             },
+    //             select:{
+    //                 id: true,
+    //                 isRead: true,
+    //                 sentTo: true,
+    //                 classificationType: true,
+    //                 lastInteractedAt: true,
+    //                 mailboxAccountId: true,
+    //                 generatedMessage: {
+    //                     id: true,
+    //                     subject: true,
+    //                     campaign: {}
+    //                 }
+    //             },
+    //             relations:{
+    //                 generatedMessage: true
+    //             },
+    //             order:{
+    //                 lastInteractedAt: "DESC"
+    //             }
+    //         });
 
-        return thread;
-    }
+    //     return thread;
+    // }
 
-    async getThreadsByOrganizationLeadId(organizationLeadId: number) {
-        const threads = await this.threadRepository.find({
-            where: {
-                generatedMessage: {
-                    campaign: {
-                        organizationLeads: {
-                            id: organizationLeadId
-                        }
-                    }
-                }
-            },
-            relations: {
-                communications: true,
-                generatedMessage: {
-                    campaign: true
-                }
-            },
-            select: {
-                id: true,
-                threadId: true,
-                sentTo: true,
-                isRead: true,
-                classificationType: true,
-                generatedMessage:{
-                    id: true,
-                    subject: true,
-                    campaign: {}
-                },
-                communications: {
-                    id: true,
-                    body: true,
-                    isIncoming: true,
-                    thread: {
-                        id: true,
-                    }
-                }
-            }
-        });
+    // async getThreadsByOrganizationLeadId(organizationLeadId: number) {
+    //     const threads = await this.threadRepository.find({
+    //         where: {
+    //             generatedMessage: {
+    //                 campaign: {
+    //                     organizationLeads: {
+    //                         id: organizationLeadId
+    //                     }
+    //                 }
+    //             }
+    //         },
+    //         relations: {
+    //             communications: true,
+    //             generatedMessage: {
+    //                 campaign: true
+    //             }
+    //         },
+    //         select: {
+    //             id: true,
+    //             threadId: true,
+    //             sentTo: true,
+    //             isRead: true,
+    //             classificationType: true,
+    //             generatedMessage:{
+    //                 id: true,
+    //                 subject: true,
+    //                 campaign: {}
+    //             },
+    //             communications: {
+    //                 id: true,
+    //                 body: true,
+    //                 isIncoming: true,
+    //                 thread: {
+    //                     id: true,
+    //                 }
+    //             }
+    //         }
+    //     });
 
-        return threads;
-    }
+    //     return threads;
+    // }
 } 

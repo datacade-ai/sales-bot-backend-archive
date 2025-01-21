@@ -168,19 +168,19 @@ export class LeadListenerService {
 
   @OnEvent(Events.RECIEVED_NOTIFICATION)
   async updateLeadStatusToReplied( payload:LeadRepliedDto ) {
-    const { generatedMessageId, subject } = payload;
+    const { subject } = payload;
     const organizationLead = await this.organizationLeadRepository
       .findOne({
         where: {
           lead: {
-            generateMessages: {
-              id: generatedMessageId
-            }
+            // generateMessages: {
+            //   id: generatedMessageId
+            // }
           }
         },
         relations:{
           lead:{
-            generateMessages:true
+            // generateMessages:true
           },
           campaign:{
             baseColumn:{

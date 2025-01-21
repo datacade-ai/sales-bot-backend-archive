@@ -13,7 +13,7 @@ import { AddSignatureDto } from './dto/add-signature.dto';
 // import { RequestUpdateMessageDto } from '../generated-email-management/dto/request-update-message.dto';
 // import { GenerateMessage } from '../generated-email-management/entities/generateMessage.entity';
 import { SetMailboxActiveDto } from './dto/mailbox-active.dto';
-import { ReplyEmailDto } from './dto/reply-email.dto';
+// import { ReplyEmailDto } from './dto/reply-email.dto';
 import { Role } from 'src/guards/role.decorator';
 import { Roles } from 'src/common/db/seeds/utils/enums';
 import { UserOrganizationsPermissions } from 'src/common/decorators/permission.decorator';
@@ -151,14 +151,14 @@ export class MailController {
     return this.mailService.setMailboxActive(organization,setMailboxActiveDto);
   }
 
-  @Role([ Roles.SUPER_USER, Roles.ORGANIZATION_OWNER, Roles.ORGANIZATION_MEMBER, Roles.ORGANIZATION_ADMIN ])
-  @Post('reply')
-  async replyEmail(
-    @Organization() organization:Organizations,
-    @Body() replyEmailDto:ReplyEmailDto
-  ) {
-    return this.threadManagerService.replyToThread(replyEmailDto);
-  }
+  // @Role([ Roles.SUPER_USER, Roles.ORGANIZATION_OWNER, Roles.ORGANIZATION_MEMBER, Roles.ORGANIZATION_ADMIN ])
+  // @Post('reply')
+  // async replyEmail(
+  //   @Organization() organization:Organizations,
+  //   @Body() replyEmailDto:ReplyEmailDto
+  // ) {
+  //   // return this.threadManagerService.replyToThread(replyEmailDto);
+  // }
 
   @Role([ Roles.SUPER_USER, Roles.ORGANIZATION_OWNER, Roles.ORGANIZATION_MEMBER, Roles.ORGANIZATION_ADMIN ])
   @Post('mark-as-read')
