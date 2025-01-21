@@ -4,7 +4,7 @@ import { ScheduleStatus } from "../enum/schedule-status.enum";
 export class CreateScheduleDto {
 
     @IsString()
-    to: string;
+    sendingTo: string;
     
     @IsNumber()
     contentId: number;
@@ -12,15 +12,6 @@ export class CreateScheduleDto {
     @IsString()
     timezone: string;
 
-    @IsString()
-    sendingFrom: string;
-
-    @IsString()
-    sendingTo: string;
-    
     @IsEnum(ScheduleStatus)
     status: ScheduleStatus;
-
-    @IsNumber()
-    organizationId: number;
 }

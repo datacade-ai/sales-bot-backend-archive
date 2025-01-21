@@ -41,4 +41,25 @@ export class OrganizationLeadRepository {
       throw new BadRequestException(error)
     })
   }
+
+  async findCampaignAndLeadByOrganizationLeadId(organizationLeadId:number){
+    return this.repository.findOne({
+      where:{
+        id:organizationLeadId
+      },
+      relations:{
+        campaign:{
+          baseColumn:{
+            userOrganization:{
+              organization:true
+            }
+          }
+        },
+        lead:true
+      }
+    }).catch((error)=>{
+      throw new BadRequestException(error)
+    })
+  }
+  
 }

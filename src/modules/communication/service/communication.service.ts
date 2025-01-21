@@ -3,7 +3,7 @@ import { CommunicationRepository } from '../repository/communication.repository'
 import { CreateCommunicationDto, CreateIncomingEmailCommunicationDto, EmailMetadataDto, LinkedinMetadataDto } from '../dto/communication.dto';
 import { OnEvent } from '@nestjs/event-emitter';
 import { Events } from 'src/events/events.enum';
-import { Communication } from '../entity/communication.entity';
+import { CommunicationEntity } from '../entity/communication.entity';
 import { NodeType } from 'src/modules/workflow-management/dto/create-workflow.dto';
 import { AiCommunicationsService } from 'src/modules/content/ai-communications.service';
 
@@ -27,7 +27,7 @@ export class CommunicationService {
 
     const classificationType = await this.aiCommunicationsService.classifyEmail(communicationData.body);
 
-    const communication: Partial<Communication> = {
+    const communication: Partial<CommunicationEntity> = {
         organizationLeadId: communicationData.organizationLeadId,
         body: communicationData.body,
         type: communicationData.type,
@@ -46,6 +46,8 @@ export class CommunicationService {
         const metadata = communicationData.metadata as LinkedinMetadataDto;
         communication.linkedinAccountId = metadata.linkedinAccountId;
     }
+
+    console.log("communication",communication)
  
     await this.communicationRepository.createCommunication(communication);
   }
@@ -63,7 +65,7 @@ export class CommunicationService {
     await this.communicationRepository.createCommunication(communication);
   }
 
-  private async findRelevantEmailData(threadId: string, sender: string, recipient: string): Promise<Communication> {
+  private async findRelevantEmailData(threadId: string, sender: string, recipient: string): Promise<CommunicationEntity> {
     let relevantEmail = await this.communicationRepository.findCommunicationsByThreadId(threadId);
 
     if (!relevantEmail) {
@@ -79,8 +81,8 @@ export class CommunicationService {
 
   private async prepareCommunicationData(
     communicationData: CreateIncomingEmailCommunicationDto,
-    relevantEmailData: Communication
-  ): Promise<Partial<Communication>> {
+    relevantEmailData: CommunicationEntity
+  ): Promise<Partial<CommunicationEntity>> {
     const classificationType = await this.aiCommunicationsService.classifyEmail(communicationData.body);
 
     return {

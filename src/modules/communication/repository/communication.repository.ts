@@ -1,16 +1,16 @@
 import { Injectable } from '@nestjs/common';
 import { Repository } from 'typeorm';
-import { Communication } from '../entity/communication.entity';
+import { CommunicationEntity } from '../entity/communication.entity';
 import { InjectRepository } from '@nestjs/typeorm';
 import { BadRequestException } from '@nestjs/common';
 @Injectable()
 export class CommunicationRepository {
     constructor(
-       @InjectRepository(Communication)
-       private communicationRepository: Repository<Communication>
+       @InjectRepository(CommunicationEntity)
+       private communicationRepository: Repository<CommunicationEntity>
     ) {}
 
-    async createCommunication(communicationData: Partial<Communication>): Promise<Communication> {
+    async createCommunication(communicationData: Partial<CommunicationEntity>): Promise<CommunicationEntity> {
         const communication = this.communicationRepository.create(communicationData);
         return this.communicationRepository.save(communication)
             .catch(error => {
@@ -18,7 +18,7 @@ export class CommunicationRepository {
             });
     }
 
-    async findCommunicationsByLeadId(organizationLeadId: number): Promise<Communication[]> {
+    async findCommunicationsByLeadId(organizationLeadId: number): Promise<CommunicationEntity[]> {
         return this.communicationRepository.find({
             where: { organizationLeadId },
             relations: ['organizationLead', 'mailbox', 'linkedinAccount'],
@@ -36,7 +36,7 @@ export class CommunicationRepository {
         });
     }
 
-    async findCommunicationByMessageId(messageId: string): Promise<Communication> {
+    async findCommunicationByMessageId(messageId: string): Promise<CommunicationEntity> {
         return this.communicationRepository
             .createQueryBuilder('communication')
             .where("communication.metadata->>'messageId' = :messageId", { messageId })
@@ -46,7 +46,7 @@ export class CommunicationRepository {
             });
     }
 
-    async findCommunicationsByThreadId(threadId: string): Promise<Communication> {
+    async findCommunicationsByThreadId(threadId: string): Promise<CommunicationEntity> {
         return this.communicationRepository
             .createQueryBuilder('communication')
             .where("communication.metadata->>'threadId' = :threadId", { threadId })
@@ -60,7 +60,7 @@ export class CommunicationRepository {
     async findCommunicationsBySenderAndRecipient(
         senderEmail: string,
         recipientEmail: string
-    ): Promise<Communication> {
+    ): Promise<CommunicationEntity> {
         return this.communicationRepository
             .createQueryBuilder('communication')
             .leftJoinAndSelect('communication.mailbox', 'mailbox')

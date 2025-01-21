@@ -143,7 +143,6 @@ export class GCloudProvider{
         
         this.logger.debug(`Email received from ${message.from}`); 
         this.eventEmitter.emit(Events.CREATE_INCOMING_EMAIL_COMMUNICATION, emailSentRec);
-        this.logger.debug(emailSentRec);
       }
     }
 }

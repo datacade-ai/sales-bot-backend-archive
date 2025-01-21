@@ -76,6 +76,10 @@ export class LeadManagementService {
         return this.organizationLeadRepositoryService.findByLeadIdAndCampaignId(leadId,campaignId)
     }
 
+    async getOrganizationLeadByOrganizationLeadId(organizationLeadId:number){
+        return this.organizationLeadRepositoryService.findCampaignAndLeadByOrganizationLeadId(organizationLeadId)
+    }
+
     async getCommunicationHistoryBulk(organizationLeadIds: number[]): Promise<Record<number, BulkLeadCommunicationDto[]>> {
         const query = this.leadCommunicationRepository.createQueryBuilder('leadCommunication')
           .select('leadCommunication.organizationLeadId', 'organizationLeadId')

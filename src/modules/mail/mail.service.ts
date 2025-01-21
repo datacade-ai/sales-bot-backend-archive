@@ -1,4 +1,4 @@
-import { Injectable, Inject, forwardRef, Logger} from '@nestjs/common';
+import { Injectable, Inject, forwardRef, Logger, BadRequestException} from '@nestjs/common';
 import { MailboxAccount } from './entities/mailboxAccount.entity';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
@@ -18,6 +18,7 @@ import { MailServiceFactory } from './mail-service-factory';
 import { OnEvent } from '@nestjs/event-emitter';
 import { MailboxHealthService } from '../mailbox-health/mailboxHealth.service';
 import { ConfigService } from '@nestjs/config';
+import { format } from 'date-fns';
 
 @Injectable()
 export class MailService {
@@ -231,5 +232,88 @@ export class MailService {
         .orWhere("mailbox.lastPlacementTestDate IS NOT NULL AND (SELECT COUNT(distinct id) FROM email_threads thread WHERE thread.mailboxAccountId = mailbox.id AND thread.createdAt > mailbox.lastPlacementTestDate) >= :limit", { limit })
         .getMany();
         return query;
+    }
+
+    async getValidMailboxes(userOrganizationId: number, campaignId: number) {
+        const mailboxes = await this.getMailboxesByUserOrganizationId(userOrganizationId, campaignId);
+        return mailboxes.filter(mailbox => mailbox.isActive)
+            .filter(mailbox => mailbox.dailyCapacity > 0)
+            .filter(mailbox => mailbox.status === MailboxStatus.ACTIVE);
+    }
+
+    private check(array: number[], message: string) {
+        if (array.length === 0) {
+            throw new BadRequestException(message);
+        }
+    }
+
+    async validateMailboxes(mailboxesIds: number[], userOrganizationId: number) {
+        const recentlyUsedMailboxes = await this.recentlyUsedMailboxes(userOrganizationId);
+        mailboxesIds = mailboxesIds.filter(mailboxId => !recentlyUsedMailboxes.includes(mailboxId));
+
+        this.logger.log("recently used mailboxes: ", recentlyUsedMailboxes.length);
+        this.check(mailboxesIds, "All your mailboxes are recently used! please wait and try again later. You can also schedule your emails");
+
+        const mailboxesIdsWRTCapacity = await this.checkCapacity(mailboxesIds);
+
+        this.check(mailboxesIdsWRTCapacity, "All your mailboxes are at full capacity! please wait and try again later. You can also schedule your emails");
+
+        return mailboxesIdsWRTCapacity;
+    }
+
+    async getNextMailbox(userOrganizationId: number, campaignId: number): Promise<MailboxAccount> {
+        let mailboxes = await this.getValidMailboxes(userOrganizationId, campaignId);
+        const mailboxesIds = mailboxes.map(mailbox => mailbox.id);
+
+        this.check(mailboxesIds, "No available mailboxes! please add new mailboxes or activate existing ones!");
+
+        const validMailboxes = await this.validateMailboxes(mailboxesIds, userOrganizationId);
+
+        const mailboxIdSelected = this.selectRandomFromArray(validMailboxes);
+
+        return this.getMailboxById(mailboxIdSelected);
+    }
+
+    private selectRandomFromArray<T>(array: T[]): T {
+        return array[Math.floor(Math.random() * array.length)];
+    }
+
+    async checkCapacity(mailboxIds: number[]) {
+        const mailboxesUsedQuery = this.mailboxAccountRepository
+            .createQueryBuilder('mailbox')
+            .select('mailbox.id', 'mailboxId')
+            .leftJoin('mailbox.communications', 'communications')
+            .where('mailbox.id IN (:...mailboxIds)', { mailboxIds })
+            .andWhere('DATE(communications.createdAt) = current_date')
+            .groupBy('mailbox.id');
+
+        const mailboxRecentlyUsed = await mailboxesUsedQuery.getCount();
+        this.logger.log(`mailboxes used today: ${mailboxRecentlyUsed}`);
+        if (mailboxRecentlyUsed === 0) {
+            return mailboxIds;
+        }
+
+        const capacityUsed = await mailboxesUsedQuery
+            .having('COUNT(communications.id) < mailbox.dailyCapacity')
+            .getRawMany();
+
+        return capacityUsed.map(mailbox => mailbox.mailboxId) as number[];
+    }
+
+    async recentlyUsedMailboxes(userOrganizationId: number) {
+        const currentTime = new Date();
+        const minutes = 5;
+        const compareDate = format(new Date(currentTime.getTime() - minutes * 60000), 'yyyy-MM-dd HH:mm:ss.SSSSSS');
+
+        const recentlyUsedQuery = this.mailboxAccountRepository
+            .createQueryBuilder('mailbox')
+            .leftJoin('mailbox.communications', 'communications')
+            .select('mailbox.id', 'mailboxId')
+            .where('mailbox.baseColumn.userOrganizationId = :userOrganizationId', { userOrganizationId })
+            .andWhere('communications.createdAt > :date', { date: compareDate })
+            .groupBy('mailbox.id');
+
+        const recentlyUsed = await recentlyUsedQuery.getRawMany();
+        return recentlyUsed.map(mailbox => mailbox.mailboxId) as number[];
     }
 }
