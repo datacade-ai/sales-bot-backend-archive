@@ -1,17 +1,22 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { CommunicationRepository } from '../repository/communication.repository';
 import { CreateCommunicationDto, CreateIncomingEmailCommunicationDto, EmailMetadataDto, LinkedinMetadataDto } from '../dto/communication.dto';
-import { OnEvent } from '@nestjs/event-emitter';
+import { EventEmitter2, OnEvent } from '@nestjs/event-emitter';
 import { Events } from 'src/events/events.enum';
-import { Communication } from '../entity/communication.entity';
+import { CommunicationEntity } from '../entity/communication.entity';
 import { NodeType } from 'src/modules/workflow-management/dto/create-workflow.dto';
 import { AiCommunicationsService } from 'src/modules/content/ai-communications.service';
+import { ClassificationType } from 'src/modules/content/enums/classfication-type.enum';
+import { CommonUtils } from 'src/utils/common-utils';
+import { BOUNCED_EMAIL, BOUNCED_EMAIL_SENDER } from 'src/common/constants';
+import { CommunicationGetDto } from '../dto/communication-get.dto';
 
 @Injectable()
 export class CommunicationService {
   constructor(
     private communicationRepository: CommunicationRepository,
-    private aiCommunicationsService: AiCommunicationsService    
+    private aiCommunicationsService: AiCommunicationsService,
+    private eventEmitter: EventEmitter2
   ) {}
 
   private async communicationCreationValidation(messageId: string) {
@@ -27,7 +32,7 @@ export class CommunicationService {
 
     const classificationType = await this.aiCommunicationsService.classifyEmail(communicationData.body);
 
-    const communication: Partial<Communication> = {
+    const communication: Partial<CommunicationEntity> = {
         organizationLeadId: communicationData.organizationLeadId,
         body: communicationData.body,
         type: communicationData.type,
@@ -46,8 +51,9 @@ export class CommunicationService {
         const metadata = communicationData.metadata as LinkedinMetadataDto;
         communication.linkedinAccountId = metadata.linkedinAccountId;
     }
- 
+
     await this.communicationRepository.createCommunication(communication);
+    this.updateLastContactedAtForOrganizationLead(communicationData.organizationLeadId, communicationData.isIncoming);
   }
 
   @OnEvent(Events.CREATE_INCOMING_EMAIL_COMMUNICATION)
@@ -61,9 +67,11 @@ export class CommunicationService {
     const communication = await this.prepareCommunicationData(communicationData, relevantEmailData);
     
     await this.communicationRepository.createCommunication(communication);
+
+    this.updateLastContactedAtForOrganizationLead(communication.organizationLeadId, communicationData.isIncoming);
   }
 
-  private async findRelevantEmailData(threadId: string, sender: string, recipient: string): Promise<Communication> {
+  private async findRelevantEmailData(threadId: string, sender: string, recipient: string): Promise<CommunicationEntity> {
     let relevantEmail = await this.communicationRepository.findCommunicationsByThreadId(threadId);
 
     if (!relevantEmail) {
@@ -79,19 +87,60 @@ export class CommunicationService {
 
   private async prepareCommunicationData(
     communicationData: CreateIncomingEmailCommunicationDto,
-    relevantEmailData: Communication
-  ): Promise<Partial<Communication>> {
-    const classificationType = await this.aiCommunicationsService.classifyEmail(communicationData.body);
+    relevantEmailData: CommunicationEntity
+  ): Promise<Partial<CommunicationEntity>> {
+    const {incomingMailFrom , body, subject, isIncoming, metadata ,type } = communicationData
+    let classificationType: ClassificationType
+    let bodyInString: string
+            
+    if( incomingMailFrom === BOUNCED_EMAIL_SENDER ){
+        classificationType = ClassificationType.BOUNCED;
+        bodyInString = Buffer.from(BOUNCED_EMAIL).toString('base64');
+    } else {
+        bodyInString = CommonUtils.decodeEmailBody(body);
+        classificationType =  await this.aiCommunicationsService.classifyEmail(bodyInString);
+    }
 
     return {
       organizationLeadId: relevantEmailData.organizationLeadId,
-      body: communicationData.body,
-      type: communicationData.type,
-      isIncoming: communicationData.isIncoming,
-      metadata: communicationData.metadata,
+      body: bodyInString,
+      type,
+      isIncoming,
+      metadata,
       classificationType,
-      subject: communicationData.subject,
+      subject,
       mailboxId: relevantEmailData.mailboxId,
     };
   }
+
+  async getThreadIdByOrganizationLeadId(organizationLeadId: number): Promise<string> {
+    const communication = await this.communicationRepository.findEmailCommunicationByOrganizationLeadId(organizationLeadId);
+    if( !communication ){
+      return null;
+    }
+    return communication.metadata.threadId;
+  }
+
+  async updateLastContactedAtForOrganizationLead(organizationLeadId: number, isIncoming: boolean ) {
+    this.eventEmitter.emit(Events.LEAD_COMMUNICATED, {
+      organizationLeadId,
+      ...( isIncoming && { isRead:false })
+    })
+  }
+
+  async getOrganizationLeadCommunications(
+    organizationLeadId: number,
+     userOrganizationPermissions: number[]): Promise<CommunicationGetDto[]> {
+    const communications = await this.communicationRepository.findCommunicationsByOrganizationLeadIdAndUserOrganizationPermissions(organizationLeadId, userOrganizationPermissions);
+    return communications.map(communication => ({
+        isIncoming: communication.isIncoming,
+        type: communication.type,
+        body: communication.body,
+        subject: communication.subject,
+        classificationType: communication.classificationType,
+        mailbox: communication.mailbox?.email,
+        linkedInAccountName: communication.linkedinAccount?.name
+    }));
+  }
 }
+

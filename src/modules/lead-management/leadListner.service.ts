@@ -161,7 +161,8 @@ export class LeadListenerService {
         { id: data.organizationLeadId },
         {
           lastContactedAt: new Date(),
-          ...(organizationLead.leadStatus === LeadStatus.EMAIL_GENERATED && { leadStatus: LeadStatus.CONTACTED })
+          ...(organizationLead.leadStatus === LeadStatus.EMAIL_GENERATED && { leadStatus: LeadStatus.CONTACTED }),
+          ...( data.isIncoming && { isRead:false } )
         }
       );
   } 

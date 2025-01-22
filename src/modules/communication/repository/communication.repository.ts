@@ -1,16 +1,17 @@
 import { Injectable } from '@nestjs/common';
-import { Repository } from 'typeorm';
-import { Communication } from '../entity/communication.entity';
+import { In, Repository } from 'typeorm';
+import { CommunicationEntity } from '../entity/communication.entity';
 import { InjectRepository } from '@nestjs/typeorm';
 import { BadRequestException } from '@nestjs/common';
+import { NodeType } from 'src/modules/workflow-management/dto/create-workflow.dto';
 @Injectable()
 export class CommunicationRepository {
     constructor(
-       @InjectRepository(Communication)
-       private communicationRepository: Repository<Communication>
+       @InjectRepository(CommunicationEntity)
+       private communicationRepository: Repository<CommunicationEntity>
     ) {}
 
-    async createCommunication(communicationData: Partial<Communication>): Promise<Communication> {
+    async createCommunication(communicationData: Partial<CommunicationEntity>): Promise<CommunicationEntity> {
         const communication = this.communicationRepository.create(communicationData);
         return this.communicationRepository.save(communication)
             .catch(error => {
@@ -18,7 +19,7 @@ export class CommunicationRepository {
             });
     }
 
-    async findCommunicationsByLeadId(organizationLeadId: number): Promise<Communication[]> {
+    async findCommunicationsByLeadId(organizationLeadId: number): Promise<CommunicationEntity[]> {
         return this.communicationRepository.find({
             where: { organizationLeadId },
             relations: ['organizationLead', 'mailbox', 'linkedinAccount'],
@@ -36,7 +37,7 @@ export class CommunicationRepository {
         });
     }
 
-    async findCommunicationByMessageId(messageId: string): Promise<Communication> {
+    async findCommunicationByMessageId(messageId: string): Promise<CommunicationEntity> {
         return this.communicationRepository
             .createQueryBuilder('communication')
             .where("communication.metadata->>'messageId' = :messageId", { messageId })
@@ -46,7 +47,7 @@ export class CommunicationRepository {
             });
     }
 
-    async findCommunicationsByThreadId(threadId: string): Promise<Communication> {
+    async findCommunicationsByThreadId(threadId: string): Promise<CommunicationEntity> {
         return this.communicationRepository
             .createQueryBuilder('communication')
             .where("communication.metadata->>'threadId' = :threadId", { threadId })
@@ -60,7 +61,7 @@ export class CommunicationRepository {
     async findCommunicationsBySenderAndRecipient(
         senderEmail: string,
         recipientEmail: string
-    ): Promise<Communication> {
+    ): Promise<CommunicationEntity> {
         return this.communicationRepository
             .createQueryBuilder('communication')
             .leftJoinAndSelect('communication.mailbox', 'mailbox')
@@ -73,5 +74,42 @@ export class CommunicationRepository {
             .catch(error => {
                 throw new BadRequestException(error.message);
             });
+    }
+
+    async findEmailCommunicationByOrganizationLeadId(organizationLeadId: number): Promise<CommunicationEntity> {
+        return this.communicationRepository.findOne({
+            where:{
+                organizationLeadId,
+                type: NodeType.EMAIL,
+                isIncoming: false
+            },
+            order: {
+                createdAt: 'DESC'
+            }
+        }).catch(error => {
+            throw new BadRequestException(error.message);
+        });
+    }
+
+    async findCommunicationsByOrganizationLeadIdAndUserOrganizationPermissions(
+        organizationLeadId: number, 
+        userOrganizationPermissions: number[]): Promise<CommunicationEntity[]> {
+
+        return this.communicationRepository.find({
+            where: { 
+                organizationLeadId, 
+                organizationLead:{
+                    userOrganizationId: In(userOrganizationPermissions)
+                }
+            },
+            relations: {
+                mailbox: true,
+                linkedinAccount: true
+            },
+            order: { createdAt: 'DESC' }
+        })
+        .catch(error => {
+            throw new BadRequestException(error.message);
+        });
     }
 }
