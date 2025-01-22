@@ -23,10 +23,12 @@ import { OrganizationLeadRepository } from "./services/organization-lead.dto";
 import { ResearchParamsDto } from "../content/dto/research-param.dto";
 import { LeadSource } from "../campaign-v2/enum/lead-source";
 import { ContentService } from "../content/content.service";
+import { Logger } from "@nestjs/common";
 
 
 @Injectable()
 export class LeadManagementService {
+    private readonly logger = new Logger(LeadManagementService.name);
     constructor(
         @InjectRepository(OrganizationLead)
         private readonly organizationLeadRepository: Repository<OrganizationLead>,
@@ -45,6 +47,7 @@ export class LeadManagementService {
 
     @OnEvent(Events.UPDATE_ORGANIZATION_LEAD)
     async updateOrganizationLead(payload:UpdateOrganizationLeadDto){
+        this.logger.debug("updating organization  lead: ",payload.leadId,payload.campaignId)
         const { leadId, campaignId, organizationLeadUpdate } = payload
         await this.organizationLeadRepository.update({
             leadId,
