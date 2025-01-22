@@ -16,6 +16,7 @@ import { LeadCreationRequestDto } from './dto/lead-transaction/lead-creation-req
 import { EventLeadHistoryDtoV2 } from 'src/modules/lead-management/dto/event-lead-dto-v2';
 import { CommonUtils } from 'src/utils/common-utils';
 import { LeadSource } from './enum/lead-source';
+import { WriteEmailRequestDto } from '../content/dto/write-email-request.dto';
 
 @Injectable()
 export class LeadTransaction {
@@ -301,7 +302,7 @@ export class LeadTransaction {
 
         //TODO: remove the whole lead object from the context
         
-        const generateEmailPayload = {
+        const generateEmailPayload: WriteEmailRequestDto = {
             context: {
                 instructions: organizationLeadWithRelations.campaign.approachInstructions,
                 leadId: organizationLeadWithRelations.lead.id,

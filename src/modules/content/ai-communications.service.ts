@@ -23,6 +23,7 @@ import { UserSignupDto } from "./dto/user-signup.dto";
 import { CampaignLeadGenerationDto } from "./dto/campaign-lead-generation.dto";
 import { QueueEvent } from "../messaging-queue/interface/queue.event.interface";
 import { QueueMessageGroup } from "../messaging-queue/enum/sqs-messages-groups.enum";
+import { WriteEmailRequestDto } from "./dto/write-email-request.dto";
 
 
 @Injectable()
@@ -224,5 +225,10 @@ export class AiCommunicationsService {
         };
 
         this.eventEmitter.emit(Events.SEND_MESSAGE_TO_QUEUE, queueMessage);
+    }
+
+    @OnEvent(Events.LEAD_CREATED)
+    async sendEmailData(data:WriteEmailRequestDto){
+        await this.sqsService.sendEmailData(data);
     }
 }

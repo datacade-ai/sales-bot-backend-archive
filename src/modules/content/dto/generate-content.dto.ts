@@ -1,6 +1,6 @@
 import { Type } from "class-transformer";
 import { IsArray, IsNotEmpty, IsObject, IsString, ValidateNested } from "class-validator";
-import { EmailInstructions } from "src/modules/content/dto/generate-sample.dto";
+import { EmailInstructions } from "src/modules/campaign-v2/entities/campaign.enum";
 
 
 export class ApproachDto{
