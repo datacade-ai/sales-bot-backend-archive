@@ -3,7 +3,7 @@ import { ClassificationType } from 'src/modules/content/enums/classfication-type
 import { OrganizationLead } from 'src/modules/lead-management/entities/organizationLeads.entity';
 import { LinkedinAccount } from 'src/modules/linkedin/entities/linkedin-account.entity';
 import { MailboxAccount } from 'src/modules/mail/entities/mailboxAccount.entity';
-import { NodeType } from 'src/modules/workflow-management/dto/create-workflow.dto';
+import { ContentType } from "src/modules/content/entities/content.entity";
 import { Entity, Column, JoinColumn, ManyToOne } from 'typeorm';
 
 interface CommunicationMetadata {
@@ -47,7 +47,7 @@ export class CommunicationEntity extends BaseEntity {
     isIncoming: boolean;
 
     @Column({ type: 'text'})
-    type: NodeType;
+    type: ContentType;
 
     @Column({ name:'metadata' , type:'jsonb' })
     metadata: CommunicationMetadata;

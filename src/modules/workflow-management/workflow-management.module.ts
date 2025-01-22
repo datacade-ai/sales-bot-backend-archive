@@ -10,6 +10,7 @@ import { WorkflowCampaign } from './entities/workflow-campaign.entity';
 import { OrganizationLeadWorkflow } from './entities/organization-lead-workflow.entity';
 import { WorkflowOrganizationLeadService } from './service/workflow-organization-lead.service';
 import { WorkflowOrganizationLeadRepository } from './reposotories/workflow-organization-lead.repository';
+import { ContentModule } from '../content/content.module';
 // import { GeneratedEmailManagementModule } from 'src/modules/generated-email-management/generatedMessageManagement.module';
 
 @Module({
@@ -17,7 +18,8 @@ import { WorkflowOrganizationLeadRepository } from './reposotories/workflow-orga
     Workflow,
     WorkflowCampaign,
     OrganizationLeadWorkflow
-  ])
+  ]),
+  ContentModule
   ],
   controllers: [  WorkflowManagementController],
   providers: [
@@ -26,7 +28,7 @@ import { WorkflowOrganizationLeadRepository } from './reposotories/workflow-orga
     WorkflowCampaignRepository,
     WorkflowCampaignService,
     WorkflowOrganizationLeadService,
-    WorkflowOrganizationLeadRepository
+    WorkflowOrganizationLeadRepository,
   ],
 })
 export class WorkflowManagementModule {}

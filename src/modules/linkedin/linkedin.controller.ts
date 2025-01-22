@@ -11,6 +11,7 @@ import { Roles } from "src/common/db/seeds/utils/enums";
 import { LinkedinActionsService } from "./linkedin-actions.service";
 import { UserOrganizationsPermissions } from "src/common/decorators/permission.decorator";
 import { SkipAuth, SkipOrganization, SkipPermission } from "src/guards/skip.decorator";
+import { ProcessLinkedinConnectionDto, ProcessLinkedinMessageDto } from "./dto/linkedin-incomming.dto";
 
 @Controller("linkedin")
 export class LinkedinController{
@@ -57,5 +58,15 @@ export class LinkedinController{
     @Post("refresh-token/:accountId")
     async informTokenIssue(@Param("accountId") accountId: string){
         return this.linkedinAccountService.informTokenIssue(accountId);
+    }
+
+    @Post("process-connection")
+    async processConnection(@Body() data: ProcessLinkedinConnectionDto){
+        return this.linkedinActionsService.processConnection(data);
+    }
+
+    @Post("process-message")
+    async processMessage(@Body() data: ProcessLinkedinMessageDto){
+        return this.linkedinActionsService.processMessage(data);
     }
 }

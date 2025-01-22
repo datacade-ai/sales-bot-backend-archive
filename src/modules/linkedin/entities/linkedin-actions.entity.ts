@@ -3,7 +3,7 @@ import { BaseEntity } from 'src/entity-base/base.entity';
 import { LinkedinAccount } from "./linkedin-account.entity";
 import { Campaign } from "src/modules/campaign-v2/entities/campaigns.entity";
 import { OrganizationLead } from 'src/modules/lead-management/entities/organizationLeads.entity';
-import { LinkedinContent } from "src/modules/linkedin-messages/entities/linkedin-content.entity";
+import { ContentEntity } from "src/modules/content/entities/content.entity";
 
 export enum LinkedinActionType {
     CONNECT = "CONNECT",
@@ -38,8 +38,8 @@ export class LinkedinActions extends BaseEntity {
     actionStatus: LinkedinActionStatus;
 
     @JoinColumn({name:"action_content_id"})
-    @OneToOne(() => LinkedinContent,{nullable:true})
-    actionContent: LinkedinContent;
+    @OneToOne(() => ContentEntity,{nullable:true})
+    actionContent: ContentEntity;
 
     @Column({name:"action_content_id",nullable:true})
     actionContentId: number;

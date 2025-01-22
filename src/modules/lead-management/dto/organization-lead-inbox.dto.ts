@@ -1,8 +1,8 @@
-import { NodeType } from "src/modules/workflow-management/dto/create-workflow.dto";
+import { ContentType } from "src/modules/content/entities/content.entity";
 
 export class OrganizationLeadInboxDto {
     organizationLeadId:number;
-    type:NodeType;
+    type:ContentType;
     lastCommunicationClassification:string;
     photoURL:string;
     name:string;

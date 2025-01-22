@@ -4,6 +4,7 @@ import { CreateLinkedinActionsDto } from "../dto/create-linkedin-actions.dto";
 import { InjectRepository } from "@nestjs/typeorm";
 import { BadRequestException } from "@nestjs/common";
 import { LinkedinCampaignRepository } from "./linkedin-campaign.repository";
+import { LinkedinAccount } from "../entities/linkedin-account.entity";
 
 export class LinkedinActionsRepository {
 
@@ -114,5 +115,20 @@ export class LinkedinActionsRepository {
                 id: "DESC"
             }
         });
+    }
+
+    async getLastUsedLinkedinAccountByOrganizationLeadId(organizationLeadId: number): Promise<LinkedinAccount> {
+        const action = await this.linkedinActionsRepository.findOne({
+            where: {
+                organizationLeadId: organizationLeadId
+            },
+            relations: {
+                linkedinAccount: true
+            }
+        });
+        if (!action) {
+            throw new Error("No linkedin account found for organization lead");
+        }
+        return action.linkedinAccount;
     }
 }

@@ -1,14 +1,7 @@
 import { Type } from "class-transformer";
 import { IsArray, IsBoolean, IsEnum, IsNumber, IsOptional, IsString, ValidateNested } from "class-validator";
 import { Events } from '../../../events/events.enum';
-
-export enum NodeType {
-    LINKEDIN_MESSAGE = "linkedin_message",
-    LINKEDIN_CONNECTION = "linkedin_connection",
-    LINKEDIN_INMAIL = "linkedin_inmail",
-    LINKEDIN_CONNECTION_WITH_MESSAGE = "linkedin_connection_with_message",
-    EMAIL = "email"
-}
+import { ContentType } from "src/modules/content/entities/content.entity";
 
 export class NodeDto{
     @IsString()
@@ -18,8 +11,8 @@ export class NodeDto{
     @IsBoolean()
     isStartingNode?: boolean;
 
-    @IsEnum(NodeType)
-    type: NodeType;
+    @IsEnum(ContentType)
+    type: ContentType;
 
     @IsNumber()
     waitTime: number;
@@ -49,15 +42,15 @@ export class WorkflowDto{
     nodes: NodeDto[];
 }
 
-export const NODE_EVENT_MAPPING: Record<NodeType, Events> = {
-    [NodeType.LINKEDIN_MESSAGE]: Events.CREATE_LINKEDIN_MESSAGE,
-    [NodeType.LINKEDIN_CONNECTION]: Events.CREATE_JOB_FOR_LINKEDIN_CONNECTION,
-    [NodeType.LINKEDIN_CONNECTION_WITH_MESSAGE]: Events.CREATE_JOB_FOR_LINKEDIN_CONNECTION,
-    [NodeType.LINKEDIN_INMAIL]: Events.CREATE_LINKEDIN_ACTION,
-    [NodeType.EMAIL]: Events.EMAIL_HANDLER_FOR_ORGANIZATION_LEAD,
+export const NODE_EVENT_MAPPING: Record<ContentType, Events> = {
+    [ContentType.LINKEDIN_MESSAGE]: Events.CREATE_LINKEDIN_MESSAGE,
+    [ContentType.LINKEDIN_CONNECTION_MESSAGE]: Events.CREATE_LINKEDIN_MESSAGE,
+    [ContentType.EMAIL]: Events.EMAIL_HANDLER_FOR_ORGANIZATION_LEAD,
+    [ContentType.FOLLOWUP]: Events.EMAIL_HANDLER_FOR_ORGANIZATION_LEAD,
+    [ContentType.LINKEDIN_FOLLOWUP]: Events.CREATE_LINKEDIN_MESSAGE,
 };
 
-export const getEventForNodeType = (nodeType: NodeType): Events => {
+export const getEventForNodeType = (nodeType: ContentType): Events => {
     const event = NODE_EVENT_MAPPING[nodeType];
     if (!event) {
         throw new Error(`No event mapping found for node type: ${nodeType}`);

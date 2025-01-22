@@ -6,11 +6,14 @@ import { CreateContentRequest } from './dto/create-content-request.dto';
 import { UpdateResult } from 'typeorm';
 import { PaginateQuery } from 'nestjs-paginate';
 import { NotificationType } from 'src/common/enum/user-notification.enum';
-import { EventEmitter2 } from '@nestjs/event-emitter';
+import { EventEmitter2, OnEvent } from '@nestjs/event-emitter';
 import { Events } from 'src/events/events.enum';
 import { NotificationMessage } from 'src/common/enum/user-notification.enum';
 import { LeadStatus } from '../lead-management/enum/lead-status.enum';
 import { UpdateOrganizationLeadDto } from '../lead-management/dto/update-lead-dto';
+import { CreateScheduleMessageV2Dto } from '../schedule-mail/dto/create-schedule.mail-v2.dto';
+import { LinkedinActionType } from '../linkedin/entities/linkedin-actions.entity';
+import { CreateLinkedinActionsDto } from '../linkedin/dto/create-linkedin-actions.dto';
 
 @Injectable()
 export class ContentService {
@@ -72,8 +75,14 @@ export class ContentService {
         return this.contentRepository.getInWorkflowContentByOrganizationLeadIdAndType(organizationLeadId, type);
     }
 
+    @OnEvent(Events.CHANGE_CONTENT_TO_IN_WORKFLOW)
     async changeAllContentToInWorkflowByOrganizationLeadId(organizationLeadId: number): Promise<UpdateResult>{
         return this.contentRepository.updateStatusByWhere({organizationLeadId}, ContentStatus.IN_WORKFLOW);
+    }
+
+    @OnEvent(Events.MARK_AS_SENT)
+    async markAsSentById(contentId:number){
+        return this.contentRepository.updateStatusByWhere({id:contentId},ContentStatus.SENT)
     }
 
     async getPendingContentByOrganizationLeadId(organizationLeadId: number): Promise<ContentEntity[]>{
@@ -82,5 +91,30 @@ export class ContentService {
 
     async getPendingContentByUserOrganizationIds(userOrganizationIds: number[],query:PaginateQuery){
         return this.contentRepository.getContentByUserOrganizationIds(userOrganizationIds,query);
+    }
+
+    @OnEvent(Events.CREATE_LINKEDIN_MESSAGE)
+    async linkedinContentHandler(inputs:CreateScheduleMessageV2Dto){
+        const {contentId, organizationLeadId} = inputs;
+        const content = await this.contentRepository.getById(contentId);
+        const newAction:CreateLinkedinActionsDto = {
+            organizationLeadId,
+            actionType: this.getContentType(content.type),
+            actionContentId: content.id,
+            campaignId: content.organizationLead.campaignId
+        }
+        this.eventEmitter.emit(Events.CREATE_LINKEDIN_ACTION, newAction);
+        return newAction
+    }
+
+    getContentType(contentType: ContentType): LinkedinActionType {
+        if([
+            ContentType.LINKEDIN_FOLLOWUP, 
+            ContentType.LINKEDIN_CONNECTION_MESSAGE,
+            ContentType.LINKEDIN_MESSAGE
+        ].includes(contentType)){
+            return LinkedinActionType.MESSAGE;
+        }
+        return LinkedinActionType.CONNECT;
     }
 }

@@ -1,14 +1,5 @@
+import { IsBoolean, IsString, ValidateNested } from "class-validator";
 import { Type } from "class-transformer";
-import { IsBoolean, ValidateNested } from "class-validator";
-import { IsString } from "class-validator";
-
-export class CreateLinkedinMessageDto {
-    organizationLeadId: number;
-    linkedinAccountId: number;
-    campaignId: number;
-    isIncoming: boolean;
-    content: string;
-}
 
 export class MessageDto {
     @IsString()
@@ -18,7 +9,7 @@ export class MessageDto {
     isIncoming: boolean;
 }
 
-export class ExternalCreateLinkedinMessageDto {
+export class ProcessLinkedinMessageDto {
     @IsString()
     uniqueId: string;
     
@@ -31,4 +22,12 @@ export class ExternalCreateLinkedinMessageDto {
     @ValidateNested()
     @Type(() => MessageDto)
     message: MessageDto;
+}
+
+export class ProcessLinkedinConnectionDto {
+    @IsString()
+    uniqueId: string;
+
+    @IsString()
+    linkedinUrl: string;
 }

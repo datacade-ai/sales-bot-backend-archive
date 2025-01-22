@@ -28,6 +28,10 @@ export class ContentRepository {
         return this.repository.find({where: {organizationLeadId, status: ContentStatus.PENDING}});
     }
 
+    async getById(id: number): Promise<ContentEntity>{
+        return this.repository.findOne({where: {id}});
+    }
+
     async getOrganizationLeadByOrganizationLeadId(organizationLeadId: number): Promise<OrganizationLead>{
         const content = await this.repository.findOne({
             where: {
@@ -98,6 +102,7 @@ export class ContentRepository {
 
     async getContentByUserOrganizationIds(userOrganizationIds: number[],query:PaginateQuery) {
         const organizationLeadsForUsers = await this.getPendingOrganizationLeadsByUserOrganizationIds(userOrganizationIds,query.page,query.limit);
+        console.log(organizationLeadsForUsers);
         type pendingContent = {
             lead:Lead;
             organizationLeadId: number;
@@ -107,7 +112,7 @@ export class ContentRepository {
 
         for(const organizationLead of organizationLeadsForUsers){
             const contents = await this.repository.find({where: {organizationLeadId: organizationLead.id, status: ContentStatus.PENDING}});
-            
+            console.log(contents);
             const data:pendingContent = {
                 lead: await this.getLeadInfoByOrganizationLeadId(organizationLead.organizationLeadId),
                 organizationLeadId: organizationLead.organizationLeadId,

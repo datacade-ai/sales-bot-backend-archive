@@ -1,8 +1,8 @@
-import { NodeType } from "src/modules/workflow-management/dto/create-workflow.dto";
+import { ContentType } from "src/modules/content/entities/content.entity";
 
 class BaseCommunicationDto {
     body: string;
-    type: NodeType;
+    type: ContentType;
     isIncoming: boolean;
     subject?: string;
 }
