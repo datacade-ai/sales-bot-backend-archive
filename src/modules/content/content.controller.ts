@@ -38,6 +38,7 @@ export class ContentController {
         }
     }
 
+    @Role([ Roles.SUPER_USER, Roles.ORGANIZATION_OWNER, Roles.ORGANIZATION_MEMBER, Roles.ORGANIZATION_ADMIN ])
     @Post('generate-sample')
     generateSampleContent(@Body() content: GenerateSampleDto){
         return this.aiCommunicationsService.generateSampleContent(content);
