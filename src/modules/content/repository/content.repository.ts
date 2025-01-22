@@ -5,6 +5,7 @@ import { InjectRepository } from "@nestjs/typeorm";
 import { PaginateQuery } from "nestjs-paginate";
 import { Lead } from "src/modules/lead-management/entities/leads.entity";
 import { LeadStatus } from "src/modules/lead-management/enum/lead-status.enum";
+import { OrganizationLead } from "src/modules/lead-management/entities/organizationLeads.entity";
 
 
 export class ContentRepository {
@@ -25,6 +26,21 @@ export class ContentRepository {
 
     async getPendingContentByOrganizationLeadId(organizationLeadId: number): Promise<ContentEntity[]>{
         return this.repository.find({where: {organizationLeadId, status: ContentStatus.PENDING}});
+    }
+
+    async getOrganizationLeadByOrganizationLeadId(organizationLeadId: number): Promise<OrganizationLead>{
+        const content = await this.repository.findOne({
+            where: {
+                organizationLeadId
+            }, 
+            relations: {
+                organizationLead: {
+                    lead: true
+                }
+            }
+        });
+
+        return content.organizationLead;
     }
 
     async getLeadInfoByOrganizationLeadId(organizationLeadId: number) {
