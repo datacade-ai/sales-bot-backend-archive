@@ -58,7 +58,10 @@ export class LeadManagementController {
     @SkipPermission()
     @Post("ai/research")
     async saveResearchData(@Body( new ValidationPipe({ transform: true }) ) researchDataDto: SaveResearchBodyDto ){
-        return this.leadManagementService.saveResearchData(researchDataDto)
+        await this.leadManagementService.saveResearchData(researchDataDto)
+        return {
+            message: "Research data saved successfully"
+        }
     }
 
     @SkipAuth()
