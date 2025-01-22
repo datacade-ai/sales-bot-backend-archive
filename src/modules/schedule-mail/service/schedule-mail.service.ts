@@ -5,7 +5,7 @@ import { DayOfWeek } from "src/modules/campaign-v2/entities/campaign.enum";
 import { CreateCommunicationDto } from "src/modules/communication/dto/communication.dto";
 import { EmailDto } from "src/modules/mail/dto/email.dto";
 import { EmailService } from "src/modules/mail/email.service";
-import { NodeType } from "src/modules/workflow-management/dto/create-workflow.dto";
+import { ContentType } from "src/modules/content/entities/content.entity";
 import { CommonUtils } from "src/utils/common-utils";
 import * as cityTimezone from 'city-timezones';
 import { ScheduleMailRepository } from "../repository/schedule-mail.repository";
@@ -178,7 +178,7 @@ export class ScheduleMailService {
                     mailboxId: mailbox.id
                 },
                 body: message.content.body,
-                type: NodeType.EMAIL,
+                type: ContentType.EMAIL,
                 isIncoming: false,
                 subject: message.content.subject
             }

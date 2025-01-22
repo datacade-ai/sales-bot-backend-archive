@@ -1,6 +1,6 @@
 import { Column, Entity,JoinColumn, OneToOne } from "typeorm";
 import { BaseEntity} from "src/entity-base/base.entity"
-import { NodeType } from "../dto/create-workflow.dto";
+import { ContentType } from "src/modules/content/entities/content.entity";
 
 @Entity("workflow")
 export class Workflow extends BaseEntity {
@@ -8,7 +8,7 @@ export class Workflow extends BaseEntity {
     uniqueId: string;
 
     @Column({name:"type"})
-    type: NodeType;
+    type: ContentType;
 
     @Column({name:"wait_time",default:0})
     waitTime: number; // in seconds

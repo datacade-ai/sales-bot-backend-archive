@@ -4,7 +4,7 @@ import { CreateCommunicationDto, CreateIncomingEmailCommunicationDto, EmailMetad
 import { EventEmitter2, OnEvent } from '@nestjs/event-emitter';
 import { Events } from 'src/events/events.enum';
 import { CommunicationEntity } from '../entity/communication.entity';
-import { NodeType } from 'src/modules/workflow-management/dto/create-workflow.dto';
+import { ContentType } from "src/modules/content/entities/content.entity";
 import { AiCommunicationsService } from 'src/modules/content/ai-communications.service';
 import { ClassificationType } from 'src/modules/content/enums/classfication-type.enum';
 import { CommonUtils } from 'src/utils/common-utils';
@@ -42,12 +42,12 @@ export class CommunicationService {
         subject: communicationData.subject,
     }
 
-    if ([NodeType.EMAIL].includes(communicationData.type)) {
+    if ([ContentType.EMAIL].includes(communicationData.type)) {
         const metadata = communicationData.metadata as EmailMetadataDto;
         communication.mailboxId = metadata.mailboxId;
     }
 
-    if ([NodeType.LINKEDIN_CONNECTION, NodeType.LINKEDIN_MESSAGE, NodeType.LINKEDIN_CONNECTION_WITH_MESSAGE, NodeType.LINKEDIN_INMAIL].includes(communicationData.type)) {
+    if ([ContentType.LINKEDIN_CONNECTION_MESSAGE, ContentType.LINKEDIN_MESSAGE, ContentType.LINKEDIN_CONNECTION_MESSAGE].includes(communicationData.type)) {
         const metadata = communicationData.metadata as LinkedinMetadataDto;
         communication.linkedinAccountId = metadata.linkedinAccountId;
     }

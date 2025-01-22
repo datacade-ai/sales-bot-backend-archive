@@ -8,6 +8,7 @@ import { TreeEdge } from "../enum/tree-edege.dto";
 import { Events } from "src/events/events.enum";
 import { EventEmitter2, OnEvent } from "@nestjs/event-emitter";
 import { getEventForNodeType } from "../dto/create-workflow.dto";
+import { ContentService } from "src/modules/content/content.service";
 // import { EmailStatus } from "src/modules/generated-email-management/dto/statuses.enum";
 // import { GeneratedMessageService } from "src/modules/generated-email-management/generatedMessage.service";
 
@@ -18,7 +19,8 @@ export class WorkflowOrganizationLeadService{
     constructor(
         private readonly workflowCampaignService:WorkflowCampaignService,
         private readonly workflowOrganizationLeadRepository:WorkflowOrganizationLeadRepository,
-        private readonly eventEmitter: EventEmitter2
+        private readonly eventEmitter: EventEmitter2,
+        private readonly contentService:ContentService
     ){}
 
     async startWorkflowForOrganizationLead(organizationLeadId:number , campaignId:number){
@@ -39,6 +41,7 @@ export class WorkflowOrganizationLeadService{
         }
 
         await this.workflowOrganizationLeadRepository.createOrganizationLeadWorkflow(organizationLeadWorkflow)
+        this.eventEmitter.emit(Events.CHANGE_CONTENT_TO_IN_WORKFLOW, organizationLeadId)
         this.logger.log(`Workflow started successfully for organization lead ${organizationLeadId}`);
     }
 
@@ -47,13 +50,21 @@ export class WorkflowOrganizationLeadService{
         this.logger.debug('Processing pending workflows');
         const pendingWorkflows = await this.workflowOrganizationLeadRepository.findPendingJobs();
         this.logger.log(`Found ${pendingWorkflows.length} pending workflows to process`);
-
+        
         for (const workflow of pendingWorkflows) {
+            
+            const content = await this.contentService.getInWorkflowContentByOrganizationLeadIdAndType(
+                workflow.organizationLeadId,
+                workflow.workflow.type
+            )
+
             const event = getEventForNodeType(workflow.workflow.type)
+            
             this.eventEmitter.emit(event, {
                 organizationLeadId:workflow.organizationLeadId,
-                contentId:2
+                contentId:content[0].id
             })
+            
             await this.workflowOrganizationLeadRepository.updateByOrganizationLeadId( workflow.organizationLeadId, { status:OrganizationLeadWorkflowStatus.IN_PROGRESS } )
         }
     }

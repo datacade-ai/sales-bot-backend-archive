@@ -28,6 +28,10 @@ export class ContentRepository {
         return this.repository.find({where: {organizationLeadId, status: ContentStatus.PENDING}});
     }
 
+    async getById(id: number): Promise<ContentEntity>{
+        return this.repository.findOne({where: {id}});
+    }
+
     async getOrganizationLeadByOrganizationLeadId(organizationLeadId: number): Promise<OrganizationLead>{
         const content = await this.repository.findOne({
             where: {

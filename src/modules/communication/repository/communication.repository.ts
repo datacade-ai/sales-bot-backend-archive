@@ -3,7 +3,7 @@ import { In, Repository } from 'typeorm';
 import { CommunicationEntity } from '../entity/communication.entity';
 import { InjectRepository } from '@nestjs/typeorm';
 import { BadRequestException } from '@nestjs/common';
-import { NodeType } from 'src/modules/workflow-management/dto/create-workflow.dto';
+import { ContentType } from 'src/modules/content/entities/content.entity';
 @Injectable()
 export class CommunicationRepository {
     constructor(
@@ -80,7 +80,7 @@ export class CommunicationRepository {
         return this.communicationRepository.findOne({
             where:{
                 organizationLeadId,
-                type: NodeType.EMAIL,
+                type: ContentType.EMAIL,
                 isIncoming: false
             },
             order: {

@@ -11,7 +11,7 @@ import { EventEmitter2 } from '@nestjs/event-emitter';
 import { Events } from 'src/events/events.enum';
 import { MailServiceFactory } from '../mail-service-factory';
 import { CreateIncomingEmailCommunicationDto } from 'src/modules/communication/dto/communication.dto';
-import { NodeType } from 'src/modules/workflow-management/dto/create-workflow.dto';
+import { ContentType } from "src/modules/content/entities/content.entity";
 
 @Injectable()
 export class GCloudProvider{
@@ -138,7 +138,7 @@ export class GCloudProvider{
             isIncoming: true,
             incomingMailFrom: outsiderEmail,
             incomingMailTo: mailboxAttached,
-            type: NodeType.EMAIL
+            type: ContentType.EMAIL
         };
 
         this.logger.debug(`Email received from ${outsiderEmail}`); 
