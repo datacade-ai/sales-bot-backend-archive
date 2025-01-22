@@ -86,7 +86,7 @@ export class ContentController {
     }
 
     @Role([ Roles.SUPER_USER, Roles.ORGANIZATION_OWNER, Roles.ORGANIZATION_MEMBER, Roles.ORGANIZATION_ADMIN ])
-    @Get('search-sample-leads')
+    @Post('search-sample-leads')
     async searchSampleLeads(@Body() payload: FindLeadsRequestDto){
         return this.aiCommunicationsService.searchSampleLeads(payload);
     }
