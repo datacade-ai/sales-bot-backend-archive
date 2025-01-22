@@ -15,6 +15,7 @@ import { PersonalityService } from './service/personality.service';
 import { LanguageService } from './service/language.service';
 import { PaginateQuery } from 'nestjs-paginate';
 import { UserOrganizationsPermissions } from 'src/common/decorators/permission.decorator';
+import { FindLeadsRequestDto } from '../campaign-v2/dto/ocean-search-params.dto';
 
 @Controller('content')
 export class ContentController {
@@ -81,5 +82,11 @@ export class ContentController {
     @Get('pending-content')
     async getPendingContent(@UserOrganizationsPermissions() userOrganizationIds: number[],@Query() query: PaginateQuery) {
         return this.contentService.getPendingContentByUserOrganizationIds(userOrganizationIds,query);
+    }
+
+    @Role([ Roles.SUPER_USER, Roles.ORGANIZATION_OWNER, Roles.ORGANIZATION_MEMBER, Roles.ORGANIZATION_ADMIN ])
+    @Get('search-sample-leads')
+    async searchSampleLeads(@Body() payload: FindLeadsRequestDto){
+        return this.aiCommunicationsService.searchSampleLeads(payload);
     }
 }
