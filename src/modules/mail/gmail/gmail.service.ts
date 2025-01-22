@@ -61,7 +61,7 @@ export class GmailService implements IEmailServerAPI {
   async sendEmail(to: string, subject: string, message: string, threadId?: string): Promise<IEmailSentResponse> {
     let label:gmail_v1.Schema$Label;
     if (['local','development','stage'].includes( this.environment )) {
-        to = "redacted@example.invalid"
+        to = 'redacted@example.invalid'
     }
 
     this.logger.debug(`Sending email to: ${to}`);

@@ -1,38 +1,21 @@
 import { BaseEntity } from "src/entity-base/base.entity";
-import { Entity,Column, JoinColumn, ManyToOne, OneToOne } from "typeorm";
-import { Organizations } from "src/modules/organization/entities/organization.entity";
+import { Entity,Column, JoinColumn, OneToOne } from "typeorm";
 import { BaseEmbeddedEntity } from "src/entity-base/base-embedded.entity";
 import { ContentEntity } from "src/modules/content/entities/content.entity";
 import { ScheduleStatus } from "../enum/schedule-status.enum";
 
-@Entity("scheduled_messages")
+@Entity("scheduled_mail")
 export class ScheduledMail extends BaseEntity {
     @Column(() => BaseEmbeddedEntity, { prefix: false } )
     baseColumn: BaseEmbeddedEntity
 
-    @Column({name:"to"})
-    to:string;
-
-    @Column({name:"generated_message_id"})
-    generatedMessageId:number;
-
-    @ManyToOne(()=>Organizations)
-    @JoinColumn({name:"organization_id",foreignKeyConstraintName:"organization-ScheduledMessages"})
-    organization:Organizations;
-
-    @Column({name:"organization_id"})
-    organizationId:number;
+    @Column({name:"status"})
+    status:ScheduleStatus;
 
     @Column({name:"timezone"})
     timezone:string;
 
-    @Column({name:"status"})
-    status:ScheduleStatus;
-
-    @Column({name:"sending_from",type:"time"})
-    sendingFrom:string;
-
-    @Column({name:"sending_to",type:"time"})
+    @Column({name:"sending_to"})
     sendingTo:string;
 
     @Column({name:"sent_at",type:"timestamp",nullable:true})

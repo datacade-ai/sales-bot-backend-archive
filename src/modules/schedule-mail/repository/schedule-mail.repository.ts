@@ -41,7 +41,9 @@ export class ScheduleMailRepository {
                 content: {
                     organizationLead: {
                         campaign: {
-                            parent: true
+                            parent: {
+                                children: true
+                            }
                         }
                     }
                 }
@@ -55,11 +57,14 @@ export class ScheduleMailRepository {
                         userOrganizationId: true
                     },
                     organizationLead: {
+                        id: true,
                         campaignId: true,
                         leadId: true,
                         campaign: {
                             id: true,
                             dayOfWeek: true,
+                            allowSendingFrom: true,
+                            allowSendingTo: true,
                             parent: {
                                 id: true,
                                 children: {
@@ -91,16 +96,6 @@ export class ScheduleMailRepository {
         }).catch((error) => {
             throw new BadRequestException(error);
         });
-    }
-
-    async updateStatus(id: number, sentAt: Date): Promise<void> {
-        await this.repository.update(
-            { id },
-            {
-                sentAt,
-                status: ScheduleStatus.SENT
-            }
-        );
     }
 
     async findById(id: number): Promise<ScheduledMail> {

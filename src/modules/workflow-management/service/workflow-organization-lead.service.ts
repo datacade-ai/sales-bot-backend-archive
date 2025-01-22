@@ -18,8 +18,7 @@ export class WorkflowOrganizationLeadService{
     constructor(
         private readonly workflowCampaignService:WorkflowCampaignService,
         private readonly workflowOrganizationLeadRepository:WorkflowOrganizationLeadRepository,
-        private readonly eventEmitter: EventEmitter2,
-        // private readonly generatedMessageService:GeneratedMessageService
+        private readonly eventEmitter: EventEmitter2
     ){}
 
     async startWorkflowForOrganizationLead(organizationLeadId:number , campaignId:number){
@@ -40,7 +39,6 @@ export class WorkflowOrganizationLeadService{
         }
 
         await this.workflowOrganizationLeadRepository.createOrganizationLeadWorkflow(organizationLeadWorkflow)
-        // await this.generatedMessageService.updateStatusForMessagesByOrganizationLeadId(organizationLeadId,EmailStatus.IN_WORKFLOW)
         this.logger.log(`Workflow started successfully for organization lead ${organizationLeadId}`);
     }
 
@@ -52,7 +50,10 @@ export class WorkflowOrganizationLeadService{
 
         for (const workflow of pendingWorkflows) {
             const event = getEventForNodeType(workflow.workflow.type)
-            this.eventEmitter.emit(event, workflow.organizationLeadId )
+            this.eventEmitter.emit(event, {
+                organizationLeadId:workflow.organizationLeadId,
+                contentId:2
+            })
             await this.workflowOrganizationLeadRepository.updateByOrganizationLeadId( workflow.organizationLeadId, { status:OrganizationLeadWorkflowStatus.IN_PROGRESS } )
         }
     }

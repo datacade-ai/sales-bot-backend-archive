@@ -1,8 +1,8 @@
-import { Mailbox } from 'mimetext';
 import { BaseEntity } from 'src/entity-base/base.entity';
 import { ClassificationType } from 'src/modules/content/enums/classfication-type.enum';
 import { OrganizationLead } from 'src/modules/lead-management/entities/organizationLeads.entity';
 import { LinkedinAccount } from 'src/modules/linkedin/entities/linkedin-account.entity';
+import { MailboxAccount } from 'src/modules/mail/entities/mailboxAccount.entity';
 import { NodeType } from 'src/modules/workflow-management/dto/create-workflow.dto';
 import { Entity, Column, JoinColumn, ManyToOne } from 'typeorm';
 
@@ -12,7 +12,7 @@ interface CommunicationMetadata {
 }
 
 @Entity('communications')
-export class Communication extends BaseEntity {
+export class CommunicationEntity extends BaseEntity {
     @ManyToOne(() => OrganizationLead)
     @JoinColumn({ name: 'organization_lead_id' })
     organizationLead: OrganizationLead;
@@ -20,9 +20,9 @@ export class Communication extends BaseEntity {
     @Column({ name: 'organization_lead_id' })
     organizationLeadId: number;
 
-    @ManyToOne(() => Mailbox)
+    @ManyToOne(() => MailboxAccount)
     @JoinColumn({ name: 'mailbox_id' })
-    mailbox: Mailbox;
+    mailbox: MailboxAccount;
 
     @Column({ name: 'mailbox_id' , nullable: true })
     mailboxId: number;
@@ -49,7 +49,7 @@ export class Communication extends BaseEntity {
     @Column({ type: 'text'})
     type: NodeType;
 
-    @Column({ name:'reference_id' , type:'jsonb' })
+    @Column({ name:'metadata' , type:'jsonb' })
     metadata: CommunicationMetadata;
 }
 

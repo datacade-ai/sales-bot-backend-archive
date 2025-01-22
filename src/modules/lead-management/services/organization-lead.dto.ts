@@ -2,7 +2,7 @@ import { Injectable, BadRequestException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { OrganizationLead } from '../entities/organizationLeads.entity';
-
+import { PaginationDto } from 'src/modules/common/dto/pagination-dto';
 
 @Injectable()
 export class OrganizationLeadRepository {
@@ -40,5 +40,60 @@ export class OrganizationLeadRepository {
     }).catch((error)=>{
       throw new BadRequestException(error)
     })
+  }
+
+  async findCampaignAndLeadByOrganizationLeadId(organizationLeadId:number){
+    return this.repository.findOne({
+      where:{
+        id:organizationLeadId
+      },
+      relations:{
+        campaign:{
+          baseColumn:{
+            userOrganization:{
+              organization:true
+            }
+          }
+        },
+        lead:true
+      }
+    }).catch((error)=>{
+      throw new BadRequestException(error)
+    })
+  }
+
+  async findOrganizationLeadsByUserOrganizationPermissions(
+    userOrganizationPermissions: number[],
+    query: PaginationDto
+  ) {
+    let { page, limit } = query;
+    const skip = (page - 1) * limit;
+    
+    const queryBuilder = this.repository
+      .createQueryBuilder('organizationLead')
+      .innerJoinAndSelect('organizationLead.communications', 'communications')
+      .innerJoinAndSelect('organizationLead.lead', 'lead')
+      .where('organizationLead.userOrganizationId IN (:...userOrganizationPermissions)', {
+        userOrganizationPermissions
+      })
+      .orderBy('organizationLead.id', 'DESC')
+      .skip(skip)
+      .take(limit);
+
+    const [results, total] = await queryBuilder
+      .getManyAndCount()
+      .catch((error) => {
+        throw new BadRequestException(error);
+      });
+
+    return {
+      data: results,
+      meta: {
+        total,
+        page,
+        limit,
+        totalPages: Math.ceil(total / limit)
+      }
+    };
   }
 }

@@ -17,8 +17,7 @@ import { WorkflowOrganizationLeadRepository } from './reposotories/workflow-orga
     Workflow,
     WorkflowCampaign,
     OrganizationLeadWorkflow
-  ]),
-  // GeneratedEmailManagementModule
+  ])
   ],
   controllers: [  WorkflowManagementController],
   providers: [
