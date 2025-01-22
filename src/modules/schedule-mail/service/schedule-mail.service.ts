@@ -19,6 +19,7 @@ import { CreateScheduleDto } from "../dto/create-schedule.dto";
 import { CreateScheduleMessageV2Dto } from "../dto/create-schedule.mail-v2.dto";
 import { LeadManagementService } from "src/modules/lead-management/leadManagement.service";
 import { MailService } from "src/modules/mail/mail.service";
+import { CommunicationService } from "src/modules/communication/service/communication.service";
 
 @Injectable()
 export class ScheduleMailService {
@@ -29,8 +30,9 @@ export class ScheduleMailService {
         private readonly emailService: EmailService,
         private readonly eventEmitter: EventEmitter2,
         private readonly scheduleRepository: ScheduleMailRepository,
-        private readonly organizationLeadService: LeadManagementService 
-    ){}
+        private readonly organizationLeadService: LeadManagementService,
+        private readonly communicationService: CommunicationService
+    ){} 
 
     getTimezone(country:string,city?:string):string{
         const timezonesInState = cityTimezone.findFromCityStateProvince(country);
@@ -49,7 +51,6 @@ export class ScheduleMailService {
 
     @OnEvent(Events.EMAIL_HANDLER_FOR_ORGANIZATION_LEAD)
     async createSchedule(schedule:CreateScheduleMessageV2Dto):Promise<ScheduledMail>{
-        console.log("schedule",schedule)
         const { contentId, organizationLeadId } = schedule;
         const { campaign, lead } = await this.organizationLeadService.getOrganizationLeadByOrganizationLeadId(organizationLeadId);
     
@@ -69,7 +70,6 @@ export class ScheduleMailService {
         const scheduledMessage = this.scheduleRepository.createSchedule(scheduleDto);
         const scheduledMessageWithUserOrganization = CommonUtils.addUserOrganizationId(scheduledMessage,campaign.baseColumn.userOrganizationId);
 
-        console.log("scheduledMessageWithUserOrganization",scheduledMessageWithUserOrganization)
         return this.scheduleRepository.saveSchedule(scheduledMessageWithUserOrganization);
     }
 
@@ -98,12 +98,6 @@ export class ScheduleMailService {
         applicableDays: DayOfWeek[]
     ): boolean {
         // Get the current time in UTC
-
-        console.log("from",from)
-        console.log("to",to)
-        console.log("timeZone",timeZone)
-        console.log("applicableDays",applicableDays)
-
         const currentUtcTime = new Date().toISOString()
         const currentTimeInZone = formatInTimeZone(currentUtcTime,  timeZone, "yyyy-MM-dd'T'HH:mm:ss.SSS'Z'");
         const currentDateInZone = formatInTimeZone(currentUtcTime,  timeZone, "yyyy-MM-dd");
@@ -160,20 +154,19 @@ export class ScheduleMailService {
             const currentCampaignId = message.content.organizationLead.campaign.parent.children[0].id;
             const mailbox = await this.mailService.getNextMailbox( message.baseColumn.userOrganizationId, currentCampaignId )
             
-            console.log("mailbox",mailbox)
-
             if(!mailbox){
                 this.logger.error('No available mailboxes found for organization. skipping message. retrying again soon');
                 continue;
             }
 
+            const threadId = await this.communicationService.getThreadIdByOrganizationLeadId(message.content.organizationLead.id);
+
             const emailDto:EmailDto = {
                 to: message.sendingTo,
                 subject: message.content.subject,
-                message: message.content.body
+                message: message.content.body,
+                ...(threadId && { threadId })
             }
-
-            console.log("emailDto",emailDto)
 
             const response = await this.emailService.sendEmail(mailbox.id,emailDto)
 
@@ -195,14 +188,9 @@ export class ScheduleMailService {
                 campaignId: message.content.organizationLead.campaignId,
                 leadId: message.content.organizationLead.leadId
             })
-
-            console.log("communicationData",communicationData)
-
-            
             this.eventEmitter.emit(Events.CREATE_COMMUNICATION, communicationData);
 
             //TODO: MARK CONTENT AS SENT
-            
             sent++;
         }
 
@@ -210,4 +198,5 @@ export class ScheduleMailService {
             this.logger.log(`Sent messages: ${sent}`)
         }
     }
+
 }

@@ -77,9 +77,7 @@ export class LinkedinContentService {
 
     @OnEvent(Events.CREATE_JOB_FOR_LINKEDIN_CONNECTION)
     async linkedinConnectionWithMessageRequestHandler(organizationLeadId: number): Promise<void> {
-        try {
-            console.log(`[LinkedIn Connection Handler] Starting connection request for organizationLeadId: ${organizationLeadId}`);
-            
+        try {            
             let campaignId: number;
             const linkedinContent = await this.linkedinContentRepository.getConnectionMessageByOrganizationLeadId(organizationLeadId);
             console.log(`[LinkedIn Connection Handler] Retrieved linkedinContent:`, linkedinContent);

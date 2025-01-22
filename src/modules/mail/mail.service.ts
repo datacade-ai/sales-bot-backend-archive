@@ -285,6 +285,7 @@ export class MailService {
             .leftJoin('mailbox.communications', 'communications')
             .where('mailbox.id IN (:...mailboxIds)', { mailboxIds })
             .andWhere('DATE(communications.createdAt) = current_date')
+            .andWhere('communications.isIncoming = :isIncoming', { isIncoming: false })
             .groupBy('mailbox.id');
 
         const mailboxRecentlyUsed = await mailboxesUsedQuery.getCount();
@@ -296,7 +297,7 @@ export class MailService {
         const capacityUsed = await mailboxesUsedQuery
             .having('COUNT(communications.id) < mailbox.dailyCapacity')
             .getRawMany();
-
+        
         return capacityUsed.map(mailbox => mailbox.mailboxId) as number[];
     }
 
@@ -311,6 +312,7 @@ export class MailService {
             .select('mailbox.id', 'mailboxId')
             .where('mailbox.baseColumn.userOrganizationId = :userOrganizationId', { userOrganizationId })
             .andWhere('communications.createdAt > :date', { date: compareDate })
+            .andWhere('communications.isIncoming = :isIncoming', { isIncoming: false })
             .groupBy('mailbox.id');
 
         const recentlyUsed = await recentlyUsedQuery.getRawMany();

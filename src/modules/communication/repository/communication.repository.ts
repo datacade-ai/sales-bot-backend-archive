@@ -1,8 +1,9 @@
 import { Injectable } from '@nestjs/common';
-import { Repository } from 'typeorm';
+import { In, Repository } from 'typeorm';
 import { CommunicationEntity } from '../entity/communication.entity';
 import { InjectRepository } from '@nestjs/typeorm';
 import { BadRequestException } from '@nestjs/common';
+import { NodeType } from 'src/modules/workflow-management/dto/create-workflow.dto';
 @Injectable()
 export class CommunicationRepository {
     constructor(
@@ -73,5 +74,42 @@ export class CommunicationRepository {
             .catch(error => {
                 throw new BadRequestException(error.message);
             });
+    }
+
+    async findEmailCommunicationByOrganizationLeadId(organizationLeadId: number): Promise<CommunicationEntity> {
+        return this.communicationRepository.findOne({
+            where:{
+                organizationLeadId,
+                type: NodeType.EMAIL,
+                isIncoming: false
+            },
+            order: {
+                createdAt: 'DESC'
+            }
+        }).catch(error => {
+            throw new BadRequestException(error.message);
+        });
+    }
+
+    async findCommunicationsByOrganizationLeadIdAndUserOrganizationPermissions(
+        organizationLeadId: number, 
+        userOrganizationPermissions: number[]): Promise<CommunicationEntity[]> {
+
+        return this.communicationRepository.find({
+            where: { 
+                organizationLeadId, 
+                organizationLead:{
+                    userOrganizationId: In(userOrganizationPermissions)
+                }
+            },
+            relations: {
+                mailbox: true,
+                linkedinAccount: true
+            },
+            order: { createdAt: 'DESC' }
+        })
+        .catch(error => {
+            throw new BadRequestException(error.message);
+        });
     }
 }

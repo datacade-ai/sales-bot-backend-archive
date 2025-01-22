@@ -23,6 +23,8 @@ import { OrganizationLeadRepository } from "./services/organization-lead.dto";
 import { ResearchParamsDto } from "../content/dto/research-param.dto";
 import { LeadSource } from "../campaign-v2/enum/lead-source";
 import { ContentService } from "../content/content.service";
+import { OrganizationLeadInboxDto } from "./dto/organization-lead-inbox.dto";
+import { PaginationDto } from "../common/dto/pagination-dto";
 
 
 @Injectable()
@@ -98,7 +100,7 @@ export class LeadManagementService {
         },{} as Record<number,BulkLeadCommunicationDto[]>)
         
         return result;
-      }
+    }
 
     async allowedLeadsForOrganization(userOrganizationPermissions:number[],query:PaginateQuery,organizationId:number) {
         const paginated = await paginate(query, this.organizationLeadRepository, {
@@ -390,7 +392,6 @@ export class LeadManagementService {
         })
     }
 
-
     @OnEvent(Events.UPLOAD_LEAD_LIST)
     async createLeadList(createLeadListDto:CreateLeadListDto){
         const { campaign, userOrganizationId, leads } = createLeadListDto
@@ -478,5 +479,37 @@ export class LeadManagementService {
         });
         
         return organizationLeads
+    }
+
+    async getOrganizationLeadInbox(userOrganizationPermissions: number[], query:PaginationDto) {
+        const organizationLeads = await this.organizationLeadRepositoryService.findOrganizationLeadsByUserOrganizationPermissions(
+            userOrganizationPermissions,
+            query
+        )
+
+        const transformedData = [];
+
+        for (const organizationLead of organizationLeads.data) {
+            const { communications, lead, lastContactedAt, isRead } = organizationLead            
+            const lastCommunication = communications[communications.length - 1]
+            const { firstName, lastName, photoURL } = lead
+            
+            const inboxDetails: OrganizationLeadInboxDto = {
+                organizationLeadId: organizationLead.id,
+                type: lastCommunication.type,
+                lastCommunicationClassification: lastCommunication.classificationType,
+                photoURL,
+                name: `${firstName} ${lastName}`.trim(),
+                lastContactedAt,
+                isRead
+            }
+
+            transformedData.push(inboxDetails);
+        }
+
+        return {
+            data: transformedData,
+            meta: organizationLeads.meta
+        }
     }
 }

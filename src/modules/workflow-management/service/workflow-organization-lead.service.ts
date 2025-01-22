@@ -52,7 +52,7 @@ export class WorkflowOrganizationLeadService{
             const event = getEventForNodeType(workflow.workflow.type)
             this.eventEmitter.emit(event, {
                 organizationLeadId:workflow.organizationLeadId,
-                contentId:8
+                contentId:2
             })
             await this.workflowOrganizationLeadRepository.updateByOrganizationLeadId( workflow.organizationLeadId, { status:OrganizationLeadWorkflowStatus.IN_PROGRESS } )
         }
