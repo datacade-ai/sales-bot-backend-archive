@@ -110,7 +110,7 @@ export class GCloudProvider{
               const threadDetails:gmail_v1.Schema$Thread = await gmailService.getThreads(history.threadId); 
 
               const sentRecPromises = threadDetails.messages.map(async (message) => {
-                return this.createOrUpdateSentRec( message );
+                return this.createOrUpdateSentRec( message,messageData.emailAddress,history.from );
               });
 
               await Promise.all(sentRecPromises);
@@ -125,7 +125,7 @@ export class GCloudProvider{
         }
     }
 
-    async createOrUpdateSentRec(message:gmail_v1.Schema$Message){
+    async createOrUpdateSentRec(message:gmail_v1.Schema$Message, mailboxAttached:string, outsiderEmail:string ){
       const body = this.extractBodyFromMessage(message);                            
        if (message.labelIds.includes('INBOX')) {
         
@@ -136,12 +136,12 @@ export class GCloudProvider{
             },
             body,
             isIncoming: true,
-            incomingMailFrom: message.from,
-            incomingMailTo: message.to,
+            incomingMailFrom: outsiderEmail,
+            incomingMailTo: mailboxAttached,
             type: NodeType.EMAIL
         };
-        
-        this.logger.debug(`Email received from ${message.from}`); 
+
+        this.logger.debug(`Email received from ${outsiderEmail}`); 
         this.eventEmitter.emit(Events.CREATE_INCOMING_EMAIL_COMMUNICATION, emailSentRec);
       }
     }

@@ -6,6 +6,9 @@ import { Events } from 'src/events/events.enum';
 import { CommunicationEntity } from '../entity/communication.entity';
 import { NodeType } from 'src/modules/workflow-management/dto/create-workflow.dto';
 import { AiCommunicationsService } from 'src/modules/content/ai-communications.service';
+import { ClassificationType } from 'src/modules/content/enums/classfication-type.enum';
+import { CommonUtils } from 'src/utils/common-utils';
+import { BOUNCED_EMAIL, BOUNCED_EMAIL_SENDER } from 'src/common/constants';
 
 @Injectable()
 export class CommunicationService {
@@ -83,16 +86,26 @@ export class CommunicationService {
     communicationData: CreateIncomingEmailCommunicationDto,
     relevantEmailData: CommunicationEntity
   ): Promise<Partial<CommunicationEntity>> {
-    const classificationType = await this.aiCommunicationsService.classifyEmail(communicationData.body);
+    const {incomingMailFrom , body, subject, isIncoming, metadata ,type } = communicationData
+    let classificationType: ClassificationType
+    let bodyInString: string
+            
+    if( incomingMailFrom === BOUNCED_EMAIL_SENDER ){
+        classificationType = ClassificationType.BOUNCED;
+        bodyInString = Buffer.from(BOUNCED_EMAIL).toString('base64');
+    } else {
+        bodyInString = CommonUtils.decodeEmailBody(body);
+        classificationType =  await this.aiCommunicationsService.classifyEmail(bodyInString);
+    }
 
     return {
       organizationLeadId: relevantEmailData.organizationLeadId,
-      body: communicationData.body,
-      type: communicationData.type,
-      isIncoming: communicationData.isIncoming,
-      metadata: communicationData.metadata,
+      body: bodyInString,
+      type,
+      isIncoming,
+      metadata,
       classificationType,
-      subject: communicationData.subject,
+      subject,
       mailboxId: relevantEmailData.mailboxId,
     };
   }
