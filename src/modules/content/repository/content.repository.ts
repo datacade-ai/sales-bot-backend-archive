@@ -48,6 +48,7 @@ export class ContentRepository {
     }
 
     async getLeadInfoByOrganizationLeadId(organizationLeadId: number) {
+        if (!organizationLeadId) return null;
         const data = await this.repository.findOne({
             where: {
                 organizationLeadId, 
@@ -89,7 +90,7 @@ export class ContentRepository {
     async getPendingOrganizationLeadsByUserOrganizationIds(userOrganizationIds: number[],page:number,limit:number) {
         const organizationLeadsForUsers = await this.repository.createQueryBuilder("content")
             .leftJoin("content.organizationLead","organizationLead")
-            .select("content.organizationLeadId")
+            .select("content.organizationLeadId","organizationLeadId")
             .where("content.userOrganizationId IN (:...userOrganizationIds)", { userOrganizationIds })
             .andWhere("organizationLead.leadStatus = :leadStatus", { leadStatus: LeadStatus.EMAIL_GENERATED })
             .groupBy("content.organizationLeadId")
@@ -102,7 +103,7 @@ export class ContentRepository {
 
     async getContentByUserOrganizationIds(userOrganizationIds: number[],query:PaginateQuery) {
         const organizationLeadsForUsers = await this.getPendingOrganizationLeadsByUserOrganizationIds(userOrganizationIds,query.page,query.limit);
-        console.log(organizationLeadsForUsers);
+
         type pendingContent = {
             lead:Lead;
             organizationLeadId: number;
@@ -112,7 +113,7 @@ export class ContentRepository {
 
         for(const organizationLead of organizationLeadsForUsers){
             const contents = await this.repository.find({where: {organizationLeadId: organizationLead.id, status: ContentStatus.PENDING}});
-            console.log(contents);
+
             const data:pendingContent = {
                 lead: await this.getLeadInfoByOrganizationLeadId(organizationLead.organizationLeadId),
                 organizationLeadId: organizationLead.organizationLeadId,
