@@ -4,6 +4,7 @@ import { CreateContentDto } from "../dto/create-content.dto";
 import { InjectRepository } from "@nestjs/typeorm";
 import { PaginateQuery } from "nestjs-paginate";
 import { Lead } from "src/modules/lead-management/entities/leads.entity";
+import { LeadStatus } from "src/modules/lead-management/enum/lead-status.enum";
 
 
 export class ContentRepository {
@@ -36,6 +37,21 @@ export class ContentRepository {
                 organizationLead: {
                     lead: true
                 }
+            },
+            select:{
+                id: true,
+                organizationLead: {
+                    id: true,
+                    lead: {
+                        id: true,
+                        firstName: true,
+                        lastName: true,
+                        email: true,
+                        photoURL: true,
+                        headline: true,
+                        title: true,
+                    }
+                }
             }
         });
 
@@ -51,17 +67,16 @@ export class ContentRepository {
     }
 
     async getPendingOrganizationLeadsByUserOrganizationIds(userOrganizationIds: number[],page:number,limit:number) {
-        console.log(userOrganizationIds);
-        console.log(page);
-        console.log(limit);
         const organizationLeadsForUsers = await this.repository.createQueryBuilder("content")
+            .leftJoin("content.organizationLead","organizationLead")
             .select("content.organizationLeadId")
             .where("content.userOrganizationId IN (:...userOrganizationIds)", { userOrganizationIds })
+            .andWhere("organizationLead.leadStatus = :leadStatus", { leadStatus: LeadStatus.EMAIL_GENERATED })
             .groupBy("content.organizationLeadId")
+            .orderBy("max(organizationLead.createdAt)","DESC")
             .skip((page-1) * limit)
             .take(limit)
             .getRawMany();
-        console.log(organizationLeadsForUsers);
         return organizationLeadsForUsers;
     }
 
