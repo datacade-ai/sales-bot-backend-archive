@@ -113,7 +113,7 @@ export class ContentRepository {
 
         for(const organizationLead of organizationLeadsForUsers){
             const contents = await this.repository.find({where: {organizationLeadId: organizationLead.organizationLeadId, status: ContentStatus.PENDING}});
-
+            if (contents.length === 0) continue;
             const data:pendingContent = {
                 lead: await this.getLeadInfoByOrganizationLeadId(organizationLead.organizationLeadId),
                 organizationLeadId: organizationLead.organizationLeadId,
