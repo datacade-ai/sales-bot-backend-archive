@@ -61,11 +61,17 @@ export class LinkedinController{
     }
 
     @Post("process-connection")
+    @SkipAuth()
+    @SkipOrganization()
+    @SkipPermission()
     async processConnection(@Body() data: ProcessLinkedinConnectionDto){
         return this.linkedinActionsService.processConnection(data);
     }
 
     @Post("process-message")
+    @SkipAuth()
+    @SkipOrganization()
+    @SkipPermission()
     async processMessage(@Body() data: ProcessLinkedinMessageDto){
         return this.linkedinActionsService.processMessage(data);
     }
