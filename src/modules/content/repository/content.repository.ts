@@ -112,7 +112,29 @@ export class ContentRepository {
         const returnData:pendingContent[] = []
 
         for(const organizationLead of organizationLeadsForUsers){
-            const contents = await this.repository.find({where: {organizationLeadId: organizationLead.organizationLeadId, status: ContentStatus.PENDING}});
+            const contents = await this.repository.find({
+                where: {
+                    organizationLeadId: organizationLead.organizationLeadId, 
+                    status: ContentStatus.PENDING
+                },
+                relations:{organizationLead:{campaign:true}},
+                select:{
+                    id:true,
+                    body:true,
+                    subject:true,
+                    status:true,
+                    type:true,
+                    order:true,
+                    organizationLead: {
+                        id:true,
+                        campaign: {
+                            id:true,
+                            name:true
+                        },
+                        leadId:true
+                    }
+                }
+            });
             if (contents.length === 0) continue;
             const data:pendingContent = {
                 lead: await this.getLeadInfoByOrganizationLeadId(organizationLead.organizationLeadId),
