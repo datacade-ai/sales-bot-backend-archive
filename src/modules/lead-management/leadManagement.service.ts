@@ -457,12 +457,6 @@ export class LeadManagementService {
         this.eventEmitter.emit(Events.MARK_WORK_AS_DONE_FOR_ORGANIZATION_LEAD, organizationLead.id)
     }
 
-    @OnEvent(Events.NOTIFY_FOR_REPLY)
-    async notifyForReply( payload:{campaignId:number,leadId:number} ){
-        const organizationLead = await this.getOrganizationLeadByLeadIdAndCampaignId(payload.leadId,payload.campaignId)
-        this.eventEmitter.emit(Events.TRIGGER_NEXT_NODE_ON_SUCCESS, organizationLead)
-    }
-
     async getPaginatedOrganizationLeads(userOrganizationIds: number[], query: PaginateQuery) {
         const organizationLeads = await paginate(query, this.organizationLeadRepository, {
             where: {

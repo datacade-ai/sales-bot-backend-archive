@@ -54,6 +54,11 @@ export class CommunicationService {
 
     await this.communicationRepository.createCommunication(communication);
     this.updateLastContactedAtForOrganizationLead(communicationData.organizationLeadId, communicationData.isIncoming);
+
+    if (communicationData.isIncoming && communicationData.type != ContentType.LINKEDIN_CONNECTION_MESSAGE ) {
+      this.eventEmitter.emit(Events.TERMINATE_WORKFLOW, communicationData.organizationLeadId);
+    }
+    
   }
 
   @OnEvent(Events.CREATE_INCOMING_EMAIL_COMMUNICATION)
@@ -69,6 +74,7 @@ export class CommunicationService {
     await this.communicationRepository.createCommunication(communication);
 
     this.updateLastContactedAtForOrganizationLead(communication.organizationLeadId, communicationData.isIncoming);
+    this.eventEmitter.emit(Events.TERMINATE_WORKFLOW, communication.organizationLeadId);
   }
 
   private async findRelevantEmailData(threadId: string, sender: string, recipient: string): Promise<CommunicationEntity> {
@@ -142,5 +148,6 @@ export class CommunicationService {
         linkedInAccountName: communication.linkedinAccount?.name
     }));
   }
+
 }
 
