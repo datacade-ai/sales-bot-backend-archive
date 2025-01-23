@@ -110,7 +110,6 @@ export class ContentService {
     getContentType(contentType: ContentType): LinkedinActionType {
         if([
             ContentType.LINKEDIN_FOLLOWUP, 
-            ContentType.LINKEDIN_CONNECTION_MESSAGE,
             ContentType.LINKEDIN_MESSAGE
         ].includes(contentType)){
             return LinkedinActionType.MESSAGE;

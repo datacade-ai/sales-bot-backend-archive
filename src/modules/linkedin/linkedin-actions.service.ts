@@ -24,7 +24,6 @@ export class LinkedinActionsService {
 
     @OnEvent(Events.CREATE_LINKEDIN_ACTION)
     async createLinkedinAction(linkedinAction: CreateLinkedinActionsDto): Promise<LinkedinActions> {
-        
         if (linkedinAction.actionType === LinkedinActionType.CONNECT) {
             const leastActiveLinkedinAccount = await this.selectLeastActiveLinkedinAccountByCampaignId(linkedinAction.campaignId);
             linkedinAction.linkedinAccountId = leastActiveLinkedinAccount.linkedinAccountId;
@@ -125,15 +124,15 @@ export class LinkedinActionsService {
         this.eventEmitter.emit(Events.CREATE_COMMUNICATION, data);
     }
 
-    async processConnection(input: ProcessLinkedinConnectionDto){
+    async processSingleConnection(linkedinUrl: string, uniqueId: string){
         const action = await this.findOrganizationLeadByLinkedinUrl(
-            input.linkedinUrl,
-            input.uniqueId,
+            linkedinUrl,
+            uniqueId,
             LinkedinActionType.CONNECT,
             LinkedinActionStatus.COMPLETED
         );
 
-        const data:CreateCommunicationDto = {
+        const data: CreateCommunicationDto = {
             organizationLeadId: action.organizationLeadId,
             metadata: {
                 messageId: uuidv4(),
@@ -142,9 +141,14 @@ export class LinkedinActionsService {
             body: action.actionContent.body,
             type: this.getContentType(action.actionType),
             isIncoming: true
-        }
+        };
 
         this.eventEmitter.emit(Events.TRIGGER_SUCCESS_NODE_FOR_CONNECTION_MESSAGE, action.organizationLeadId);
         this.eventEmitter.emit(Events.CREATE_COMMUNICATION, data);
+    }
+
+    async processConnection(input: ProcessLinkedinConnectionDto) {
+        const { linkedinUrls, uniqueId } = input;
+        await Promise.all(linkedinUrls.map(url => this.processSingleConnection(url, uniqueId)));
     }
 }

@@ -1,4 +1,4 @@
-import { IsBoolean, IsString, ValidateNested } from "class-validator";
+import { IsArray, IsBoolean, IsString, ValidateNested } from "class-validator";
 import { Type } from "class-transformer";
 
 export class MessageDto {
@@ -28,6 +28,6 @@ export class ProcessLinkedinConnectionDto {
     @IsString()
     uniqueId: string;
 
-    @IsString()
-    linkedinUrl: string;
+    @IsArray()
+    linkedinUrls: string[];
 }

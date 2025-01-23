@@ -19,7 +19,7 @@ export class LinkedinCampaignRepository {
     }
 
     async getLinkedinAccountsByCampaignId(campaignId: number): Promise<LinkedinCampaign[]> {
-        return this.repository.find({
+        const account = this.repository.find({
             where: { campaignId },
             relations: {
                 linkedinAccount: true, 
@@ -28,5 +28,6 @@ export class LinkedinCampaignRepository {
                 }
             }
         });
+        return account;
     }
 }

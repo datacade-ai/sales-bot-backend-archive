@@ -29,7 +29,12 @@ export class ContentRepository {
     }
 
     async getById(id: number): Promise<ContentEntity>{
-        return this.repository.findOne({where: {id}});
+        return this.repository.findOne( {
+            where: { id },
+            relations: {
+                organizationLead: true
+            }
+        });
     }
 
     async getOrganizationLeadByOrganizationLeadId(organizationLeadId: number): Promise<OrganizationLead>{
