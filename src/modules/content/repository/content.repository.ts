@@ -102,6 +102,7 @@ export class ContentRepository {
     }
 
     async getContentByUserOrganizationIds(userOrganizationIds: number[],query:PaginateQuery) {
+        console.log(userOrganizationIds);
         const organizationLeadsForUsers = await this.getPendingOrganizationLeadsByUserOrganizationIds(userOrganizationIds,query.page,query.limit);
 
         type pendingContent = {
@@ -112,8 +113,11 @@ export class ContentRepository {
         const returnData:pendingContent[] = []
 
         for(const organizationLead of organizationLeadsForUsers){
+            console.log(organizationLead);
             const contents = await this.repository.find({where: {organizationLeadId: organizationLead.id, status: ContentStatus.PENDING}});
-
+            console.log(contents[0].organizationLeadId);
+            console.log(contents[contents.length-1].organizationLeadId);
+            console.log("--------------------------------");
             const data:pendingContent = {
                 lead: await this.getLeadInfoByOrganizationLeadId(organizationLead.organizationLeadId),
                 organizationLeadId: organizationLead.organizationLeadId,
