@@ -144,6 +144,7 @@ export class LinkedinActionsService {
             isIncoming: true
         }
 
+        this.eventEmitter.emit(Events.TRIGGER_SUCCESS_NODE_FOR_CONNECTION_MESSAGE, action.organizationLeadId);
         this.eventEmitter.emit(Events.CREATE_COMMUNICATION, data);
     }
 }

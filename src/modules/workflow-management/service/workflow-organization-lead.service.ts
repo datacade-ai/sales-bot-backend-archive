@@ -9,6 +9,7 @@ import { Events } from "src/events/events.enum";
 import { EventEmitter2, OnEvent } from "@nestjs/event-emitter";
 import { getEventForNodeType } from "../dto/create-workflow.dto";
 import { ContentService } from "src/modules/content/content.service";
+import { ContentType } from "src/modules/content/entities/content.entity";
 // import { EmailStatus } from "src/modules/generated-email-management/dto/statuses.enum";
 // import { GeneratedMessageService } from "src/modules/generated-email-management/generatedMessage.service";
 
@@ -95,19 +96,6 @@ export class WorkflowOrganizationLeadService{
         this.logger.log(`Successfully marked job as done for organization lead ${organizationLeadId}`);
     }
 
-    @OnEvent(Events.TRIGGER_NEXT_NODE_ON_SUCCESS)
-    async triggerSuccessNode(organizationLeadId:number){
-        this.logger.log(`Triggering success node for organization lead ${organizationLeadId}`);
-        const organizationLeadWorkflow = await this.workflowOrganizationLeadRepository.getWorkflowByOrganizationLeadId(organizationLeadId)
-
-        if(! organizationLeadWorkflow ){
-            throw new BadRequestException("Organization lead workflow not found")
-        }
-
-        await this.triggerNextNode(organizationLeadWorkflow, TreeEdge.YES)
-        this.logger.log(`Successfully triggered next node for organization lead ${organizationLeadId}`);
-    }
-
     async triggerNextNode(organizationLeadWorkflow:OrganizationLeadWorkflow , edge:TreeEdge ){
         this.logger.log(`Triggering next node for organization lead ${organizationLeadWorkflow.organizationLeadId} with edge ${edge}`);
         const nextNodeId = edge === TreeEdge.YES 
@@ -130,5 +118,27 @@ export class WorkflowOrganizationLeadService{
         } )
         this.logger.log(`Successfully moved to next node for organization lead ${organizationLeadWorkflow.organizationLeadId}`);
         return 
+    }
+
+    @OnEvent(Events.TERMINATE_WORKFLOW)
+    async terminateWorkflow(organizationLeadId:number){
+        this.logger.log(`Terminating workflow for organization lead ${organizationLeadId}`);
+
+        await this.workflowOrganizationLeadRepository.updateByOrganizationLeadId(organizationLeadId, { 
+            status:OrganizationLeadWorkflowStatus.COMPLETED
+        })
+
+        this.logger.log(`Successfully terminated workflow for organization lead ${organizationLeadId}`);
+    }
+
+    @OnEvent(Events.TRIGGER_SUCCESS_NODE_FOR_CONNECTION_MESSAGE)
+    async triggerSuccessNodeForConnectionMessage(organizationLeadId:number){
+        const organizationLeadWorkflow = await this.workflowOrganizationLeadRepository.getWorkflowByOrganizationLeadId(organizationLeadId)
+
+        if( organizationLeadWorkflow.workflow.type != ContentType.LINKEDIN_CONNECTION_MESSAGE){
+            return
+        }
+
+        await this.triggerNextNode(organizationLeadWorkflow, TreeEdge.YES)
     }
 }

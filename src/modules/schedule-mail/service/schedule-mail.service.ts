@@ -198,5 +198,4 @@ export class ScheduleMailService {
             this.logger.log(`Sent messages: ${sent}`)
         }
     }
-
 }
