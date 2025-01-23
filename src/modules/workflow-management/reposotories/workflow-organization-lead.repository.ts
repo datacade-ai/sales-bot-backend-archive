@@ -38,11 +38,11 @@ export class WorkflowOrganizationLeadRepository{
             })
     }
 
-    async getWorkflowByOrganizationLeadId(organizationLeadId:number){
+    async getWorkflowByOrganizationLeadIdAndStatus(organizationLeadId:number,status:OrganizationLeadWorkflowStatus){
         return this.organizationLeadWorkflowRepository.findOne({
             where:{
                 organizationLeadId,
-                status:OrganizationLeadWorkflowStatus.IN_PROGRESS
+                status
             },
             relations:{
                 workflow:{

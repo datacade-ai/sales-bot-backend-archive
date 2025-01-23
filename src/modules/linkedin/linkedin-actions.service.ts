@@ -55,13 +55,13 @@ export class LinkedinActionsService {
         }
 
         // create communication for this actions once performed 
-        this.eventEmitter.emit(Events.CREATE_COMMUNICATION, data);
+        await this.eventEmitter.emitAsync(Events.CREATE_COMMUNICATION, data);
 
         // mark as sent the content of this action
-        this.eventEmitter.emit(Events.MARK_AS_SENT,action.actionContentId)
+        await this.eventEmitter.emitAsync(Events.MARK_AS_SENT,action.actionContentId)
 
         // mark work as done for organization lead
-        this.eventEmitter.emit(Events.MARK_WORK_AS_DONE_FOR_ORGANIZATION_LEAD, action.organizationLeadId);
+        await this.eventEmitter.emitAsync(Events.MARK_WORK_AS_DONE_FOR_ORGANIZATION_LEAD, action.organizationLeadId);
         this.logger.debug(`Updating action status for action ${actionId}`);
     }
 
@@ -125,26 +125,28 @@ export class LinkedinActionsService {
     }
 
     async processSingleConnection(linkedinUrl: string, uniqueId: string){
-        const action = await this.findOrganizationLeadByLinkedinUrl(
-            linkedinUrl,
-            uniqueId,
-            LinkedinActionType.CONNECT,
-            LinkedinActionStatus.COMPLETED
-        );
-
-        const data: CreateCommunicationDto = {
-            organizationLeadId: action.organizationLeadId,
-            metadata: {
-                messageId: uuidv4(),
-                linkedinAccountId: action.linkedinAccountId
-            },
-            body: action.actionContent.body,
-            type: this.getContentType(action.actionType),
-            isIncoming: true
-        };
-
-        this.eventEmitter.emit(Events.TRIGGER_SUCCESS_NODE_FOR_CONNECTION_MESSAGE, action.organizationLeadId);
-        this.eventEmitter.emit(Events.CREATE_COMMUNICATION, data);
+        try {
+            const action = await this.findOrganizationLeadByLinkedinUrl(
+                linkedinUrl,
+                uniqueId,
+                LinkedinActionType.CONNECT,
+                LinkedinActionStatus.COMPLETED
+            );
+            const data: CreateCommunicationDto = {
+                organizationLeadId: action.organizationLeadId,
+                metadata: {
+                    messageId: uuidv4(),
+                    linkedinAccountId: action.linkedinAccountId
+                },
+                body: action.actionContent.body,
+                type: this.getContentType(action.actionType),
+                isIncoming: true
+            };
+            await this.eventEmitter.emitAsync(Events.TRIGGER_SUCCESS_NODE_FOR_CONNECTION_MESSAGE, action.organizationLeadId);
+            await this.eventEmitter.emitAsync(Events.CREATE_COMMUNICATION, data);
+        } catch (error) {
+            console.log("error->",error);
+        }
     }
 
     async processConnection(input: ProcessLinkedinConnectionDto) {

@@ -86,6 +86,9 @@ export class LinkedinActionsRepository {
                 },
                 actionType: actionType,
                 actionStatus: actionStatus
+            },
+            relations:{
+                actionContent: true
             }
         })
     }

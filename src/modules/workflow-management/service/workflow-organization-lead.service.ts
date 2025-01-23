@@ -65,7 +65,6 @@ export class WorkflowOrganizationLeadService{
                 organizationLeadId:workflow.organizationLeadId,
                 contentId:content[0].id
             })
-            
             await this.workflowOrganizationLeadRepository.updateByOrganizationLeadId( workflow.organizationLeadId, { status:OrganizationLeadWorkflowStatus.IN_PROGRESS } )
         }
     }
@@ -83,7 +82,7 @@ export class WorkflowOrganizationLeadService{
     @OnEvent(Events.MARK_WORK_AS_DONE_FOR_ORGANIZATION_LEAD)
     async markJobAsDoneForOrganizationLead(organizationLeadId:number){
         this.logger.log(`Marking job as done for organization lead ${organizationLeadId}`);
-        const organizationLeadWorkflow = await this.workflowOrganizationLeadRepository.getWorkflowByOrganizationLeadId(organizationLeadId)
+        const organizationLeadWorkflow = await this.workflowOrganizationLeadRepository.getWorkflowByOrganizationLeadIdAndStatus(organizationLeadId,OrganizationLeadWorkflowStatus.IN_PROGRESS)
 
         if(! organizationLeadWorkflow || organizationLeadWorkflow.maxWaitTime ){
             throw new BadRequestException("Organization lead workflow not found")
@@ -133,7 +132,7 @@ export class WorkflowOrganizationLeadService{
 
     @OnEvent(Events.TRIGGER_SUCCESS_NODE_FOR_CONNECTION_MESSAGE)
     async triggerSuccessNodeForConnectionMessage(organizationLeadId:number){
-        const organizationLeadWorkflow = await this.workflowOrganizationLeadRepository.getWorkflowByOrganizationLeadId(organizationLeadId)
+        const organizationLeadWorkflow = await this.workflowOrganizationLeadRepository.getWorkflowByOrganizationLeadIdAndStatus(organizationLeadId,OrganizationLeadWorkflowStatus.WAITING_FOR_REPLY)
 
         if( organizationLeadWorkflow.workflow.type != ContentType.LINKEDIN_CONNECTION_MESSAGE){
             return
