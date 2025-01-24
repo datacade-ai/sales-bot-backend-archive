@@ -33,7 +33,7 @@ export class LinkedinAccountService {
         return this.linkedinAccountRepository.createLinkedinAccount(linkedinAccountData);
     }
 
-    @Cron('0 * * * *')  
+    @Cron("*/3 * * * *")  
     async generateSessionBlueprint(){
         const accountInfo = await this.linkedinAccountRepository.getLinkedinAccountsActivity();
         
