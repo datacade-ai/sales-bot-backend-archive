@@ -28,7 +28,10 @@ export class LinkedinAccountService {
     }
 
     async createLinkedinAccount(linkedinAccount: CreateLinkedinAccountDto): Promise<LinkedinAccount> {
+        console.log(linkedinAccount.liAtCookie);
+        console.log("Sending request to linkedin");
         const profileDetails     = await this.linkedinCommunicationService.createLinkedinAccount(linkedinAccount);
+        console.log("Request sent to linkedin");
         const linkedinAccountData = {...linkedinAccount, uniqueId: profileDetails.id, imageUrl: profileDetails.image_url, name: profileDetails.name};
         return this.linkedinAccountRepository.createLinkedinAccount(linkedinAccountData);
     }
