@@ -107,7 +107,8 @@ export class LeadListenerService {
       const where:FindOptionsWhere<OrganizationLead> = {
           leadId:data.lead.id,
           organizationId:organization.id,
-          recipientCompanyId:data.recipientCompany.id
+          recipientCompanyId:data.recipientCompany.id,
+          campaignId:campaign.id
       }
 
       const newOrganizationLead = await data.queryRunner.updateOrCreate<OrganizationLead>(OrganizationLead,where,organizationLead)
@@ -140,7 +141,8 @@ export class LeadListenerService {
       const where:FindOptionsWhere<OrganizationLead> = {
           leadId:data.lead.id,
           organizationId:organization.id,
-          recipientCompanyId:data.recipientCompany.id
+          recipientCompanyId:data.recipientCompany.id,
+          campaignId:campaign.id
       }
 
       const newOrganizationLead = await data.queryRunner.updateOrCreate<OrganizationLead>(OrganizationLead,where,organizationLead)
@@ -155,36 +157,33 @@ export class LeadListenerService {
 
   @OnEvent(Events.LEAD_COMMUNICATED)
   async createLeadCommunication(data: CreateLeadCommunicationDto) {
-    const leadCommunication = this.leadCommunicationRepository.create(data);
-    await this.leadCommunicationRepository.save(leadCommunication);
-    this.logger.log(`Lead communication created with id ${leadCommunication.id}`);
-
     const organizationLead = await this.organizationLeadRepository.findOne({where: {id: data.organizationLeadId}});
+
       await this.organizationLeadRepository.update(
         { id: data.organizationLeadId },
         {
           lastContactedAt: new Date(),
-          ...(organizationLead.leadStatus === LeadStatus.EMAIL_GENERATED && { leadStatus: LeadStatus.CONTACTED })
+          ...(organizationLead.leadStatus === LeadStatus.EMAIL_GENERATED && { leadStatus: LeadStatus.CONTACTED }),
+          ...( data.isIncoming && { isRead:false } )
         }
       );
-    
-  }
+  } 
 
   @OnEvent(Events.RECIEVED_NOTIFICATION)
   async updateLeadStatusToReplied( payload:LeadRepliedDto ) {
-    const { generatedMessageId, subject } = payload;
+    const { subject } = payload;
     const organizationLead = await this.organizationLeadRepository
       .findOne({
         where: {
           lead: {
-            generateMessages: {
-              id: generatedMessageId
-            }
+            // generateMessages: {
+            //   id: generatedMessageId
+            // }
           }
         },
         relations:{
           lead:{
-            generateMessages:true
+            // generateMessages:true
           },
           campaign:{
             baseColumn:{

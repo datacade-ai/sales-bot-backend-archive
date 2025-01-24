@@ -1,5 +1,5 @@
 import { Roles } from "src/common/db/seeds/utils/enums";
-import { PersonInfoDto, UserSignupDto } from "src/modules/ai-communication/dto/user-signup.dto";
+import { PersonInfoDto, UserSignupDto } from "src/modules/content/dto/user-signup.dto";
 
 
 class PersonInfoResponseDto extends PersonInfoDto {

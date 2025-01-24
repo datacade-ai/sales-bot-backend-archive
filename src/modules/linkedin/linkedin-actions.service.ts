@@ -4,53 +4,153 @@ import { LinkedinActionsRepository } from "./respositories/linkedin-actions.repo
 import { LinkedinActions, LinkedinActionStatus, LinkedinActionType } from "./entities/linkedin-actions.entity";
 import { EventEmitter2, OnEvent } from "@nestjs/event-emitter";
 import { Events } from "src/events/events.enum";
-import { CreateLinkedinMessageDto } from "../linkedin-messages/dto/create-linkedin-message.dto";
-import { CreateLinkedinConnectionDto } from "../linkedin-messages/dto/create-linkedin-connection.dto";
+import { CreateCommunicationDto } from "../communication/dto/communication.dto";
 import { Logger } from "@nestjs/common";
-
+import { v4 as uuidv4 } from 'uuid';
+import { ContentType } from "../content/entities/content.entity";
+import { LinkedinCampaignService } from "./linkedin-campaign.service";
+import { LinkedinCampaign } from "./entities/linkedin-campaign.entity";
+import { LinkedinAccount } from "./entities/linkedin-account.entity";
+import { ProcessLinkedinConnectionDto, ProcessLinkedinMessageDto } from "./dto/linkedin-incomming.dto";
 @Injectable()
 export class LinkedinActionsService {
     private readonly logger = new Logger(LinkedinActionsService.name);
 
     constructor(
         private readonly linkedinActionsRepository: LinkedinActionsRepository,
-        private readonly eventEmitter: EventEmitter2
+        private readonly eventEmitter: EventEmitter2,
+        private readonly linkedinCampaignService: LinkedinCampaignService
     ) {}
 
     @OnEvent(Events.CREATE_LINKEDIN_ACTION)
     async createLinkedinAction(linkedinAction: CreateLinkedinActionsDto): Promise<LinkedinActions> {
+        if (linkedinAction.actionType === LinkedinActionType.CONNECT) {
+            const leastActiveLinkedinAccount = await this.selectLeastActiveLinkedinAccountByCampaignId(linkedinAction.campaignId);
+            linkedinAction.linkedinAccountId = leastActiveLinkedinAccount.linkedinAccountId;
+        } else {
+            const lastUsedLinkedinAccount = await this.getLastUsedLinkedinAccountByOrganizationLeadId(linkedinAction.organizationLeadId);
+            linkedinAction.linkedinAccountId = lastUsedLinkedinAccount.id;
+        }
+
+        if (!linkedinAction.linkedinAccountId) {
+            throw new Error("No linkedin account found for action");
+        }
+
         return this.linkedinActionsRepository.createLinkedinAction(linkedinAction);
     }
 
     async completeAction(actionId: number){
         const action = await this.linkedinActionsRepository.getActionById(actionId);
         await this.linkedinActionsRepository.updateActionStatus(actionId, LinkedinActionStatus.COMPLETED)
-        if (action.actionType === LinkedinActionType.MESSAGE){
-            const data:CreateLinkedinMessageDto = {
-                organizationLeadId: action.organizationLeadId,
-                linkedinAccountId: action.linkedinAccountId,
-                isIncoming: false,
-                content: action.actionData.messageBody,
-                campaignId: action.campaignId
-            }
-
-            this.logger.debug(`Creating linkedin message for action ${actionId}`);
-
-            this.eventEmitter.emit(Events.CREATE_LINKEDIN_MESSAGE, data);
-        } else if (action.actionType === LinkedinActionType.CONNECT){
-            const data:CreateLinkedinConnectionDto = {
-                linkedinAccountId: action.linkedinAccountId,
-                organizationLeadId: action.organizationLeadId,
-                campaignId: action.campaignId
-            }
-            this.logger.debug(`Creating linkedin connection for action ${actionId}`);
-
-            this.eventEmitter.emit(Events.CREATE_LINKEDIN_CONNECTION, data);
+        
+        const data:CreateCommunicationDto = {
+            organizationLeadId: action.organizationLeadId,
+            metadata: {
+                messageId: uuidv4(),
+                linkedinAccountId: action.linkedinAccountId
+            },
+            body: action.actionContent.body,
+            type: this.getContentType(action.actionType),
+            isIncoming: false
         }
+
+        // create communication for this actions once performed 
+        await this.eventEmitter.emitAsync(Events.CREATE_COMMUNICATION, data);
+
+        // mark as sent the content of this action
+        await this.eventEmitter.emitAsync(Events.MARK_AS_SENT,action.actionContentId)
+
+        // mark work as done for organization lead
+        await this.eventEmitter.emitAsync(Events.MARK_WORK_AS_DONE_FOR_ORGANIZATION_LEAD, action.organizationLeadId);
         this.logger.debug(`Updating action status for action ${actionId}`);
+    }
+
+    getContentType(actionType: LinkedinActionType): ContentType {
+        return actionType === LinkedinActionType.MESSAGE ? ContentType.LINKEDIN_MESSAGE : ContentType.LINKEDIN_CONNECTION_MESSAGE;
     }
 
     async findOrganizationLeadByLinkedinUrl(linkedinUrl: string,uniqueId: string,actionType: LinkedinActionType,actionStatus: LinkedinActionStatus): Promise<LinkedinActions> {
         return this.linkedinActionsRepository.findOrganizationLeadByLinkedinUrl(linkedinUrl,uniqueId,actionType,actionStatus);
+    }
+
+    async getPendingActionsPerLinkedinAccount(accountIds: number[]) {
+        return this.linkedinActionsRepository.getPendingActionsPerLinkedinAccount(accountIds);
+    }
+
+    async getLatestActionByOrganizationLeadId(organizationLeadId: number): Promise<LinkedinActions> {
+        return this.linkedinActionsRepository.getLatestActionByOrganizationLeadId(organizationLeadId);
+    }
+
+    async selectLeastActiveLinkedinAccountByCampaignId(campaignId: number): Promise<LinkedinCampaign> {
+        const accounts = await this.linkedinCampaignService.getLinkedinAccountsByCampaignId(campaignId);
+        
+        if (!accounts.length) {
+            throw new Error("No linkedin accounts found for campaign");
+        }
+
+        const pendingActions = await this.getPendingActionsPerLinkedinAccount(accounts.map(account => account.linkedinAccountId));
+        console.log(pendingActions);
+        if (! pendingActions.length) {
+            const randomIndex = Math.floor(Math.random() * accounts.length);
+            return accounts[randomIndex];
+        }
+
+        return accounts.find(account => pendingActions[0].linkedinAccountId === account.linkedinAccountId);
+    }
+
+    async getLastUsedLinkedinAccountByOrganizationLeadId(organizationLeadId: number): Promise<LinkedinAccount> {
+        return this.linkedinActionsRepository.getLastUsedLinkedinAccountByOrganizationLeadId(organizationLeadId);
+    }
+
+    async processMessage(input: ProcessLinkedinMessageDto){
+        const action = await this.findOrganizationLeadByLinkedinUrl(
+            input.linkedinUrl,
+            input.uniqueId,
+            LinkedinActionType.MESSAGE,
+            LinkedinActionStatus.COMPLETED
+        );
+
+        const data:CreateCommunicationDto = {
+            organizationLeadId: action.organizationLeadId,
+            metadata: {
+                messageId: uuidv4(),
+                linkedinAccountId: action.linkedinAccountId
+            },
+            body: input.message.content,
+            type: this.getContentType(action.actionType),
+            isIncoming: input.message.isIncoming
+        }
+
+        this.eventEmitter.emit(Events.CREATE_COMMUNICATION, data);
+    }
+
+    async processSingleConnection(linkedinUrl: string, uniqueId: string){
+        try {
+            const action = await this.findOrganizationLeadByLinkedinUrl(
+                linkedinUrl,
+                uniqueId,
+                LinkedinActionType.CONNECT,
+                LinkedinActionStatus.COMPLETED
+            );
+            const data: CreateCommunicationDto = {
+                organizationLeadId: action.organizationLeadId,
+                metadata: {
+                    messageId: uuidv4(),
+                    linkedinAccountId: action.linkedinAccountId
+                },
+                body: action.actionContent.body,
+                type: this.getContentType(action.actionType),
+                isIncoming: true
+            };
+            await this.eventEmitter.emitAsync(Events.TRIGGER_SUCCESS_NODE_FOR_CONNECTION_MESSAGE, action.organizationLeadId);
+            await this.eventEmitter.emitAsync(Events.CREATE_COMMUNICATION, data);
+        } catch (error) {
+            console.log("error->",error);
+        }
+    }
+
+    async processConnection(input: ProcessLinkedinConnectionDto) {
+        const { linkedinUrls, uniqueId } = input;
+        await Promise.all(linkedinUrls.map(url => this.processSingleConnection(url, uniqueId)));
     }
 }

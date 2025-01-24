@@ -47,8 +47,7 @@ import { TypeOrmModule } from "@nestjs/typeorm";
                 },
                 region: configService.get<string>( "AWS_SQS_REGION", "" ),
               } )
-            },
-
+            }
           ],
         };
       },

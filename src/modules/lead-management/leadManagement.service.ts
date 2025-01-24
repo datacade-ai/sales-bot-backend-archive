@@ -1,11 +1,11 @@
-import {Injectable, Inject, NotFoundException,forwardRef, BadRequestException} from "@nestjs/common";
+import {Injectable, NotFoundException, BadRequestException} from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
 import { OrganizationLead } from "./entities/organizationLeads.entity";
 import { In, Repository } from "typeorm";
 import { RequestLeadDiscardDto, RequestLeadUnDiscardDto } from "./dto/leadDiscard.dto";
 import { Organizations } from "../organization/entities/organization.entity";
 import { LeadCommunication } from "./entities/leadCommunication.entity";
-import { GeneratedMessageService } from "../generated-email-management/generatedMessage.service";
+// import { GeneratedMessageService } from "../generated-email-management/generatedMessage.service";
 import { FilterOperator, PaginateQuery, paginate } from 'nestjs-paginate'
 import { ReturnLeadGridDto } from "./dto/return-lead-grid.dto";
 import { BulkLeadCommunicationDto } from "./dto/bulk-lead-communication.dto";
@@ -15,17 +15,22 @@ import { SaveResearchBodyDto } from "./dto/save-research-body.dto";
 import { NotificationDto } from "../events/dto/notification.dto";
 import { NotificationMessage, NotificationType } from "src/common/enum/user-notification.enum";
 import { LeadStatus } from "./enum/lead-status.enum";
-import { UpdateOrganizationLeadDto } from "./dto/update-lead-dto";
+import { UpdateOrganizationLeadByIdDto, UpdateOrganizationLeadDto } from "./dto/update-lead-dto";
 import { LeadRepository } from "./services/lead.repository";
 import { CreateLeadListDto } from "./dto/create-lead-list.dto";
 import { Lead } from "./entities/leads.entity";
 import { OrganizationLeadRepository } from "./services/organization-lead.dto";
-import { ResearchParamsDto } from "../ai-communication/dto/research-param.dto";
+import { ResearchParamsDto } from "../content/dto/research-param.dto";
 import { LeadSource } from "../campaign-v2/enum/lead-source";
+import { ContentService } from "../content/content.service";
+import { OrganizationLeadInboxDto } from "./dto/organization-lead-inbox.dto";
+import { PaginationDto } from "../common/dto/pagination-dto";
+import { Logger } from "@nestjs/common";
 
 
 @Injectable()
 export class LeadManagementService {
+    private readonly logger = new Logger(LeadManagementService.name);
     constructor(
         @InjectRepository(OrganizationLead)
         private readonly organizationLeadRepository: Repository<OrganizationLead>,
@@ -33,9 +38,7 @@ export class LeadManagementService {
         @InjectRepository(LeadCommunication)
         private readonly leadCommunicationRepository: Repository<LeadCommunication>,
 
-       
-        @Inject(forwardRef(()=>GeneratedMessageService))
-        private readonly generateMessageService: GeneratedMessageService,
+        private readonly contentService: ContentService,
 
         private readonly eventEmitter: EventEmitter2,
 
@@ -46,6 +49,7 @@ export class LeadManagementService {
 
     @OnEvent(Events.UPDATE_ORGANIZATION_LEAD)
     async updateOrganizationLead(payload:UpdateOrganizationLeadDto){
+        this.logger.debug("updating organization  lead: ",payload.leadId,payload.campaignId)
         const { leadId, campaignId, organizationLeadUpdate } = payload
         await this.organizationLeadRepository.update({
             leadId,
@@ -55,6 +59,30 @@ export class LeadManagementService {
         }).catch((error)=>{
             throw new BadRequestException(error)
         })
+    }
+
+    @OnEvent(Events.UPDATE_ORGANIZATION_LEAD_BY_ID)
+    async updateOrganizationLeadById(payload:UpdateOrganizationLeadByIdDto){
+        const { organizationLeadId, organizationLeadUpdate } = payload
+        await this.organizationLeadRepository.update({
+            id: organizationLeadId
+        },{
+            ...organizationLeadUpdate
+        }).catch((error)=>{
+            throw new BadRequestException(error)
+        })
+    }
+
+    async getOrganizationLeadById(organizationLeadId:number){
+        return this.organizationLeadRepositoryService.findOne(organizationLeadId)
+    }
+
+    async getOrganizationLeadByLeadIdAndCampaignId(leadId:number,campaignId:number){
+        return this.organizationLeadRepositoryService.findByLeadIdAndCampaignId(leadId,campaignId)
+    }
+
+    async getOrganizationLeadByOrganizationLeadId(organizationLeadId:number){
+        return this.organizationLeadRepositoryService.findCampaignAndLeadByOrganizationLeadId(organizationLeadId)
     }
 
     async getCommunicationHistoryBulk(organizationLeadIds: number[]): Promise<Record<number, BulkLeadCommunicationDto[]>> {
@@ -75,7 +103,7 @@ export class LeadManagementService {
         },{} as Record<number,BulkLeadCommunicationDto[]>)
         
         return result;
-      }
+    }
 
     async allowedLeadsForOrganization(userOrganizationPermissions:number[],query:PaginateQuery,organizationId:number) {
         const paginated = await paginate(query, this.organizationLeadRepository, {
@@ -252,7 +280,7 @@ export class LeadManagementService {
             reasonForDiscard:LeadDiscardDto.reasonForDiscard
         })
 
-        this.generateMessageService.discardMessageForLead(organizationLead.lead.id)
+        // this.generateMessageService.discardMessageForLead(organizationLead.lead.id)
 
         return {
             message:"Lead discarded successfully"
@@ -277,7 +305,7 @@ export class LeadManagementService {
             reasonForDiscard:null
         })
 
-        this.generateMessageService.undiscardMessageForLead(organizationLead.lead.id)
+        // this.generateMessageService.undiscardMessageForLead(organizationLead.lead.id)
 
         return {
             message:"Lead un-discarded successfully"
@@ -367,7 +395,6 @@ export class LeadManagementService {
         })
     }
 
-
     @OnEvent(Events.UPLOAD_LEAD_LIST)
     async createLeadList(createLeadListDto:CreateLeadListDto){
         const { campaign, userOrganizationId, leads } = createLeadListDto
@@ -421,6 +448,65 @@ export class LeadManagementService {
             }
          
             this.eventEmitter.emit(Events.CREATE_RESEARCH_DATA, researchParams)
+        }
+    }
+
+    @OnEvent(Events.NOTIFY_JOB_EXECUTION)
+    async markWorkAsDoneForOrganizationLead( payload:{campaignId:number,leadId:number} ){
+        const organizationLead = await this.getOrganizationLeadByLeadIdAndCampaignId(payload.leadId,payload.campaignId)
+        this.eventEmitter.emit(Events.MARK_WORK_AS_DONE_FOR_ORGANIZATION_LEAD, organizationLead.id)
+    }
+
+    async getPaginatedOrganizationLeads(userOrganizationIds: number[], query: PaginateQuery) {
+        const organizationLeads = await paginate(query, this.organizationLeadRepository, {
+            where: {
+                userOrganizationId: In(userOrganizationIds),
+                leadStatus: In([LeadStatus.CONTACTED, LeadStatus.REPLIED])
+            },
+            sortableColumns: ['createdAt', 'leadStatus'],
+            defaultSortBy: [['createdAt', 'DESC']],
+            filterableColumns: {
+                leadStatus: [FilterOperator.EQ],
+                createdAt: [FilterOperator.BTW, FilterOperator.GT, FilterOperator.LT]
+            },
+            select: ['id', 'createdAt', 'leadStatus', 'lead','lead.firstName','lead.lastName','lead.email','lead.photoURL','lastContactedAt'],
+            relations: {
+                lead: true
+            }
+        });
+        
+        return organizationLeads
+    }
+
+    async getOrganizationLeadInbox(userOrganizationPermissions: number[], query:PaginationDto) {
+        const organizationLeads = await this.organizationLeadRepositoryService.findOrganizationLeadsByUserOrganizationPermissions(
+            userOrganizationPermissions,
+            query
+        )
+
+        const transformedData = [];
+
+        for (const organizationLead of organizationLeads.data) {
+            const { communications, lead, lastContactedAt, isRead } = organizationLead            
+            const lastCommunication = communications[communications.length - 1]
+            const { firstName, lastName, photoURL } = lead
+            
+            const inboxDetails: OrganizationLeadInboxDto = {
+                organizationLeadId: organizationLead.id,
+                type: lastCommunication.type,
+                lastCommunicationClassification: lastCommunication.classificationType,
+                photoURL,
+                name: `${firstName} ${lastName}`.trim(),
+                lastContactedAt,
+                isRead
+            }
+
+            transformedData.push(inboxDetails);
+        }
+
+        return {
+            data: transformedData,
+            meta: organizationLeads.meta
         }
     }
 }

@@ -16,4 +16,8 @@ export class LinkedinCampaignService {
     async disconnectLinkedinCampaign(campaignId: number, linkedinAccountId: number): Promise<void> {
         return this.linkedinCampaignRepository.delete(campaignId, linkedinAccountId);
     }
+
+    async getLinkedinAccountsByCampaignId(campaignId: number): Promise<LinkedinCampaign[]> {
+        return this.linkedinCampaignRepository.getLinkedinAccountsByCampaignId(campaignId);
+    }
 }

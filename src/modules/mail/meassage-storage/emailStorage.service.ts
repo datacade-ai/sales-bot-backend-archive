@@ -5,20 +5,18 @@ import { Repository } from "typeorm";
 import { EmailThreadCommunication } from "./entities/emailSentRec.entity";
 import { EmailThreads } from "./entities/emailThread.entity";
 import { EmailSentRecDto } from "./dto/emailSentRec.dto";
-import { EmailThreadDto } from "./dto/emailThread.dto";
 import { Logger } from "@nestjs/common";
-import { OnEvent } from "@nestjs/event-emitter";
 import { Events } from "src/events/events.enum";
 import { EventEmitter2 } from "@nestjs/event-emitter";
-import { ChannelsEnum} from "src/modules/lead-management/entities/leadCommunication.entity";
-import { CreateLeadCommunicationDto } from "src/modules/lead-management/dto/lead-communication.dto";
+// import { ChannelsEnum} from "src/modules/lead-management/entities/leadCommunication.entity";
+// import { CreateLeadCommunicationDto } from "src/modules/lead-management/dto/lead-communication.dto";
 import { LeadManagementService } from "src/modules/lead-management/leadManagement.service";
 import { CommonUtils } from "src/utils/common-utils";
-import { AiCommunicationService } from "src/modules/ai-communication/aiCommunication.service";
-import { ClassificationType } from "src/modules/ai-communication/enum/classfication-type.enum";
-import { ScheduleFollowUpDto } from "src/modules/generated-email-management/dto/schedule-follow-up.dto";
+import { AiCommunicationsService } from "src/modules/content/ai-communications.service";
+import { ClassificationType } from "src/modules/content/enums/classfication-type.enum";
 import { BOUNCED_EMAIL, BOUNCED_EMAIL_SENDER } from "src/common/constants";
 import { LeadRepliedDto } from "src/modules/lead-management/dto/lead-replied.dto";
+
 @Injectable()
 export class EmailStorage{
 
@@ -37,25 +35,9 @@ export class EmailStorage{
         @Inject(LeadManagementService)
         private readonly leadManagementService: LeadManagementService,
 
-        @Inject(AiCommunicationService)
-        private readonly aiCommunicationService: AiCommunicationService
+        @Inject(AiCommunicationsService)
+        private readonly aiCommunicationService: AiCommunicationsService
     ){}
-
-    @OnEvent(Events.EMAIL_SENT)
-    async createThread(threadDto: EmailThreadDto): Promise<EmailThreads>{
-        const { baseColumn:{ userOrganizationId} } = threadDto.generatedMessage
-        const thread = this.emailThreadRepository.create(threadDto);
-        const threadWithUserOrganization = CommonUtils.addUserOrganizationId(thread, userOrganizationId);
-        const savedThread = await this.emailThreadRepository.save(threadWithUserOrganization);
-        const scheduleFollowUpDto:ScheduleFollowUpDto = {
-            generatedMessageId: threadDto.generatedMessage.id,
-            order: 1,
-            dateAtWhichLastMessageWasSent: savedThread.createdAt
-        }
-
-        this.eventEmitter.emit(Events.SCHEDULE_FOLLOWUP, scheduleFollowUpDto);
-        return savedThread;
-    }
 
     async createSentRec(sentRecDto: EmailSentRecDto, senderEmail: string): Promise<EmailThreadCommunication> {
         let mailClassfication: ClassificationType = null;
@@ -100,14 +82,15 @@ export class EmailStorage{
         const newMessage = await this.emailSentRecRepository.save(sentRec);
         this.updateLastInteractedAt(sentRecDto.threadId, newMessage.createdAt);
 
-        const organizationLead = await this.getOrganizationLead(sentRecDto.threadId);
-        const leadCommunicationDto:CreateLeadCommunicationDto = {
-            ...organizationLead,
-            channel:ChannelsEnum.EMAIL,
-            isIncoming:sentRecDto.isIncoming,
-        }
+        // // const organizationLead = await this.getOrganizationLead(sentRecDto.threadId);
+        // const leadCommunicationDto:CreateLeadCommunicationDto = {
+        //     organizationLeadId:sentRecDto.organizationLeadId,
+        //     recipientCompanyId:sentRecDto.recipientCompanyId,
+        //     channel:ChannelsEnum.EMAIL,
+        //     isIncoming:sentRecDto.isIncoming,
+        // }
         
-        this.eventEmitter.emit(Events.LEAD_COMMUNICATED, leadCommunicationDto);
+        // this.eventEmitter.emit(Events.LEAD_COMMUNICATED, leadCommunicationDto);
         this.eventEmitter.emit(Events.UPDATE_THREAD, { threadId: sentRecDto.threadId, classificationType: mailClassfication , isIncoming: sentRecDto.isIncoming });
 
         if(sentRecDto.isIncoming && mailClassfication !== ClassificationType.BOUNCED){
@@ -153,23 +136,23 @@ export class EmailStorage{
         });
     }
 
-    async getOrganizationLead(threadId: string){
-        const thread = await this.emailThreadRepository.findOne({
-            where: {threadId},
-            relations:[
-                'mailboxAccount',
-                'generatedMessage',
-                'generatedMessage.lead',
-                'mailboxAccount.organization',
-                'generatedMessage.lead.recipientCompany'
-            ]
-        });
+    // async getOrganizationLead(threadId: string){
+    //     const thread = await this.emailThreadRepository.findOne({
+    //         where: {threadId},
+    //         relations:[
+    //             'mailboxAccount',
+    //             'generatedMessage',
+    //             'generatedMessage.lead',
+    //             'mailboxAccount.organization',
+    //             'generatedMessage.lead.recipientCompany'
+    //         ]
+    //     });
 
-        const organization = thread.mailboxAccount.organization;
-        const organizationLead = await this.leadManagementService.getLeadOrganization(organization.id,thread.generatedMessage.lead.id);
-        return {
-            organizationLeadId: organizationLead.id,
-            recipientCompanyId: thread.generatedMessage.lead.recipientCompany.id
-        };
-    }
+    //     const organization = thread.mailboxAccount.organization;
+    //     const organizationLead = await this.leadManagementService.getLeadOrganization(organization.id,thread.generatedMessage.lead.id);
+    //     return {
+    //         organizationLeadId: organizationLead.id,
+    //         recipientCompanyId: thread.generatedMessage.lead.recipientCompany.id
+    //     };
+    // }
 }

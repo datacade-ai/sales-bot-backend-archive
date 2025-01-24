@@ -82,6 +82,12 @@ export class LinkedinAccount extends BaseEntity {
     
     @Column({name:"unique_id"})
     uniqueId: string;
+
+    @Column({name:"image_url", nullable: true })
+    imageUrl: string;
+
+    @Column({name:"name", nullable: true })
+    name: string;
 }
 
 

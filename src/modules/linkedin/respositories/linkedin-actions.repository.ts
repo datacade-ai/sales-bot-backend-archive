@@ -3,12 +3,15 @@ import { LinkedinActions, LinkedinActionStatus, LinkedinActionType} from "../ent
 import { CreateLinkedinActionsDto } from "../dto/create-linkedin-actions.dto";
 import { InjectRepository } from "@nestjs/typeorm";
 import { BadRequestException } from "@nestjs/common";
+import { LinkedinCampaignRepository } from "./linkedin-campaign.repository";
+import { LinkedinAccount } from "../entities/linkedin-account.entity";
 
 export class LinkedinActionsRepository {
 
     constructor(
         @InjectRepository(LinkedinActions)
-        private readonly linkedinActionsRepository: Repository<LinkedinActions>
+        private readonly linkedinActionsRepository: Repository<LinkedinActions>,
+        private readonly linkedinCampaignRepository: LinkedinCampaignRepository
     ) {}
 
     async createLinkedinAction(linkedinAction: CreateLinkedinActionsDto): Promise<LinkedinActions> {
@@ -26,23 +29,26 @@ export class LinkedinActionsRepository {
             relations: {
                 organizationLead: {
                     lead: true
-                }
+                },
+                actionContent: true
             },
             take: take,
             select:{
                 organizationLead: {
                     id: true,
                     lead: {
+                        id: true,
                         linkedinURL: true
                     }
                 },
                 actionType: true,
                 actionStatus: true,
                 linkedinAccountId: true,
-                actionData: {
-                    messageBody: true,
-                    messageSubject: true
-                },
+                actionContent: {
+                    id: true,
+                    body: true,
+                    subject: true
+                },  
                 id: true
             }
         });
@@ -60,6 +66,9 @@ export class LinkedinActionsRepository {
         return this.linkedinActionsRepository.findOne({
             where: {
                 id: actionId
+            },
+            relations: {
+                actionContent: true
             }
         });
     }
@@ -77,8 +86,52 @@ export class LinkedinActionsRepository {
                 },
                 actionType: actionType,
                 actionStatus: actionStatus
+            },
+            relations:{
+                actionContent: true
             }
         })
     }
 
+    async getPendingActionsPerLinkedinAccount(accountIds: number[]): Promise<{count: number, linkedinAccountId: number}[]> {
+        const response = this.linkedinActionsRepository
+            .createQueryBuilder("actions")
+            .select("actions.linkedinAccountId", "linkedinAccountId")
+            .addSelect("count(distinct actions.id)", "count")
+            .where("actions.linkedinAccountId IN (:...ids)", { ids: accountIds })
+            .andWhere("actions.actionStatus = :actionStatus", { actionStatus: LinkedinActionStatus.PENDING })
+            .groupBy("actions.linkedinAccountId")
+            .orderBy("count(distinct actions.id)")
+            .getRawMany();
+        return response;
+    }
+
+    async getLatestActionByOrganizationLeadId(organizationLeadId: number): Promise<LinkedinActions> {
+        return this.linkedinActionsRepository.findOne({
+            where: {
+                organizationLeadId: organizationLeadId
+            },
+            relations:{
+                linkedinAccount: true
+            },
+            order: {
+                id: "DESC"
+            }
+        });
+    }
+
+    async getLastUsedLinkedinAccountByOrganizationLeadId(organizationLeadId: number): Promise<LinkedinAccount> {
+        const action = await this.linkedinActionsRepository.findOne({
+            where: {
+                organizationLeadId: organizationLeadId
+            },
+            relations: {
+                linkedinAccount: true
+            }
+        });
+        if (!action) {
+            throw new Error("No linkedin account found for organization lead");
+        }
+        return action.linkedinAccount;
+    }
 }

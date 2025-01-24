@@ -10,12 +10,18 @@ import { Roles } from "src/common/db/seeds/utils/enums";
 import { UserOrganizationsPermissions } from "src/common/decorators/permission.decorator";
 import { SkipAuth, SkipOrganization, SkipPermission } from "src/guards/skip.decorator";
 import { SaveResearchBodyDto } from "./dto/save-research-body.dto";
+import { LeadTransaction } from "./leadTransaction";
+import { LeadCreationRequestDto } from "./dto/lead-transaction/lead-creation-request.dto";
+import { PaginationDto } from "../common/dto/pagination-dto";
 
 @Controller("leads")
 export class LeadManagementController {
     constructor(
         @Inject(LeadManagementService)
-        private readonly leadManagementService: LeadManagementService
+        private readonly leadManagementService: LeadManagementService,
+        
+        @Inject(LeadTransaction)
+        private readonly leadTransaction: LeadTransaction
     ) {}
 
     @Role([Roles.SUPER_USER, Roles.ORGANIZATION_OWNER, Roles.ORGANIZATION_MEMBER, Roles.ORGANIZATION_ADMIN ])
@@ -26,13 +32,20 @@ export class LeadManagementController {
         @Query("leadId") leadId:number,
         @UserOrganizationsPermissions() userOrganizationPermissions:number[]
     ) {
-        // TODO: make seprate api for by id and by paginate
 
         if (leadId) {
             return this.leadManagementService.getLeadDetails(organization.id,leadId);
         }
         return this.leadManagementService.allowedLeadsForOrganization(userOrganizationPermissions,paginate,organization.id);
+    }
 
+    @Role([Roles.SUPER_USER, Roles.ORGANIZATION_OWNER, Roles.ORGANIZATION_MEMBER, Roles.ORGANIZATION_ADMIN ])
+    @Get("/inbox")
+    async getCommunicationHistory(
+        @UserOrganizationsPermissions() userOrganizationPermissions:number[],
+        @Query(new ValidationPipe({ transform: true })) paginate: PaginationDto
+    ){
+        return this.leadManagementService.getOrganizationLeadInbox(userOrganizationPermissions,paginate)
     }
 
     @Role([Roles.SUPER_USER, Roles.ORGANIZATION_OWNER, Roles.ORGANIZATION_MEMBER, Roles.ORGANIZATION_ADMIN ])    
@@ -46,13 +59,24 @@ export class LeadManagementController {
     async unDiscardLead(@Organization() organization:Organizations,@Body() leadUnDiscardDto:RequestLeadUnDiscardDto){
         return this.leadManagementService.unDiscardLead(organization,leadUnDiscardDto);
     }
-    
 
     @SkipAuth()
     @SkipOrganization()
     @SkipPermission()
-    @Post("/research")
+    @Post("ai/research")
     async saveResearchData(@Body( new ValidationPipe({ transform: true }) ) researchDataDto: SaveResearchBodyDto ){
-        return this.leadManagementService.saveResearchData(researchDataDto)
+        await this.leadManagementService.saveResearchData(researchDataDto)
+        return {
+            message: "Research data saved successfully"
+        }
     }
+
+    @SkipAuth()
+    @SkipOrganization()
+    @SkipPermission()
+    @Post("/ai/create-lead")
+    async createLead(@Body( new ValidationPipe({ transform: true }) ) researchDataDto: LeadCreationRequestDto ){
+        return this.leadTransaction.StartTransactionV2(researchDataDto)
+    }
+
 }

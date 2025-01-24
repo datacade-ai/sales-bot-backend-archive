@@ -5,3 +5,8 @@ export class UpdateOrganizationLeadDto{
     leadId:number;
     organizationLeadUpdate:Partial<OrganizationLead>;
 }
+
+export class UpdateOrganizationLeadByIdDto{
+    organizationLeadId:number;
+    organizationLeadUpdate:Partial<OrganizationLead>;
+}

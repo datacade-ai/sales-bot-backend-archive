@@ -1,10 +1,10 @@
 import { BaseEntity } from "src/entity-base/base.entity";
-import { GenerateMessage } from "src/modules/generated-email-management/entities/generateMessage.entity";
-import { Column,Entity,JoinColumn, OneToOne, ManyToOne, OneToMany } from "typeorm";
+import { Column,Entity,JoinColumn, ManyToOne, OneToMany, OneToOne } from "typeorm";
 import { MailboxAccount } from "../../entities/mailboxAccount.entity";
 import { BaseEmbeddedEntity } from "src/entity-base/base-embedded.entity";
-import { ClassificationType } from "src/modules/ai-communication/enum/classfication-type.enum";
+import { ClassificationType } from "src/modules/content/enums/classfication-type.enum";
 import { EmailThreadCommunication } from "./emailSentRec.entity";
+import { GenerateMessage } from "src/common/db/config/temporary/generatedMessaes.entity";
 
 @Entity({name: 'email_threads'})
 export class EmailThreads extends BaseEntity{

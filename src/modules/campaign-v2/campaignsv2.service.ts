@@ -10,10 +10,10 @@ import { CommonUtils } from "src/utils/common-utils";
 import { NotificationDto } from "../events/dto/notification.dto";
 import { LeadNotificationDto } from "./dto/user-notification.dto";
 import { CampaignEditDto } from "./dto/campaign-edit.dto";
-import { ClassificationType } from "../ai-communication/enum/classfication-type.enum";
+// import { ClassificationType } from "../ai-communication/enum/classfication-type.enum";
 import { DailyStats } from "./interface/daily-stat.interface";
 import { ConfigService } from "@nestjs/config";
-import { CampaignLeadGenerationDto } from "../ai-communication/dto/campaign-lead-generation.dto";
+import { CampaignLeadGenerationDto } from "src/modules/content/dto/campaign-lead-generation.dto";
 import { Cron } from "@nestjs/schedule";
 import { CronExpression } from "@nestjs/schedule";
 import { MailService } from "../mail/mail.service";
@@ -50,7 +50,6 @@ export class CampaignsV2Service {
 
     private async validateLinkedinAccounts(linkedinAccountIds:number[] , permittedUserOrganizationIds:number[]){
         
-        console.log(linkedinAccountIds,permittedUserOrganizationIds)
         const areLinkedinAccountsValid = await this.linkedinAccountService.validateLinkedinAccountsForUserOrganization(linkedinAccountIds,permittedUserOrganizationIds)
 
         if( ! areLinkedinAccountsValid ){
@@ -170,7 +169,9 @@ export class CampaignsV2Service {
             const newCampaign = await this.campaignTransaction(userOrganizationId,permittedUserOrganizationIds,dto,queryRunner)
             await queryRunner.update<Campaign>(Campaign, { id: newCampaign.id }, { parentId: newCampaign.id });
             await queryRunner.commitTransaction()
-
+            
+            this.eventEmitter.emit(Events.CONNECT_CAMPAIGN_TO_WORKFLOW, {campaignId:newCampaign.id,workflowId:dto.workflowId})
+            
             const createdCampaign = await this.getCampaignWithDetails(newCampaign.id)
 
             const payloadForAi:CampaignLeadGenerationDto = {
@@ -369,45 +370,45 @@ export class CampaignsV2Service {
                 isDeleted: false,
                 isActive: true
             },
-            relations: {
-                parent: {
-                    children: {
-                        generatedMessages: {
-                            thread: {
-                                communications: true
-                            }
-                        }
-                    }
-                }
-            },
-            select:{
-                parent:{
-                    id:true,
-                    children:{
-                        id:true,
-                        generatedMessages:{
-                            id:true,
-                            thread:{
-                                id:true,
-                                communications:true
-                            }
-                        }
-                    }
-                }
-            },
-            order:{
-                parent:{
-                    children:{
-                        generatedMessages:{
-                            thread:{
-                                communications:{
-                                    createdAt:"DESC"
-                                }
-                            }
-                        }
-                    }
-                }
-            }
+            // relations: {
+            //     parent: {
+            //         children: {
+            //             generatedMessages: {
+            //                 thread: {
+            //                     communications: true
+            //                 }
+            //             }
+            //         }
+            //     }
+            // },
+            // select:{
+            //     parent:{
+            //         id:true,
+            //         children:{
+            //             id:true,
+            //             generatedMessages:{
+            //                 id:true,
+            //                 thread:{
+            //                     id:true,
+            //                     communications:true
+            //                 }
+            //             }
+            //         }
+            //     }
+            // },
+            // order:{
+            //     parent:{
+            //         children:{
+            //             generatedMessages:{
+            //                 thread:{
+            //                     communications:{
+            //                         createdAt:"DESC"
+            //                     }
+            //                 }
+            //             }
+            //         }
+            //     }
+            // }
         });
     }
 
@@ -431,93 +432,93 @@ export class CampaignsV2Service {
         return statsMap
     }
 
-    async getCampaignStatistics(userOrganizationIds: number[], parentCampaignId?: number) {
-        const campaignDetails = await this.getCampaignDetails( userOrganizationIds, parentCampaignId )
+    // async getCampaignStatistics(userOrganizationIds: number[], parentCampaignId?: number) {
+    //     // const campaignDetails = await this.getCampaignDetails( userOrganizationIds, parentCampaignId )
        
-        const totals = {
-            uniqueLeadsContacted: 0,
-            uniqueReplies: 0,
-            uniquePositiveReplies: 0,
-            uniqueBounced: 0,
-            totalOOOMessages: 0,
-            totalEmailsSent: 0
-        };
+    //     const totals = {
+    //         uniqueLeadsContacted: 0,
+    //         uniqueReplies: 0,
+    //         uniquePositiveReplies: 0,
+    //         uniqueBounced: 0,
+    //         totalOOOMessages: 0,
+    //         totalEmailsSent: 0
+    //     };
 
-        // TODO: Make this dynamic
-        const statsMap = this.createStatsArray(7)
+    //     // TODO: Make this dynamic
+    //     const statsMap = this.createStatsArray(7)
 
-        for (const campaign of campaignDetails) {
-            for (const child of campaign.parent.children) {
-                if(child?.generatedMessages?.length === 0) continue;
+    //     // for (const campaign of campaignDetails) {
+    //     //     for (const child of campaign.parent.children) {
+    //     //         if(child?.generatedMessages?.length === 0) continue;
 
-                for (const message of child.generatedMessages) {
-                    const communications = message?.thread?.communications;
-                    if (!communications?.length) continue;
+    //     //         for (const message of child.generatedMessages) {
+    //     //             const communications = message?.thread?.communications;
+    //     //             if (!communications?.length) continue;
 
-                    let uniqueLeadsContactedCounted = false;
-                    let uniqueRepliesCounted = false;
-                    let uniquePositiveRepliesCounted = false;
-                    let uniqueBouncedCounted = false;
+    //     //             let uniqueLeadsContactedCounted = false;
+    //     //             let uniqueRepliesCounted = false;
+    //     //             let uniquePositiveRepliesCounted = false;
+    //     //             let uniqueBouncedCounted = false;
 
-                    for (const comm of communications) {
-                        const dateKey = new Date(comm.createdAt).toISOString().split('T')[0];
-                        const dayStats = statsMap.get(dateKey);
+    //     //             for (const comm of communications) {
+    //     //                 const dateKey = new Date(comm.createdAt).toISOString().split('T')[0];
+    //     //                 const dayStats = statsMap.get(dateKey);
 
-                        if (comm.classificationType === ClassificationType.POSITIVE && !uniquePositiveRepliesCounted) {
-                            if(dayStats){
-                                dayStats.uniquePositiveReplies++;
-                            }
-                            totals.uniquePositiveReplies++;
-                            uniquePositiveRepliesCounted = true;
-                        }
+    //     //                 if (comm.classificationType === ClassificationType.POSITIVE && !uniquePositiveRepliesCounted) {
+    //     //                     if(dayStats){
+    //     //                         dayStats.uniquePositiveReplies++;
+    //     //                     }
+    //     //                     totals.uniquePositiveReplies++;
+    //     //                     uniquePositiveRepliesCounted = true;
+    //     //                 }
 
-                        if (comm.classificationType === ClassificationType.BOUNCED && !uniqueBouncedCounted) {
-                            if(dayStats){
-                                dayStats.uniqueBounced++;
-                            }
-                            totals.uniqueBounced++;
-                            uniqueBouncedCounted = true;
-                        }
+    //     //                 if (comm.classificationType === ClassificationType.BOUNCED && !uniqueBouncedCounted) {
+    //     //                     if(dayStats){
+    //     //                         dayStats.uniqueBounced++;
+    //     //                     }
+    //     //                     totals.uniqueBounced++;
+    //     //                     uniqueBouncedCounted = true;
+    //     //                 }
 
-                        if(comm.isIncoming && comm.classificationType !== ClassificationType.BOUNCED && ! uniqueRepliesCounted){
-                            if(dayStats){
-                                dayStats.uniqueReplies++;
-                            }
-                            totals.uniqueReplies++;
-                            uniqueRepliesCounted = true;
-                        }
+    //     //                 if(comm.isIncoming && comm.classificationType !== ClassificationType.BOUNCED && ! uniqueRepliesCounted){
+    //     //                     if(dayStats){
+    //     //                         dayStats.uniqueReplies++;
+    //     //                     }
+    //     //                     totals.uniqueReplies++;
+    //     //                     uniqueRepliesCounted = true;
+    //     //                 }
 
-                        if (comm.classificationType === ClassificationType.OUT_OF_OFFICE) {
-                            totals.totalOOOMessages++;
-                        }
+    //     //                 if (comm.classificationType === ClassificationType.OUT_OF_OFFICE) {
+    //     //                     totals.totalOOOMessages++;
+    //     //                 }
 
-                        if( ! comm.isIncoming){
-                            if(! uniqueLeadsContactedCounted){
-                                if(dayStats){
-                                    dayStats.uniqueLeadsContacted++;
-                                }
-                                totals.uniqueLeadsContacted++;
-                                uniqueLeadsContactedCounted = true;
-                            }
-                            totals.totalEmailsSent++;
-                        }
+    //     //                 if( ! comm.isIncoming){
+    //     //                     if(! uniqueLeadsContactedCounted){
+    //     //                         if(dayStats){
+    //     //                             dayStats.uniqueLeadsContacted++;
+    //     //                         }
+    //     //                         totals.uniqueLeadsContacted++;
+    //     //                         uniqueLeadsContactedCounted = true;
+    //     //                     }
+    //     //                     totals.totalEmailsSent++;
+    //     //                 }
 
-                    }
-                }
-            }
-        }
+    //     //             }
+    //     //         }
+    //     //     }
+    //     // }
 
-        const dailyStats = Array.from(statsMap.entries()).map(([date, stats]) => ({
-            date,
-            ...stats
-        })).sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
+    //     const dailyStats = Array.from(statsMap.entries()).map(([date, stats]) => ({
+    //         date,
+    //         ...stats
+    //     })).sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
 
 
-        return {
-            dailyStats,
-            totals
-        }
-    }
+    //     return {
+    //         dailyStats,
+    //         totals
+    //     }
+    // }
 
 
     async getCampaignDropdown( userOrganizationIds:number[] ){

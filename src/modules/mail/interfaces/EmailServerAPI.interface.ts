@@ -10,6 +10,7 @@ export enum EmailFormat {
 export interface IEmailSentResponse {
     threadId: string;
     mailboxAccount: MailboxAccount;
+    messageId?: string;
 }
 
 export interface IEmailServerAPI {

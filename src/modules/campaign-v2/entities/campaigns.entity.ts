@@ -4,15 +4,15 @@ import { CampaignSettings } from "./campaignSetting.entity";
 import { CampaignStatus } from "src/constants/CampaignConstant";
 import { BaseEntity } from "src/entity-base/base.entity";
 import { SearchParameters } from "./campaignsSearchParams.entity";
-import { Approch } from "src/modules/ai-communication/entities/approch.entity";
+import { Approch } from "src/modules/content/entities/approch.entity";
 import { Persona } from "./personas.entity";
 import { ProductService,FollowupObject,DayOfWeek,EmployeeRange,EmailInstructions } from "./campaign.enum";
 import { OrganizationLead } from "src/modules/lead-management/entities/organizationLeads.entity";
 import { BaseEmbeddedEntity } from "src/entity-base/base-embedded.entity";
-import { ToneEntity } from "src/modules/ai-communication/entities/tone.entity";
-import { PersonalityEntity } from "src/modules/ai-communication/entities/personality.entity";
-import { LanguageEntity } from "src/modules/ai-communication/entities/language.entity";
-import { GenerateMessage } from "src/modules/generated-email-management/entities/generateMessage.entity";
+import { ToneEntity } from "src/modules/content/entities/tone.entity";
+import { PersonalityEntity } from "src/modules/content/entities/personality.entity";
+import { LanguageEntity } from "src/modules/content/entities/language.entity";
+// import { GenerateMessage } from "src/modules/generated-email-management/entities/generateMessage.entity";
 import { CampaignMailbox } from "./campaign-mailbox.entity";
 import { LeadSource } from "../enum/lead-source";
 import { PeopleFiltersDto, CompaniesFiltersDto } from "../dto/ocean-search-params.dto";
@@ -158,8 +158,8 @@ export class Campaign extends BaseEntity {
     @Column({ name: 'is_current', type: 'boolean', default: false })
     isCurrent: boolean;
 
-    @OneToMany(() => GenerateMessage, generatedMessage => generatedMessage.campaign)
-    generatedMessages: GenerateMessage[];
+    // @OneToMany(() => GenerateMessage, generatedMessage => generatedMessage.campaign)
+    // generatedMessages: GenerateMessage[];
 
     @OneToMany(() => CampaignMailbox, campaignMailbox => campaignMailbox.campaign)
     campaignMailboxes: CampaignMailbox[];
