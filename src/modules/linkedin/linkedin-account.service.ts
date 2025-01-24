@@ -65,15 +65,18 @@ export class LinkedinAccountService {
                 messages: messages
             }
 
-                const data:QueueEvent = {
-                    payload: sessionBlueprint,
-                    deduplicationId: v4(),
-                    groupId: QueueMessageGroup.LINKEDIN,
-                    isParallelGroup: false,
-                    queueName: this.queueName
-                }
-                
+            const data:QueueEvent = {
+                payload: sessionBlueprint,
+                deduplicationId: v4(),
+                groupId: QueueMessageGroup.LINKEDIN,
+                isParallelGroup: false,
+                queueName: this.queueName
+            }
+            
+            if(connections.length > 0 || messages.length > 0){
                 this.eventEmitter.emit(Events.SEND_MESSAGE_TO_QUEUE, data);
+            }
+
             }
     }
 
