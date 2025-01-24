@@ -54,10 +54,14 @@ export class WorkflowOrganizationLeadService{
         
         for (const workflow of pendingWorkflows) {
             
+            console.log("workflow->",workflow);
+
             const content = await this.contentService.getInWorkflowContentByOrganizationLeadIdAndType(
                 workflow.organizationLeadId,
                 workflow.workflow.type
             )
+
+            console.log("content->",content);
 
             const event = getEventForNodeType(workflow.workflow.type)
             
@@ -65,6 +69,7 @@ export class WorkflowOrganizationLeadService{
                 organizationLeadId:workflow.organizationLeadId,
                 contentId:content[0].id
             })
+
             await this.workflowOrganizationLeadRepository.updateByOrganizationLeadId( workflow.organizationLeadId, { status:OrganizationLeadWorkflowStatus.IN_PROGRESS } )
         }
     }
