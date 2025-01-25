@@ -1,4 +1,4 @@
-import { Repository } from "typeorm";
+import { In, Repository } from "typeorm";
 import { LinkedinActions, LinkedinActionStatus, LinkedinActionType} from "../entities/linkedin-actions.entity";
 import { CreateLinkedinActionsDto } from "../dto/create-linkedin-actions.dto";
 import { InjectRepository } from "@nestjs/typeorm";
@@ -133,5 +133,22 @@ export class LinkedinActionsRepository {
             throw new Error("No linkedin account found for organization lead");
         }
         return action.linkedinAccount;
+    }
+    
+    async markAsWaitingByIds(actionIds: number[]){
+        return this.linkedinActionsRepository.update({
+            id: In(actionIds)
+        }, 
+        {
+            actionStatus: LinkedinActionStatus.WAITING_FOR_RESPONSE
+        });
+    }
+
+    async getAllWaitingActions(): Promise<LinkedinActions[]>{
+        return this.linkedinActionsRepository.find({
+            where: {
+                actionStatus: LinkedinActionStatus.WAITING_FOR_RESPONSE
+            }
+        });
     }
 }

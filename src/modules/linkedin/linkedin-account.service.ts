@@ -42,7 +42,7 @@ export class LinkedinAccountService {
         }
     }
 
-    @Cron("*/3 * * * *")  
+    @Cron(CronExpression.EVERY_HOUR)  
     async generateSessionBlueprint(){
         const accountInfo = await this.linkedinAccountRepository.getLinkedinAccountsActivity();
         
@@ -83,6 +83,8 @@ export class LinkedinAccountService {
             }
             
             if(connections.length > 0 || messages.length > 0){
+                await this.linkedinActionsRepository.markAsWaitingByIds(connections.map(connection => connection.id));
+                await this.linkedinActionsRepository.markAsWaitingByIds(messages.map(message => message.id));
                 this.eventEmitter.emit(Events.SEND_MESSAGE_TO_QUEUE, data);
             }
 
