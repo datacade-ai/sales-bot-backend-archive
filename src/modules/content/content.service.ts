@@ -33,8 +33,16 @@ export class ContentService {
         }
 
         const newContents = contents.map((content) => {
+            let body:string;
+            
+            if([ContentType.EMAIL,ContentType.FOLLOWUP].includes(content.type)){
+                body = this.convertPlainTextToHtml(content.body);
+            } else {
+                body = content.body;
+            }
+            
             const newContent:CreateContentDto = {
-                body: content.body,
+                body,
                 subject: content.subject,
                 type: content.type,
                 order: content.order,
@@ -46,6 +54,12 @@ export class ContentService {
         await this.contentRepository.createBulkContent(newContents);
         await this.miscallaneousAfterContentCreation(organizationLeadId);
         return 
+    }
+
+    convertPlainTextToHtml(text: string): string {
+        const paragraphs = text.split('\n\n');
+        const htmlParagraphs = paragraphs.map(p => `<p>${p.replace(/\n/g, '<br>')}</p>`);
+        return htmlParagraphs.join('');
     }
 
     async miscallaneousAfterContentCreation(organizationLeadId: number){
