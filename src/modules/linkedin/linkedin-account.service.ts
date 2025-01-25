@@ -42,7 +42,7 @@ export class LinkedinAccountService {
         }
     }
 
-    @Cron(CronExpression.EVERY_HOUR)  
+    @Cron(CronExpression.EVERY_5_MINUTES)  
     async generateSessionBlueprint(){
         const accountInfo = await this.linkedinAccountRepository.getLinkedinAccountsActivity();
         
