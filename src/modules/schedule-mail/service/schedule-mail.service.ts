@@ -139,7 +139,7 @@ export class ScheduleMailService {
         }
     }
 
-    @Cron(CronExpression.EVERY_MINUTE)
+    @Cron(CronExpression.EVERY_5_MINUTES)
     async runScheduledMessages(){
         
         const scheduledMessages = await this.scheduleRepository.findActiveScheduledMessages();
