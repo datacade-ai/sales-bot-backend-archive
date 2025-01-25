@@ -126,7 +126,7 @@ export class LinkedinActionsService {
             input.linkedinUrl,
             input.uniqueId,
             LinkedinActionType.MESSAGE,
-            LinkedinActionStatus.WAITING_FOR_RESPONSE
+            LinkedinActionStatus.COMPLETED
         );
 
         const data:CreateCommunicationDto = {
@@ -149,7 +149,7 @@ export class LinkedinActionsService {
                 linkedinUrl,
                 uniqueId,
                 LinkedinActionType.CONNECT,
-                LinkedinActionStatus.WAITING_FOR_RESPONSE
+                LinkedinActionStatus.COMPLETED
             );
             const data: CreateCommunicationDto = {
                 organizationLeadId: action.organizationLeadId,
