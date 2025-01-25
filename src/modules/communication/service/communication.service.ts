@@ -145,7 +145,8 @@ export class CommunicationService {
         subject: communication.subject,
         classificationType: communication.classificationType,
         mailbox: communication.mailbox?.email,
-        linkedInAccountName: communication.linkedinAccount?.name
+        linkedInAccountName: communication.linkedinAccount?.name,
+        createdAt: communication.createdAt
     }));
   }
 
