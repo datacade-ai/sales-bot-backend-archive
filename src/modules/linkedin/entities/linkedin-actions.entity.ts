@@ -12,7 +12,9 @@ export enum LinkedinActionType {
 
 export enum LinkedinActionStatus {
     PENDING = "PENDING",
-    COMPLETED = "COMPLETED"
+    COMPLETED = "COMPLETED",
+    FAILED = "FAILED",
+    WAITING_FOR_RESPONSE = "WAITING_FOR_RESPONSE"
 }
 
 @Entity("linkedin_actions")

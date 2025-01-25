@@ -1,4 +1,4 @@
-import { Injectable } from "@nestjs/common";
+import { Injectable, Logger } from "@nestjs/common";
 import { LinkedinAccountRepository } from "./respositories/linkedin-account.repository";
 import { LinkedinAccount } from "./entities/linkedin-account.entity";
 import { CreateLinkedinAccountDto } from "./dto/create-linkedin-account.dto";
@@ -16,7 +16,8 @@ import { ConfigService } from "@nestjs/config";
 @Injectable()
 export class LinkedinAccountService {
     private queueName: string;
-
+    private logger = new Logger(LinkedinAccountService.name);
+    
     constructor(
         private readonly linkedinAccountRepository: LinkedinAccountRepository,
         private readonly linkedinCommunicationService: LinkedinCommunicationService,
@@ -28,12 +29,20 @@ export class LinkedinAccountService {
     }
 
     async createLinkedinAccount(linkedinAccount: CreateLinkedinAccountDto): Promise<LinkedinAccount> {
-        const profileDetails     = await this.linkedinCommunicationService.createLinkedinAccount(linkedinAccount);
-        const linkedinAccountData = {...linkedinAccount, uniqueId: profileDetails.id, imageUrl: profileDetails.image_url, name: profileDetails.name};
-        return this.linkedinAccountRepository.createLinkedinAccount(linkedinAccountData);
+        try {
+            this.logger.debug(linkedinAccount.liAtCookie);
+            this.logger.debug("Sending request to linkedin");
+            const profileDetails     = await this.linkedinCommunicationService.createLinkedinAccount(linkedinAccount);
+            this.logger.debug("Request sent to linkedin");
+            const linkedinAccountData = {...linkedinAccount, uniqueId: profileDetails.id, imageUrl: profileDetails.image_url, name: profileDetails.name};
+            return await this.linkedinAccountRepository.createLinkedinAccount(linkedinAccountData);
+        } catch (error) {
+            this.logger.error(error);
+            throw error;
+        }
     }
 
-    @Cron("*/3 * * * *")  
+    @Cron(CronExpression.EVERY_HOUR)  
     async generateSessionBlueprint(){
         const accountInfo = await this.linkedinAccountRepository.getLinkedinAccountsActivity();
         
@@ -74,6 +83,8 @@ export class LinkedinAccountService {
             }
             
             if(connections.length > 0 || messages.length > 0){
+                await this.linkedinActionsRepository.markAsWaitingByIds(connections.map(connection => connection.id));
+                await this.linkedinActionsRepository.markAsWaitingByIds(messages.map(message => message.id));
                 this.eventEmitter.emit(Events.SEND_MESSAGE_TO_QUEUE, data);
             }
 
