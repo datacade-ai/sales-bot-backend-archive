@@ -12,6 +12,7 @@ import { LinkedinCampaignService } from "./linkedin-campaign.service";
 import { LinkedinCampaign } from "./entities/linkedin-campaign.entity";
 import { LinkedinAccount } from "./entities/linkedin-account.entity";
 import { ProcessLinkedinConnectionDto, ProcessLinkedinMessageDto } from "./dto/linkedin-incomming.dto";
+import { Cron, CronExpression } from "@nestjs/schedule";
 @Injectable()
 export class LinkedinActionsService {
     private readonly logger = new Logger(LinkedinActionsService.name);
@@ -63,6 +64,24 @@ export class LinkedinActionsService {
         // mark work as done for organization lead
         await this.eventEmitter.emitAsync(Events.MARK_WORK_AS_DONE_FOR_ORGANIZATION_LEAD, action.organizationLeadId);
         this.logger.debug(`Updating action status for action ${actionId}`);
+    }
+
+    async failAction(actionId: number){
+        const action = await this.linkedinActionsRepository.getActionById(actionId);
+        await this.linkedinActionsRepository.updateActionStatus(actionId, LinkedinActionStatus.FAILED)
+
+        // mark as sent the content of this action
+        await this.eventEmitter.emitAsync(Events.MARK_AS_SENT,action.actionContentId)
+
+        // mark work as done for organization lead
+        await this.eventEmitter.emitAsync(Events.MARK_WORK_AS_DONE_FOR_ORGANIZATION_LEAD, action.organizationLeadId);
+        this.logger.debug(`Updating action status for action ${actionId}`);
+    }
+
+    @Cron(CronExpression.EVERY_2_HOURS)
+    async failActions(){
+        const actions = await this.linkedinActionsRepository.getAllWaitingActions();
+        await Promise.all(actions.map(action => this.failAction(action.id)));
     }
 
     getContentType(actionType: LinkedinActionType): ContentType {
@@ -152,5 +171,9 @@ export class LinkedinActionsService {
     async processConnection(input: ProcessLinkedinConnectionDto) {
         const { linkedinUrls, uniqueId } = input;
         await Promise.all(linkedinUrls.map(url => this.processSingleConnection(url, uniqueId)));
+    }
+
+    async markAsWaitingByIds(ids: number[]){
+        await this.linkedinActionsRepository.markAsWaitingByIds(ids);
     }
 }
