@@ -26,7 +26,6 @@ export class CampaignController {
     @Body() mainCampaignDto: MainCampaignDto,
     @UserOrganizationsPermissions() userOrganizationIds:number[]
   ) {
-    console.log("Campaign created->",mainCampaignDto)
     return this.campaignV2Service.createCampaign(userOrganization.id,userOrganizationIds,mainCampaignDto)
   }
 
@@ -61,13 +60,13 @@ export class CampaignController {
     }
   }
 
-  @Role([ Roles.SUPER_USER, Roles.ORGANIZATION_OWNER, Roles.ORGANIZATION_MEMBER, Roles.ORGANIZATION_ADMIN ])
-  @Get("/organization-stats")
-  async getOrganizationStats(
-    @UserOrganizationsPermissions() userOrganizationIds:number[],
-  ) {
-    return this.campaignV2Service.getCampaignStatistics( userOrganizationIds )
-  }
+  // @Role([ Roles.SUPER_USER, Roles.ORGANIZATION_OWNER, Roles.ORGANIZATION_MEMBER, Roles.ORGANIZATION_ADMIN ])
+  // @Get("/organization-stats")
+  // async getOrganizationStats(
+  //   @UserOrganizationsPermissions() userOrganizationIds:number[],
+  // ) {
+  //   return this.campaignV2Service.getCampaignStatistics( userOrganizationIds )
+  // }
 
   @Role([ Roles.SUPER_USER, Roles.ORGANIZATION_OWNER, Roles.ORGANIZATION_MEMBER, Roles.ORGANIZATION_ADMIN ])
   @Get("/dropdown")
@@ -91,14 +90,14 @@ export class CampaignController {
     return this.campaignV2Service.getCampaignsForOrganization( userOrganizationIds )
   }
 
-  @Role([ Roles.SUPER_USER, Roles.ORGANIZATION_OWNER, Roles.ORGANIZATION_MEMBER, Roles.ORGANIZATION_ADMIN ])
-  @Get("/parent-stats/:parentId")
-  async getParentCampaigns(
-    @UserOrganizationsPermissions() userOrganizationIds:number[],
-    @Param("parentId") parentId:number
-  ) {
-    return this.campaignV2Service.getCampaignStatistics( userOrganizationIds, parentId )
-  }
+  // @Role([ Roles.SUPER_USER, Roles.ORGANIZATION_OWNER, Roles.ORGANIZATION_MEMBER, Roles.ORGANIZATION_ADMIN ])
+  // @Get("/parent-stats/:parentId")
+  // async getParentCampaigns(
+  //   @UserOrganizationsPermissions() userOrganizationIds:number[],
+  //   @Param("parentId") parentId:number
+  // ) {
+  //   return this.campaignV2Service.getCampaignStatistics( userOrganizationIds, parentId )
+  // }
 
   @Role([ Roles.SUPER_USER, Roles.ORGANIZATION_OWNER, Roles.ORGANIZATION_MEMBER, Roles.ORGANIZATION_ADMIN ])
   @Post("/change-status/:campaignId")

@@ -18,10 +18,19 @@ export class EmployeeRange {
     maximum: number;
 }
 
+export enum ContentType {
+    EMAIL = "email",
+    FOLLOWUP = "followup",
+    SUBJECT = "subject",
+    LINKEDIN_MESSAGE = "linkedin_message",
+    LINKEDIN_FOLLOWUP = "linkedin_followup",
+    LINKEDIN_CONNECTION_MESSAGE = "linkedin_connection_message"
+}
+
 export class EmailInstructions{
     @ApiProperty()
-    @IsEnum(["email", "followup", "subject"])
-    type: "email" | "followup" | "subject"
+    @IsEnum(ContentType)
+    type: ContentType
 
     @ApiProperty()
     @IsNumber()

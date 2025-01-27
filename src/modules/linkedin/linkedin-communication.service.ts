@@ -35,7 +35,7 @@ export class LinkedinCommunicationService {
             throw new Error("Failed to create linkedin account");
         }
         
-        return response.data["id"];
+        return response.data['profile_details'];
     }
 
 }

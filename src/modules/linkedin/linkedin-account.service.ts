@@ -1,4 +1,4 @@
-import { Injectable } from "@nestjs/common";
+import { Injectable, Logger } from "@nestjs/common";
 import { LinkedinAccountRepository } from "./respositories/linkedin-account.repository";
 import { LinkedinAccount } from "./entities/linkedin-account.entity";
 import { CreateLinkedinAccountDto } from "./dto/create-linkedin-account.dto";
@@ -10,26 +10,42 @@ import { v4 } from "uuid";
 import { QueueMessageGroup } from "../messaging-queue/enum/sqs-messages-groups.enum";
 import { EventEmitter2 } from "@nestjs/event-emitter";
 import { Events } from "src/events/events.enum";
-import { Cron } from "@nestjs/schedule";
+import { Cron, CronExpression } from "@nestjs/schedule";
+import { ConfigService } from "@nestjs/config";
 
 @Injectable()
 export class LinkedinAccountService {
+    private queueName: string;
+    private logger = new Logger(LinkedinAccountService.name);
+    
     constructor(
         private readonly linkedinAccountRepository: LinkedinAccountRepository,
         private readonly linkedinCommunicationService: LinkedinCommunicationService,
         private readonly linkedinActionsRepository: LinkedinActionsRepository,
         private readonly eventEmitter: EventEmitter2,
-    ) {}
-
-    async createLinkedinAccount(linkedinAccount: CreateLinkedinAccountDto): Promise<LinkedinAccount> {
-        const uniqueId = await this.linkedinCommunicationService.createLinkedinAccount(linkedinAccount);
-        const linkedinAccountData = {...linkedinAccount, uniqueId};
-        return this.linkedinAccountRepository.createLinkedinAccount(linkedinAccountData);
+        private readonly configService: ConfigService   
+    ) {
+        this.queueName = this.configService.get<string>( "AWS_BACKEND_SQS_QUEUE_NAME_LINKEDIN", "" );
     }
 
-    @Cron('0 * * * *')  
+    async createLinkedinAccount(linkedinAccount: CreateLinkedinAccountDto): Promise<LinkedinAccount> {
+        try {
+            this.logger.debug(linkedinAccount.liAtCookie);
+            this.logger.debug("Sending request to linkedin");
+            const profileDetails     = await this.linkedinCommunicationService.createLinkedinAccount(linkedinAccount);
+            this.logger.debug("Request sent to linkedin");
+            const linkedinAccountData = {...linkedinAccount, uniqueId: profileDetails.id, imageUrl: profileDetails.image_url, name: profileDetails.name};
+            return await this.linkedinAccountRepository.createLinkedinAccount(linkedinAccountData);
+        } catch (error) {
+            this.logger.error(error);
+            throw error;
+        }
+    }
+
+    @Cron(CronExpression.EVERY_5_MINUTES)  
     async generateSessionBlueprint(){
         const accountInfo = await this.linkedinAccountRepository.getLinkedinAccountsActivity();
+        
         for (const account of accountInfo) {
             const availableConnections = account.dailyConnectionCapacity - account.completedConnections
             const availableMessages = account.dailyMessageCapacity - account.completedMessages
@@ -58,16 +74,41 @@ export class LinkedinAccountService {
                 messages: messages
             }
 
-                const data:QueueEvent = {
-                    payload: sessionBlueprint,
-                    deduplicationId: v4(),
-                    groupId: QueueMessageGroup.LINKEDIN,
-                    isParallelGroup: false
-                }
-                
+            const data:QueueEvent = {
+                payload: sessionBlueprint,
+                deduplicationId: v4(),
+                groupId: QueueMessageGroup.LINKEDIN,
+                isParallelGroup: false,
+                queueName: this.queueName
+            }
+            
+            if(connections.length > 0 || messages.length > 0){
+                await this.linkedinActionsRepository.markAsWaitingByIds(connections.map(connection => connection.id));
+                await this.linkedinActionsRepository.markAsWaitingByIds(messages.map(message => message.id));
                 this.eventEmitter.emit(Events.SEND_MESSAGE_TO_QUEUE, data);
             }
+
+            }
+    }
+
+    @Cron(CronExpression.EVERY_DAY_AT_MIDNIGHT)
+    async checkConnectionAcceptance(){
+        const allLinkedinAccounts = await this.linkedinAccountRepository.findAllAccounts();
+
+        for (const account of allLinkedinAccounts) {
+            const data:QueueEvent = {
+                payload: {
+                    id: account.uniqueId,
+                },
+                deduplicationId: v4(),
+                groupId: QueueMessageGroup.LINKEDIN_CHECK_CONNECTION,
+                isParallelGroup: false,
+                queueName: this.queueName
+            }
+            
+            this.eventEmitter.emit(Events.SEND_MESSAGE_TO_QUEUE, data);
         }
+    }
 
     async flagDisconnected(accountId: number){
         return this.linkedinAccountRepository.flagDisconnected(accountId);
@@ -81,5 +122,8 @@ export class LinkedinAccountService {
     async getAccounts(userOrganizationIds:number[],organizationId:number){
         return this.linkedinAccountRepository.findLinkedinAccountsByUserOrganizationId(userOrganizationIds,organizationId)
     }
-    
+
+    async informTokenIssue(accountId:string){
+        this.eventEmitter.emit(Events.LINKEDIN_TOKEN_ISSUE_EMAIL, accountId);
+    }
 }

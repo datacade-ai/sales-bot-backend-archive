@@ -1,4 +1,4 @@
-import { Entity, Column, ManyToOne, JoinColumn, Unique } from 'typeorm';
+import { Entity, Column, ManyToOne, JoinColumn, Unique, OneToMany } from 'typeorm';
 import { Organizations } from '../../organization/entities/organization.entity'; 
 import { Lead } from './leads.entity'; 
 import { BaseEntity } from 'src/entity-base/base.entity';
@@ -7,6 +7,7 @@ import { Campaign } from 'src/modules/campaign-v2/entities/campaigns.entity';
 import { Persona } from 'src/modules/campaign-v2/entities/personas.entity';
 import { LeadStatus } from '../enum/lead-status.enum';
 import { UserOrganizations } from 'src/modules/roles/entities/userOrganization.entity';
+import { CommunicationEntity } from 'src/modules/communication/entity/communication.entity';
 
 @Entity('organization_leads')
 @Unique(['organization', 'lead', 'recipientCompany'])
@@ -69,4 +70,10 @@ export class OrganizationLead extends BaseEntity {
   @ManyToOne(()=>UserOrganizations)
   @JoinColumn({name:'user_organization_id'})
   userOrganization:UserOrganizations;
+
+  @Column({ name:'is_read',type:'boolean',default:true })
+  isRead:boolean;
+
+  @OneToMany(()=>CommunicationEntity,communication=>communication.organizationLead)
+  communications:CommunicationEntity[];
 }

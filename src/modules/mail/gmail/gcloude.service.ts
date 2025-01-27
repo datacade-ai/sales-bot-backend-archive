@@ -6,12 +6,12 @@ import { MailService } from '../mail.service';
 import { GmailHistoryProvider } from './history.service';
 import { InputHistoryDto } from './dto/inputHistory.dto';
 import { EmailStorage } from '../meassage-storage/emailStorage.service';
-import { EmailSentRecDto } from '../meassage-storage/dto/emailSentRec.dto';
 import { gmail_v1 } from 'googleapis';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { Events } from 'src/events/events.enum';
-import { EmailThreads } from '../meassage-storage/entities/emailThread.entity';
 import { MailServiceFactory } from '../mail-service-factory';
+import { CreateIncomingEmailCommunicationDto } from 'src/modules/communication/dto/communication.dto';
+import { ContentType } from "src/modules/content/entities/content.entity";
 
 @Injectable()
 export class GCloudProvider{
@@ -87,7 +87,6 @@ export class GCloudProvider{
 
     async messageHandler(message: Message) {
         try {
-
           // Add 10 second delay
           await new Promise(resolve => setTimeout(resolve, 3000));
 
@@ -108,22 +107,10 @@ export class GCloudProvider{
             return;
           } else {
             historyInfo.forEach(async (history) => {
-              let thread:EmailThreads;
-              thread = await this.emailStorage.getThread(history.threadId);
-              
-              if (!thread){
-                thread = await this.emailStorage.getThreadByEmails(messageData.emailAddress,history.from);
-              }
-
-              if(!thread){
-                this.logger.debug(`email received from ${history.from} but it was ignores since the thread id did not exist in the database`);
-                return;
-              }
-
-              const threadDetails:gmail_v1.Schema$Thread = await gmailService.getThreads(thread.threadId); 
+              const threadDetails:gmail_v1.Schema$Thread = await gmailService.getThreads(history.threadId); 
 
               const sentRecPromises = threadDetails.messages.map(async (message) => {
-                return this.createOrUpdateSentRec(message,thread);
+                return this.createOrUpdateSentRec( message,messageData.emailAddress,history.from );
               });
 
               await Promise.all(sentRecPromises);
@@ -138,38 +125,24 @@ export class GCloudProvider{
         }
     }
 
-    async createOrUpdateSentRec(message:gmail_v1.Schema$Message , thread:EmailThreads){
-      const body = this.extractBodyFromMessage(message);
-      if (message.labelIds.includes('SENT')) {
-                    
-        const emailSentRec: EmailSentRecDto = {
-            messageId: message.id,
-            threadId: thread.threadId,
-            s3Location: null,
-            body,
-            isIncoming: false
-        };
+    async createOrUpdateSentRec(message:gmail_v1.Schema$Message, mailboxAttached:string, outsiderEmail:string ){
+      const body = this.extractBodyFromMessage(message);                            
+       if (message.labelIds.includes('INBOX')) {
         
-        const sentRec = await this.emailStorage.createSentRec(emailSentRec, message.from);
-        
-        this.logger.debug(sentRec);
-        this.logger.debug(`Email sent to ${message.to}`);
-        
-    } else if (message.labelIds.includes('INBOX')) {
-        
-        const emailSentRec: EmailSentRecDto = {
-            messageId: message.id,
-            threadId: thread.threadId,
+        let emailSentRec:CreateIncomingEmailCommunicationDto = {
+            metadata: {
+                messageId: message.id,
+                threadId: message.threadId,
+            },
             body,
             isIncoming: true,
-            generatedMessageId: thread.generatedMessage.id,
-            subject: thread.generatedMessage.subject
+            incomingMailFrom: outsiderEmail,
+            incomingMailTo: mailboxAttached,
+            type: ContentType.EMAIL
         };
-        
-        this.logger.debug(`Email received from ${message.from}`); 
-        const sentRec = await this.emailStorage.createSentRec(emailSentRec, message.from);
-        this.logger.debug(sentRec);
-        this.eventEmitter.emit(Events.CANCEL_FOLLOWUP, thread.generatedMessage.id); 
+
+        this.logger.debug(`Email received from ${outsiderEmail}`); 
+        this.eventEmitter.emit(Events.CREATE_INCOMING_EMAIL_COMMUNICATION, emailSentRec);
       }
     }
 }

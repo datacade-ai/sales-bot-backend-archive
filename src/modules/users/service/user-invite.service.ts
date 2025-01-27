@@ -2,7 +2,7 @@ import { BadRequestException, forwardRef, Inject, Injectable, UnauthorizedExcept
 import { UserInviteRepository } from '../repository/user-invite.repository';
 import { UserInvite } from '../entities/user-invite.entity';
 import { UserInviteDto } from '../dto/user-invite.dto';
-import { AiCommunicationService } from 'src/modules/ai-communication/aiCommunication.service';
+import { AiCommunicationsService } from 'src/modules/content/ai-communications.service';
 import RoleService from 'src/modules/roles/role.service';
 import { CustomJwtService } from 'src/modules/auth/jwt/jwt.service';
 import { ValidatedInviteDto } from '../dto/validated-invite.dto';
@@ -20,7 +20,7 @@ export class UserInviteService {
   private readonly logger = new Logger(UserInviteService.name);
   constructor(
     private readonly userInviteRepository: UserInviteRepository,
-    private readonly aiCommunicationService: AiCommunicationService,
+    private readonly aiCommunicationService: AiCommunicationsService,
     private readonly roleService: RoleService,
     private readonly jwtService: CustomJwtService,
     private readonly eventEmitter: EventEmitter2,

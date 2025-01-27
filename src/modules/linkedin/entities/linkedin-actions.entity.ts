@@ -1,8 +1,9 @@
-import { Column, Entity,JoinColumn,ManyToOne } from "typeorm";
+import { Column, Entity,JoinColumn,ManyToOne, OneToOne } from "typeorm";
 import { BaseEntity } from 'src/entity-base/base.entity';
 import { LinkedinAccount } from "./linkedin-account.entity";
 import { Campaign } from "src/modules/campaign-v2/entities/campaigns.entity";
 import { OrganizationLead } from 'src/modules/lead-management/entities/organizationLeads.entity';
+import { ContentEntity } from "src/modules/content/entities/content.entity";
 
 export enum LinkedinActionType {
     CONNECT = "CONNECT",
@@ -11,13 +12,10 @@ export enum LinkedinActionType {
 
 export enum LinkedinActionStatus {
     PENDING = "PENDING",
-    COMPLETED = "COMPLETED"
+    COMPLETED = "COMPLETED",
+    FAILED = "FAILED",
+    WAITING_FOR_RESPONSE = "WAITING_FOR_RESPONSE"
 }
-
-export class ActionData {
-    messageBody?: string;
-    messageSubject?: string;
-} 
 
 @Entity("linkedin_actions")
 export class LinkedinActions extends BaseEntity {
@@ -41,8 +39,12 @@ export class LinkedinActions extends BaseEntity {
     @Column({ name: "action_status", type:"varchar",default: LinkedinActionStatus.PENDING })
     actionStatus: LinkedinActionStatus;
 
-    @Column({name:"action_data", type: "jsonb"})
-    actionData:ActionData
+    @JoinColumn({name:"action_content_id"})
+    @OneToOne(() => ContentEntity,{nullable:true})
+    actionContent: ContentEntity;
+
+    @Column({name:"action_content_id",nullable:true})
+    actionContentId: number;
 
     @Column({name:"campaign_id"})
     campaignId: number;

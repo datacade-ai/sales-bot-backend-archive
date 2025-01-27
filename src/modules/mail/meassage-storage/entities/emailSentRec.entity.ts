@@ -2,7 +2,7 @@ import { BaseEntity } from 'src/entity-base/base.entity';
 import {Entity, Column, JoinColumn, ManyToOne} from 'typeorm';
 import { EmailThreads } from './emailThread.entity';
 import { BaseEmbeddedEntity } from 'src/entity-base/base-embedded.entity';
-import { ClassificationType } from 'src/modules/ai-communication/enum/classfication-type.enum';
+import { ClassificationType } from 'src/modules/content/enums/classfication-type.enum';
 
 @Entity({name: 'email_thread_communications'})
 export class EmailThreadCommunication extends BaseEntity {
