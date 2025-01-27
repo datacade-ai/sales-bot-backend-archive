@@ -110,7 +110,7 @@ export class LinkedinAccountService {
         }
     }
 
-    async flagDisconnected(accountId: number){
+    async flagDisconnected(accountId: string){
         return this.linkedinAccountRepository.flagDisconnected(accountId);
     }
 
@@ -124,6 +124,7 @@ export class LinkedinAccountService {
     }
 
     async informTokenIssue(accountId:string){
+        await this.linkedinAccountRepository.flagDisconnected(accountId)
         this.eventEmitter.emit(Events.LINKEDIN_TOKEN_ISSUE_EMAIL, accountId);
     }
 }

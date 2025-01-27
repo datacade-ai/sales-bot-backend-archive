@@ -48,7 +48,7 @@ export class LinkedinController{
     }
 
     @Post("flag-disconnected/:accountId")
-    async flagDisconnected(@Param("accountId") accountId: number){
+    async flagDisconnected(@Param("accountId") accountId: string){
         return this.linkedinAccountService.flagDisconnected(accountId);
     }
 

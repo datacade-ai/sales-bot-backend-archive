@@ -61,8 +61,6 @@ export class WorkflowOrganizationLeadService{
                 workflow.workflow.type
             )
 
-            console.log("content->",content);
-
             const event = getEventForNodeType(workflow.workflow.type)
             
             this.eventEmitter.emit(event, {

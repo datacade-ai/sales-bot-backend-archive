@@ -52,10 +52,15 @@ export class LinkedinAccountRepository {
         return `SUM(CASE WHEN actions.actionType = '${actionType}' AND actions.actionStatus = '${actionStatus}' THEN 1 ELSE 0 END)`
     }
 
-    async flagDisconnected(accountId: number){
-        return this.linkedinAccountRepository.update(accountId, {
+    async flagDisconnected(accountId: string){
+        return this.linkedinAccountRepository.update(
+        {
+            uniqueId: accountId
+        },
+        {
             isDisconnected: true
-        });
+        }
+    );
     }
 
     async findByUserOrganizationIds(permittedUserOrganizationIds:number[],linkedinAccountIds:number[]){
