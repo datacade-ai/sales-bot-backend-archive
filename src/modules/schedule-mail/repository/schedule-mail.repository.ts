@@ -17,7 +17,8 @@ export class ScheduleMailRepository {
             where: {
                 content: {
                     organizationLeadId
-                }
+                },
+                status: ScheduleStatus.SCHEDULED
             }
         });
     }
