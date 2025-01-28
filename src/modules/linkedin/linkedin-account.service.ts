@@ -44,11 +44,14 @@ export class LinkedinAccountService {
 
     @Cron(CronExpression.EVERY_5_MINUTES)  
     async generateSessionBlueprint(){
+        const MAX_CONNECTIONS_COUNT = 2
+        const MAX_MESSAGES_COUNT = 2
+
         const accountInfo = await this.linkedinAccountRepository.getLinkedinAccountsActivity();
         
         for (const account of accountInfo) {
-            const availableConnections = account.dailyConnectionCapacity - account.completedConnections
-            const availableMessages = account.dailyMessageCapacity - account.completedMessages
+            const availableConnections = ( account.dailyConnectionCapacity - account.completedConnections ) > MAX_CONNECTIONS_COUNT ? MAX_CONNECTIONS_COUNT : ( account.dailyConnectionCapacity - account.completedConnections )
+            const availableMessages = ( account.dailyMessageCapacity - account.completedMessages ) > MAX_MESSAGES_COUNT ? MAX_MESSAGES_COUNT : ( account.dailyMessageCapacity - account.completedMessages )
             let connections: LinkedinActions[] = [];
             let messages: LinkedinActions[] = [];
 
