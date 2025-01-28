@@ -52,6 +52,7 @@ export class LeadManagementService {
           {
             where:{
               userOrganizationId: In(userOrganizationIds),
+              leadStatus: In([LeadStatus.CONTACTED, LeadStatus.EMAIL_GENERATED])
             },
             relations:{
               campaign:true,

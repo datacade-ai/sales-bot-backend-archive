@@ -38,16 +38,12 @@ export class ScheduleMailService {
     ){} 
 
     async getScheduledMessagesByUserOrganizationIds(userOrganizationIds:number[],query: PaginateQuery):Promise<ScheduledMail[]>{
-        console.log(userOrganizationIds);
         const organizationLeads = await this.organizationLeadService.getOrganizationLeadsByUserOrganizationIds(userOrganizationIds,query);
         const returnData = [];
  
         for (const organizationLead of organizationLeads){
-            console.log(organizationLead.id);
             const scheduledMessages = await this.scheduleRepository.findByOrganizationLeadId(organizationLead.id);
-            console.log(scheduledMessages);
             const linkedinActions = await this.linkedinActionsService.getActionsByOrganizationLeadId(organizationLead.id);
-            console.log(linkedinActions);
             
             if (scheduledMessages.length === 0 && linkedinActions.length === 0) continue;
             
