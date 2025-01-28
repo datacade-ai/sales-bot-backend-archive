@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { ContentRepository } from './repository/content.repository';
 import { CreateContentDto } from './dto/create-content.dto';
 import { ContentEntity, ContentStatus, ContentType } from './entities/content.entity';
@@ -14,6 +14,7 @@ import { UpdateOrganizationLeadDto } from '../lead-management/dto/update-lead-dt
 import { CreateScheduleMessageV2Dto } from '../schedule-mail/dto/create-schedule.mail-v2.dto';
 import { LinkedinActionType } from '../linkedin/entities/linkedin-actions.entity';
 import { CreateLinkedinActionsDto } from '../linkedin/dto/create-linkedin-actions.dto';
+import { UpdateContentDto } from './dto/update-content.dto';
 
 @Injectable()
 export class ContentService {
@@ -27,10 +28,6 @@ export class ContentService {
         const {organizationLeadId} = context;
 
         const pendingContents = await this.contentRepository.getPendingContentByOrganizationLeadId(organizationLeadId);
-
-        if(pendingContents.length > 0){
-            await this.contentRepository.updateStatusByWhere({organizationLeadId,status: ContentStatus.PENDING}, ContentStatus.DISCARDED);
-        }
 
         const newContents = contents.map((content) => {
             let body:string;
@@ -51,7 +48,14 @@ export class ContentService {
             }
             return newContent;
         })
+
+        
+        if(pendingContents.length > 0){
+            await this.contentRepository.updateStatusByWhere({organizationLeadId,status: ContentStatus.PENDING}, ContentStatus.DISCARDED);
+        }
+        
         await this.contentRepository.createBulkContent(newContents);
+        
         await this.miscallaneousAfterContentCreation(organizationLeadId);
         return 
     }
@@ -129,5 +133,32 @@ export class ContentService {
             return LinkedinActionType.MESSAGE;
         }
         return LinkedinActionType.CONNECT;
+    }
+
+    async getLeadInfoForRewriteEmail(organizationLeadId: number){
+        return this.contentRepository.getLeadInfoForRewriteEmail(organizationLeadId);
+    }
+
+    async updateContent(updateContentDto: UpdateContentDto){
+        const currentContent = await this.contentRepository.getById(updateContentDto.contentId);
+        if(!currentContent){
+            throw new NotFoundException("Content not found");
+        }
+        
+        const newContentEntity:CreateContentDto = {
+            subject: updateContentDto.subject ? updateContentDto.subject : currentContent.subject,
+            body: updateContentDto.body ? updateContentDto.body : currentContent.body,
+            type: currentContent.type,
+            organizationLeadId: currentContent.organizationLeadId,
+            baseColumn: {userOrganizationId: currentContent.baseColumn.userOrganizationId},
+            order: currentContent.order
+        }
+
+        await this.contentRepository.createContent(newContentEntity);
+        await this.contentRepository.updateStatusByWhere({id:currentContent.id}, ContentStatus.DISCARDED);
+
+        return {
+            message: "Content updated successfully"
+        }
     }
 }
