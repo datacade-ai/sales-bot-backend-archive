@@ -42,7 +42,7 @@ export class LinkedinAccountService {
         }
     }
 
-    @Cron(CronExpression.EVERY_5_MINUTES)  
+    @Cron( CronExpression.EVERY_30_MINUTES )  
     async generateSessionBlueprint(){
         const MAX_CONNECTIONS_COUNT = 2
         const MAX_MESSAGES_COUNT = 2
