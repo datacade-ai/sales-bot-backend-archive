@@ -17,6 +17,7 @@ import { CampaignMailbox } from "./campaign-mailbox.entity";
 import { LeadSource } from "../enum/lead-source";
 import { PeopleFiltersDto, CompaniesFiltersDto } from "../dto/ocean-search-params.dto";
 import { LinkedinCampaign } from "src/modules/linkedin/entities/linkedin-campaign.entity";
+import { WorkflowCampaign } from "src/modules/workflow-management/entities/workflow-campaign.entity";
 
 @Entity()
 @Index(["name"])
@@ -177,4 +178,7 @@ export class Campaign extends BaseEntity {
 
     @OneToMany(() => LinkedinCampaign, linkedinCampaign => linkedinCampaign.campaign)
     linkedinAccounts: LinkedinCampaign[];
+
+    @OneToMany(() => WorkflowCampaign, workflowCampaign => workflowCampaign.campaign)
+    workflows: WorkflowCampaign[];
 }

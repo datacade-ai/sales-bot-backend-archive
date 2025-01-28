@@ -283,7 +283,9 @@ export class CampaignsV2Service {
             relations:{
                 tone: true,
                 personality: true,
-                campaignMailboxes: true
+                campaignMailboxes: true,
+                linkedinAccounts: true,
+                workflows: true
             }
         });
 
