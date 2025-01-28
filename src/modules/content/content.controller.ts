@@ -1,4 +1,4 @@
-import { Controller, Post, Body, BadRequestException, UsePipes, Get, Query } from '@nestjs/common';
+import { Controller, Post, Body, BadRequestException, UsePipes, Get, Query, Param } from '@nestjs/common';
 import { ContentService } from './content.service';
 import { CreateContentRequest } from './dto/create-content-request.dto';
 import { AiCommunicationsService } from './ai-communications.service';
@@ -16,6 +16,7 @@ import { LanguageService } from './service/language.service';
 import { PaginateQuery } from 'nestjs-paginate';
 import { UserOrganizationsPermissions } from 'src/common/decorators/permission.decorator';
 import { FindLeadsRequestDto } from '../campaign-v2/dto/ocean-search-params.dto';
+import { UpdateContentDto } from './dto/update-content.dto';
 
 @Controller('content')
 export class ContentController {
@@ -89,5 +90,17 @@ export class ContentController {
     @Post('search-sample-leads')
     async searchSampleLeads(@Body() payload: FindLeadsRequestDto){
         return this.aiCommunicationsService.searchSampleLeads(payload);
+    }
+
+    @Role([ Roles.SUPER_USER, Roles.ORGANIZATION_OWNER, Roles.ORGANIZATION_MEMBER, Roles.ORGANIZATION_ADMIN ])
+    @Post('rewrite-email/:organizationLeadId')
+    async rewriteEmail(@Param("organizationLeadId") organizationLeadId: number){
+        return this.aiCommunicationsService.rewriteEmail(organizationLeadId);
+    }
+
+    @Role([ Roles.SUPER_USER, Roles.ORGANIZATION_OWNER, Roles.ORGANIZATION_MEMBER, Roles.ORGANIZATION_ADMIN ])
+    @Post('update-content')
+    async updateContent(@Body() updateContentDto: UpdateContentDto){
+        return this.contentService.updateContent(updateContentDto);
     }
 }

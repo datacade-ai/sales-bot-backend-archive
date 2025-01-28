@@ -52,6 +52,27 @@ export class ContentRepository {
         return content.organizationLead;
     }
 
+    async getLeadInfoForRewriteEmail(organizationLeadId: number){
+        const data = await this.repository.findOne({
+            where: {
+                organizationLeadId
+            },
+            relations: {
+                organizationLead: {
+                    lead: true,
+                    campaign: {
+                        tone: true,
+                        language: true,
+                        personality: true
+                    },
+                    recipientCompany: true,
+                    organization: true
+                }
+            }
+        })
+        return data.organizationLead;
+    }
+
     async getLeadInfoByOrganizationLeadId(organizationLeadId: number) {
         if (!organizationLeadId) return null;
         const data = await this.repository.findOne({
@@ -150,5 +171,9 @@ export class ContentRepository {
             returnData.push(data);
         }
         return returnData;
+    }
+
+    async findContentByOrganizationLeadIdAndType(organizationLeadId: number, type: ContentType){
+        return this.repository.findOne({where: {organizationLeadId, type}});
     }
 }

@@ -78,8 +78,9 @@ export class AiCommunicationsService {
 
     async generateEmailForLead(input:GenerateContentDto){
         const response = await this.generateEmailRequestHttp(input);
+        
         this.contentService.createBulkContent({
-            contents: response.content, 
+            contents: response.contents, 
             context: {
                 organizationLeadId: input.context.organizationLeadId,
                 userOrganizationId: input.context.userOrganizationId
@@ -230,5 +231,54 @@ export class AiCommunicationsService {
     @OnEvent(Events.LEAD_CREATED)
     async sendEmailData(data:WriteEmailRequestDto){
         await this.sqsService.sendEmailData(data);
+    }
+
+    formatTalkingPoints(talkingPoints: Record<string, string>) {
+        if (!talkingPoints?.research_report) {
+            const basicInfo = talkingPoints.basic_info || [];
+            const researchResults = talkingPoints.research_results || [];
+            
+            return [...basicInfo, ...researchResults]
+            .map(point => `question: ${point.question} answer: ${point.answer}`)
+            .join('\n');
+        } else {
+            return talkingPoints.research_report
+        }
+    }
+
+    async rewriteEmail(organizationLeadId:number){
+        const organizationLeadWithRelations = await this.contentService.getLeadInfoForRewriteEmail(organizationLeadId);
+        const random = CommonUtils.selectRandomFromArray(organizationLeadWithRelations.campaign.painPoints.length);
+        const randomProofPoint = CommonUtils.selectRandomFromArray(organizationLeadWithRelations.campaign.proofPoints.length);
+        
+        const formattedTalkingPoints = this.formatTalkingPoints(organizationLeadWithRelations.talkingPoints);
+
+        //TODO: remove the whole lead object from the context
+        
+        const generateEmailPayload: GenerateContentDto = {
+            context: {
+                instructions: organizationLeadWithRelations.campaign.approachInstructions,
+                userOrganizationId: organizationLeadWithRelations.userOrganizationId,
+                organizationLeadId: organizationLeadWithRelations.id
+            },
+            organization_name: organizationLeadWithRelations.organization.name,
+            recipient_employee_name: organizationLeadWithRelations.lead.firstName + " " + organizationLeadWithRelations.lead.lastName,
+            recipient_employee_title: organizationLeadWithRelations.lead.title,
+            recipient_company_name: organizationLeadWithRelations.recipientCompany?.companyName || organizationLeadWithRelations.lead.domain,
+            product_service_description: organizationLeadWithRelations.campaign.productServiceDescription,
+            product_service: organizationLeadWithRelations.campaign.productService,
+            product_service_name: organizationLeadWithRelations.campaign.productServiceName,
+            pain_point: organizationLeadWithRelations.campaign.painPoints[random],
+            key_feature: organizationLeadWithRelations.campaign.keyFeatures[random],
+            proof_point: organizationLeadWithRelations.campaign.proofPoints[randomProofPoint],
+            research: formattedTalkingPoints,
+            approach: {
+                tone: organizationLeadWithRelations.campaign.tone.prompt,
+                personality: organizationLeadWithRelations.campaign.personality.prompt,
+                language: organizationLeadWithRelations.campaign.language.language
+            },
+        };
+
+        await this.generateEmailForLead(generateEmailPayload);
     }
 }
