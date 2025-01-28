@@ -108,7 +108,6 @@ export class LinkedinActionsService {
         }
 
         const pendingActions = await this.getPendingActionsPerLinkedinAccount(accounts.map(account => account.linkedinAccountId));
-        console.log(pendingActions);
         if (! pendingActions.length) {
             const randomIndex = Math.floor(Math.random() * accounts.length);
             return accounts[randomIndex];
