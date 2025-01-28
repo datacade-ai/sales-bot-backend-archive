@@ -78,8 +78,9 @@ export class AiCommunicationsService {
 
     async generateEmailForLead(input:GenerateContentDto){
         const response = await this.generateEmailRequestHttp(input);
+        
         this.contentService.createBulkContent({
-            contents: response.content, 
+            contents: response.contents, 
             context: {
                 organizationLeadId: input.context.organizationLeadId,
                 userOrganizationId: input.context.userOrganizationId

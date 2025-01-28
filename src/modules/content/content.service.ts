@@ -52,7 +52,14 @@ export class ContentService {
             }
             return newContent;
         })
+
+        
+        if(pendingContents.length > 0){
+            await this.contentRepository.updateStatusByWhere({organizationLeadId,status: ContentStatus.PENDING}, ContentStatus.DISCARDED);
+        }
+        
         await this.contentRepository.createBulkContent(newContents);
+        
         await this.miscallaneousAfterContentCreation(organizationLeadId);
         return 
     }
