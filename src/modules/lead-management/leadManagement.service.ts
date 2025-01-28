@@ -47,6 +47,26 @@ export class LeadManagementService {
         private readonly organizationLeadRepositoryService: OrganizationLeadRepository
     ) {}
 
+    async getOrganizationLeadsByUserOrganizationIds(userOrganizationIds: number[],query: PaginateQuery) {
+        return this.organizationLeadRepository.find(
+          {
+            where:{
+              userOrganizationId: In(userOrganizationIds),
+            },
+            relations:{
+              campaign:true,
+              lead:true,
+              recipientCompany:true
+            },
+            skip: (query.page - 1) * query.limit,
+            take: query.limit,
+            order: {
+              createdAt: 'DESC'
+            }
+          }
+        )
+      }
+
     @OnEvent(Events.UPDATE_ORGANIZATION_LEAD)
     async updateOrganizationLead(payload:UpdateOrganizationLeadDto){
         this.logger.debug("updating organization  lead: ",payload.leadId,payload.campaignId)
