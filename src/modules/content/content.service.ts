@@ -29,10 +29,6 @@ export class ContentService {
 
         const pendingContents = await this.contentRepository.getPendingContentByOrganizationLeadId(organizationLeadId);
 
-        if(pendingContents.length > 0){
-            await this.contentRepository.updateStatusByWhere({organizationLeadId,status: ContentStatus.PENDING}, ContentStatus.DISCARDED);
-        }
-
         const newContents = contents.map((content) => {
             let body:string;
             
