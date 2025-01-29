@@ -121,8 +121,8 @@ export class ContentRepository {
             .andWhere("organizationLead.leadStatus = :leadStatus", { leadStatus: LeadStatus.EMAIL_GENERATED })
             .groupBy("content.organizationLeadId")
             .orderBy("max(organizationLead.createdAt)","DESC")
-            .skip((page-1) * limit)
-            .take(limit)
+            .offset((page - 1) * limit)
+            .limit(limit)    
             .getRawMany();
         return organizationLeadsForUsers;
     }
