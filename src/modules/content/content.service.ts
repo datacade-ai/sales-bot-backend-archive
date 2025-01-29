@@ -140,7 +140,7 @@ export class ContentService {
     }
 
     async updateContent(updateContentDto: UpdateContentDto){
-        const currentContent = await this.contentRepository.getById(updateContentDto.contentId);
+        const currentContent = await this.contentRepository.getPendingById(updateContentDto.contentId);
         if(!currentContent){
             throw new NotFoundException("Content not found");
         }
