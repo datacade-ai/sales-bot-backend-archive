@@ -107,7 +107,7 @@ export class ContentService {
         return this.contentRepository.getPendingContentByOrganizationLeadId(organizationLeadId);
     }
 
-    async getPendingContentByUserOrganizationIds(userOrganizationIds: number[],query:PaginateQuery){
+    async getPendingContentByUserOrganizationIds(userOrganizationIds: number[],query:PaginateQuery & { campaignId: number }){
         return this.contentRepository.getContentByUserOrganizationIds(userOrganizationIds,query);
     }
 
