@@ -151,13 +151,4 @@ export class LinkedinActionsRepository {
             }
         });
     }
-
-    async getActionsByOrganizationLeadId(organizationLeadId: number): Promise<LinkedinActions[]> {
-        return this.linkedinActionsRepository.find({
-            where: {
-                organizationLeadId: organizationLeadId,
-                actionStatus: In([LinkedinActionStatus.WAITING_FOR_RESPONSE,LinkedinActionStatus.PENDING])
-            }
-        });
-    }
 }

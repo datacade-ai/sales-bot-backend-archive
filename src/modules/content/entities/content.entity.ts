@@ -1,7 +1,9 @@
 import { BaseEntity } from "src/entity-base/base.entity";
-import { Column, Entity, JoinColumn, ManyToOne } from "typeorm";
+import { Column, Entity, JoinColumn, ManyToOne, OneToOne } from "typeorm";
 import { OrganizationLead } from "src/modules/lead-management/entities/organizationLeads.entity";
 import { BaseEmbeddedEntity } from "src/entity-base/base-embedded.entity";
+import { ScheduledMail } from "src/modules/schedule-mail/entity/schedule-mail.entity";
+import { LinkedinActions } from "src/modules/linkedin/entities/linkedin-actions.entity";
 
 export enum ContentType{
     EMAIL = "email",
@@ -44,4 +46,10 @@ export class ContentEntity extends BaseEntity{
     @ManyToOne(() => OrganizationLead)
     @JoinColumn({name: "organization_lead_id"})
     organizationLead: OrganizationLead;
+
+    @OneToOne(()=> ScheduledMail, scheduledMail => scheduledMail.content)
+    scheduledMail: ScheduledMail;
+
+    @OneToOne(()=> LinkedinActions, linkedinAction => linkedinAction.actionContent)
+    linkedinAction: LinkedinActions;
 }

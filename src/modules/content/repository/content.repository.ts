@@ -119,11 +119,13 @@ export class ContentRepository {
             .select("content.organizationLeadId","organizationLeadId")
             .where("content.userOrganizationId IN (:...userOrganizationIds)", { userOrganizationIds })
             .andWhere("organizationLead.leadStatus = :leadStatus", { leadStatus: LeadStatus.EMAIL_GENERATED })
+            .andWhere("organizationLead.isDiscarded = :isDiscarded", { isDiscarded: false })
             .groupBy("content.organizationLeadId")
             .orderBy("max(organizationLead.createdAt)","DESC")
-            .skip((page-1) * limit)
-            .take(limit)
+            .offset((page - 1) * limit)
+            .limit(limit)    
             .getRawMany();
+
         return organizationLeadsForUsers;
     }
 
@@ -161,7 +163,9 @@ export class ContentRepository {
                     }
                 }
             });
+
             if (contents.length === 0) continue;
+
             const data:pendingContent = {
                 lead: await this.getLeadInfoByOrganizationLeadId(organizationLead.organizationLeadId),
                 organizationLeadId: organizationLead.organizationLeadId,
@@ -170,6 +174,7 @@ export class ContentRepository {
             
             returnData.push(data);
         }
+        
         return returnData;
     }
 
