@@ -50,8 +50,8 @@ export class LeadManagementController {
 
     @Role([Roles.SUPER_USER, Roles.ORGANIZATION_OWNER, Roles.ORGANIZATION_MEMBER, Roles.ORGANIZATION_ADMIN ])    
     @Post("discard")
-    async discardLead(@Organization() organization:Organizations,@Body() leadDiscardDto:RequestLeadDiscardDto){
-        return this.leadManagementService.discardLead(organization,leadDiscardDto);
+    async discardLead(@Body() leadDiscardDto:RequestLeadDiscardDto){
+        return this.leadManagementService.discardLead(leadDiscardDto);
     }
 
     @Role([Roles.SUPER_USER, Roles.ORGANIZATION_OWNER, Roles.ORGANIZATION_MEMBER, Roles.ORGANIZATION_ADMIN ])

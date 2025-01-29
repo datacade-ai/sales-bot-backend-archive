@@ -119,6 +119,7 @@ export class ContentRepository {
             .select("content.organizationLeadId","organizationLeadId")
             .where("content.userOrganizationId IN (:...userOrganizationIds)", { userOrganizationIds })
             .andWhere("organizationLead.leadStatus = :leadStatus", { leadStatus: LeadStatus.EMAIL_GENERATED })
+            .andWhere("organizationLead.isDiscarded = :isDiscarded", { isDiscarded: false })
             .groupBy("content.organizationLeadId")
             .orderBy("max(organizationLead.createdAt)","DESC")
             .offset((page - 1) * limit)
