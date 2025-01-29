@@ -119,12 +119,16 @@ export class CommunicationService {
     };
   }
 
-  async getThreadIdByOrganizationLeadId(organizationLeadId: number): Promise<string> {
+  async getThreadIdByOrganizationLeadId(organizationLeadId: number): Promise<{threadId:string,mailboxId:number}> {
     const communication = await this.communicationRepository.findEmailCommunicationByOrganizationLeadId(organizationLeadId);
     if( !communication ){
       return null;
     }
-    return communication.metadata.threadId;
+
+    return {
+      threadId: communication.metadata.threadId,
+      mailboxId: communication.mailboxId
+    };
   }
 
   async updateLastContactedAtForOrganizationLead(organizationLeadId: number, isIncoming: boolean ) {
