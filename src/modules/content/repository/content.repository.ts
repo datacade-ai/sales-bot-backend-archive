@@ -176,4 +176,8 @@ export class ContentRepository {
     async findContentByOrganizationLeadIdAndType(organizationLeadId: number, type: ContentType){
         return this.repository.findOne({where: {organizationLeadId, type}});
     }
+
+    async updateContent(where: FindOptionsWhere<ContentEntity>, data: Partial<ContentEntity>){
+        return this.repository.update(where, data);
+    }
 }

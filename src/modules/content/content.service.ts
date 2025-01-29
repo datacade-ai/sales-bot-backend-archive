@@ -154,6 +154,17 @@ export class ContentService {
             order: currentContent.order
         }
 
+        if (currentContent.type === ContentType.EMAIL && updateContentDto.subject){
+            await this.contentRepository.updateContent({
+                organizationLeadId: currentContent.organizationLeadId, 
+                type: ContentType.FOLLOWUP,
+                status: ContentStatus.PENDING
+            }, 
+            {
+                subject: updateContentDto.subject
+            });
+        }
+
         await this.contentRepository.createContent(newContentEntity);
         await this.contentRepository.updateStatusByWhere({id:currentContent.id}, ContentStatus.DISCARDED);
 
