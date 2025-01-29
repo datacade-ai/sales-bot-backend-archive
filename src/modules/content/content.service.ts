@@ -107,7 +107,7 @@ export class ContentService {
         return this.contentRepository.getPendingContentByOrganizationLeadId(organizationLeadId);
     }
 
-    async getPendingContentByUserOrganizationIds(userOrganizationIds: number[],query:PaginateQuery){
+    async getPendingContentByUserOrganizationIds(userOrganizationIds: number[],query:PaginateQuery & { campaignId: number }){
         return this.contentRepository.getContentByUserOrganizationIds(userOrganizationIds,query);
     }
 
@@ -152,6 +152,17 @@ export class ContentService {
             organizationLeadId: currentContent.organizationLeadId,
             baseColumn: {userOrganizationId: currentContent.baseColumn.userOrganizationId},
             order: currentContent.order
+        }
+
+        if (currentContent.type === ContentType.EMAIL && updateContentDto.subject){
+            await this.contentRepository.updateContent({
+                organizationLeadId: currentContent.organizationLeadId, 
+                type: ContentType.FOLLOWUP,
+                status: ContentStatus.PENDING
+            }, 
+            {
+                subject: updateContentDto.subject
+            });
         }
 
         await this.contentRepository.createContent(newContentEntity);

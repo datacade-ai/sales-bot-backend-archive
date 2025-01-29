@@ -82,8 +82,11 @@ export class ContentController {
 
     @Role([ Roles.SUPER_USER, Roles.ORGANIZATION_OWNER, Roles.ORGANIZATION_MEMBER, Roles.ORGANIZATION_ADMIN ])
     @Get('pending-content')
-    async getPendingContent(@UserOrganizationsPermissions() userOrganizationIds: number[],@Query() query: PaginateQuery) {
-        return this.contentService.getPendingContentByUserOrganizationIds(userOrganizationIds,query);
+    async getPendingContent(
+        @UserOrganizationsPermissions() userOrganizationIds: number[],
+        @Query() query: PaginateQuery & { campaignId: number }
+    ) {
+        return this.contentService.getPendingContentByUserOrganizationIds(userOrganizationIds, query);
     }
 
     @Role([ Roles.SUPER_USER, Roles.ORGANIZATION_OWNER, Roles.ORGANIZATION_MEMBER, Roles.ORGANIZATION_ADMIN ])

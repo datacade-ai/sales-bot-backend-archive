@@ -113,24 +113,29 @@ export class ContentRepository {
         return this.repository.find({where: {organizationLeadId, type, status: ContentStatus.IN_WORKFLOW}});
     }
 
-    async getPendingOrganizationLeadsByUserOrganizationIds(userOrganizationIds: number[],page:number,limit:number) {
-        const organizationLeadsForUsers = await this.repository.createQueryBuilder("content")
+    async getPendingOrganizationLeadsByUserOrganizationIds(userOrganizationIds: number[],page:number,limit:number,campaignId?:number) {
+        const organizationLeadsForUsers = this.repository.createQueryBuilder("content")
             .leftJoin("content.organizationLead","organizationLead")
             .select("content.organizationLeadId","organizationLeadId")
             .where("content.userOrganizationId IN (:...userOrganizationIds)", { userOrganizationIds })
             .andWhere("organizationLead.leadStatus = :leadStatus", { leadStatus: LeadStatus.EMAIL_GENERATED })
             .andWhere("organizationLead.isDiscarded = :isDiscarded", { isDiscarded: false })
+            
+        if (campaignId) {
+            organizationLeadsForUsers.leftJoin("organizationLead.campaign","campaign")
+            organizationLeadsForUsers.andWhere("campaign.parentId = :campaignId", { campaignId });
+        }
+
+        return organizationLeadsForUsers
             .groupBy("content.organizationLeadId")
             .orderBy("max(organizationLead.createdAt)","DESC")
             .offset((page - 1) * limit)
             .limit(limit)    
             .getRawMany();
-
-        return organizationLeadsForUsers;
     }
 
-    async getContentByUserOrganizationIds(userOrganizationIds: number[],query:PaginateQuery) {
-        const organizationLeadsForUsers = await this.getPendingOrganizationLeadsByUserOrganizationIds(userOrganizationIds,query.page,query.limit);
+    async getContentByUserOrganizationIds(userOrganizationIds: number[],query:PaginateQuery & { campaignId: number }) {
+        const organizationLeadsForUsers = await this.getPendingOrganizationLeadsByUserOrganizationIds(userOrganizationIds,query.page,query.limit,query.campaignId);
 
         type pendingContent = {
             lead:Lead;
@@ -180,5 +185,9 @@ export class ContentRepository {
 
     async findContentByOrganizationLeadIdAndType(organizationLeadId: number, type: ContentType){
         return this.repository.findOne({where: {organizationLeadId, type}});
+    }
+
+    async updateContent(where: FindOptionsWhere<ContentEntity>, data: Partial<ContentEntity>){
+        return this.repository.update(where, data);
     }
 }
