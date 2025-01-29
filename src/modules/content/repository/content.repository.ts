@@ -134,17 +134,17 @@ export class ContentRepository {
             organizationLeadsForUsers.leftJoin("organizationLead.campaign","campaign")
             organizationLeadsForUsers.andWhere("campaign.parentId = :campaignId", { campaignId });
         }
-
-        return organizationLeadsForUsers
-            .groupBy("content.organizationLeadId")
-            .orderBy("max(organizationLead.createdAt)","DESC")
-            .offset((page - 1) * limit)
+        
+        const count = await organizationLeadsForUsers.getCount();
+        const content = await organizationLeadsForUsers.offset((page - 1) * limit)
             .limit(limit)    
             .getRawMany();
+
+        return { count,content };
     }
 
     async getContentByUserOrganizationIds(userOrganizationIds: number[],query:PaginateQuery & { campaignId: number }) {
-        const organizationLeadsForUsers = await this.getPendingOrganizationLeadsByUserOrganizationIds(userOrganizationIds,query.page,query.limit,query.campaignId);
+        const { count,content } = await this.getPendingOrganizationLeadsByUserOrganizationIds(userOrganizationIds,query.page,query.limit,query.campaignId);
 
         type pendingContent = {
             lead:Lead;
@@ -153,7 +153,7 @@ export class ContentRepository {
         }
         const returnData:pendingContent[] = []
 
-        for(const organizationLead of organizationLeadsForUsers){
+        for(const organizationLead of content){
             const contents = await this.repository.find({
                 where: {
                     organizationLeadId: organizationLead.organizationLeadId, 
@@ -189,7 +189,10 @@ export class ContentRepository {
             returnData.push(data);
         }
         
-        return returnData;
+        return {
+            count,
+            content: returnData
+        };
     }
 
     async findContentByOrganizationLeadIdAndType(organizationLeadId: number, type: ContentType){
