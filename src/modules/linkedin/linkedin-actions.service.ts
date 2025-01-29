@@ -176,7 +176,4 @@ export class LinkedinActionsService {
         await this.linkedinActionsRepository.markAsWaitingByIds(ids);
     }
 
-    async getActionsByOrganizationLeadId(organizationLeadId: number): Promise<LinkedinActions[]> {
-        return this.linkedinActionsRepository.getActionsByOrganizationLeadId(organizationLeadId);
-    }
 }

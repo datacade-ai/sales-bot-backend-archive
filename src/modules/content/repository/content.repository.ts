@@ -162,6 +162,7 @@ export class ContentRepository {
                 }
             });
             if (contents.length === 0) continue;
+
             const data:pendingContent = {
                 lead: await this.getLeadInfoByOrganizationLeadId(organizationLead.organizationLeadId),
                 organizationLeadId: organizationLead.organizationLeadId,
@@ -170,6 +171,7 @@ export class ContentRepository {
             
             returnData.push(data);
         }
+        
         return returnData;
     }
 

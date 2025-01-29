@@ -26,6 +26,8 @@ import { ContentService } from "../content/content.service";
 import { OrganizationLeadInboxDto } from "./dto/organization-lead-inbox.dto";
 import { PaginationDto } from "../common/dto/pagination-dto";
 import { Logger } from "@nestjs/common";
+import { ScheduleStatus } from "../schedule-mail/enum/schedule-status.enum";
+import { LinkedinActionStatus } from "../linkedin/entities/linkedin-actions.entity";
 
 
 @Injectable()
@@ -47,17 +49,34 @@ export class LeadManagementService {
         private readonly organizationLeadRepositoryService: OrganizationLeadRepository
     ) {}
 
-    async getOrganizationLeadsByUserOrganizationIds(userOrganizationIds: number[],query: PaginateQuery) {
+    async getOrganizationLeadsByUserOrganizationIdsWithScheduledContent(userOrganizationIds: number[],query: PaginateQuery) {
         return this.organizationLeadRepository.find(
           {
-            where:{
+            where:[
+            {
               userOrganizationId: In(userOrganizationIds),
-              leadStatus: In([LeadStatus.CONTACTED, LeadStatus.EMAIL_GENERATED])
+              leadStatus: In([LeadStatus.CONTACTED, LeadStatus.EMAIL_GENERATED]),
+              contents: {
+                scheduledMail: {
+                    status: ScheduleStatus.SCHEDULED
+                }
+              }
             },
+            {
+              userOrganizationId: In(userOrganizationIds),
+              leadStatus: In([LeadStatus.CONTACTED, LeadStatus.EMAIL_GENERATED]),
+              contents: {
+                linkedinAction: {
+                    actionStatus: LinkedinActionStatus.PENDING
+                }
+            }
+            }],
             relations:{
-              campaign:true,
-              lead:true,
-              recipientCompany:true
+                contents:{
+                    scheduledMail:true,
+                    linkedinAction:true
+                },
+                lead:true
             },
             skip: (query.page - 1) * query.limit,
             take: query.limit,
