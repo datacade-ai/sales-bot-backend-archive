@@ -125,8 +125,6 @@ export class ContentRepository {
             .limit(limit)    
             .getRawMany();
 
-        console.log("organizationLeadsForUsers",organizationLeadsForUsers)
-
         return organizationLeadsForUsers;
     }
 
@@ -164,8 +162,6 @@ export class ContentRepository {
                     }
                 }
             });
-            
-            console.log("contents",contents)
 
             if (contents.length === 0) continue;
 
