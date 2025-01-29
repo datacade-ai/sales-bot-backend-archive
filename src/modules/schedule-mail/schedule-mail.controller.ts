@@ -1,6 +1,5 @@
 import { Controller, Get, Query } from "@nestjs/common";
 import { ScheduleMailService } from "./service/schedule-mail.service";
-import { ScheduledMail } from "./entity/schedule-mail.entity";
 import { UserOrganizationsPermissions } from "src/common/decorators/permission.decorator";
 import { PaginateQuery } from "nestjs-paginate";
 import { Roles } from "src/common/db/seeds/utils/enums";
@@ -14,7 +13,7 @@ export class ScheduleMailController {
 
     @Role([Roles.SUPER_USER, Roles.ORGANIZATION_OWNER, Roles.ORGANIZATION_MEMBER, Roles.ORGANIZATION_ADMIN])
     @Get('scheduled')
-    getScheduledMessagesByOrganizationLeadId(@UserOrganizationsPermissions() userOrganizationIds: number[], @Query() query: PaginateQuery): Promise<ScheduledMail[]> {
+    getScheduledMessagesByOrganizationLeadId(@UserOrganizationsPermissions() userOrganizationIds: number[], @Query() query: PaginateQuery) {
         return this.scheduleMailService.getScheduledMessagesByUserOrganizationIds(userOrganizationIds,query);
     }
 }

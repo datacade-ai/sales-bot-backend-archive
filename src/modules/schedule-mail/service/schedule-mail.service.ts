@@ -21,7 +21,7 @@ import { LeadManagementService } from "src/modules/lead-management/leadManagemen
 import { MailService } from "src/modules/mail/mail.service";
 import { CommunicationService } from "src/modules/communication/service/communication.service";
 import { PaginateQuery } from "nestjs-paginate";
-import { LinkedinActionsService } from "src/modules/linkedin/linkedin-actions.service";
+import { ScheduledContentDto, ScheduledMailDto } from "../dto/scheduled-mail.dto";
 
 @Injectable()
 export class ScheduleMailService {
@@ -33,25 +33,30 @@ export class ScheduleMailService {
         private readonly eventEmitter: EventEmitter2,
         private readonly scheduleRepository: ScheduleMailRepository,
         private readonly organizationLeadService: LeadManagementService,
-        private readonly communicationService: CommunicationService,
-        private readonly linkedinActionsService: LinkedinActionsService
+        private readonly communicationService: CommunicationService
     ){} 
 
-    async getScheduledMessagesByUserOrganizationIds(userOrganizationIds:number[],query: PaginateQuery):Promise<ScheduledMail[]>{
-        const organizationLeads = await this.organizationLeadService.getOrganizationLeadsByUserOrganizationIds(userOrganizationIds,query);
-        const returnData = [];
- 
-        for (const organizationLead of organizationLeads){
-            const scheduledMessages = await this.scheduleRepository.findByOrganizationLeadId(organizationLead.id);
-            const linkedinActions = await this.linkedinActionsService.getActionsByOrganizationLeadId(organizationLead.id);
-            
-            if (scheduledMessages.length === 0 && linkedinActions.length === 0) continue;
-            
+    async getScheduledMessagesByUserOrganizationIds(userOrganizationIds: number[], query: PaginateQuery): Promise<ScheduledMailDto[]> {
+        const organizationLeads = await this.organizationLeadService.getOrganizationLeadsByUserOrganizationIdsWithScheduledContent(userOrganizationIds, query);
+        const returnData:ScheduledMailDto[] = [];
+
+        for(const organizationLead of organizationLeads) {
+            const contents:ScheduledContentDto[] = [];
+
+            for(const content of organizationLead.contents){
+                contents.push({
+                    type: content.type,
+                    body: content.body,
+                    subject: content.subject
+                });
+            }
+
             returnData.push({
-                organizationLead,
-                scheduledMessages,
-                linkedinActions
-            })
+                organizationLeadId: organizationLead.id,
+                name: `${organizationLead.lead.firstName} ${organizationLead.lead.lastName}`.trim(),
+                photoURL: organizationLead.lead.photoURL,
+                content: contents
+            });
         }
 
         return returnData;

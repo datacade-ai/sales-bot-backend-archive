@@ -8,6 +8,7 @@ import { Persona } from 'src/modules/campaign-v2/entities/personas.entity';
 import { LeadStatus } from '../enum/lead-status.enum';
 import { UserOrganizations } from 'src/modules/roles/entities/userOrganization.entity';
 import { CommunicationEntity } from 'src/modules/communication/entity/communication.entity';
+import { ContentEntity } from 'src/modules/content/entities/content.entity';
 
 @Entity('organization_leads')
 @Unique(['organization', 'lead', 'recipientCompany'])
@@ -76,4 +77,7 @@ export class OrganizationLead extends BaseEntity {
 
   @OneToMany(()=>CommunicationEntity,communication=>communication.organizationLead)
   communications:CommunicationEntity[];
+
+  @OneToMany(()=>ContentEntity,content=>content.organizationLead)
+  contents:ContentEntity[];
 }

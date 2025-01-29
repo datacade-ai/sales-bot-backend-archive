@@ -12,17 +12,6 @@ export class ScheduleMailRepository {
         private readonly repository: Repository<ScheduledMail>
     ) {}
 
-    async findByOrganizationLeadId(organizationLeadId:number):Promise<ScheduledMail[]>{
-        return this.repository.find({
-            where: {
-                content: {
-                    organizationLeadId
-                },
-                status: ScheduleStatus.SCHEDULED
-            }
-        });
-    }
-
     createSchedule(scheduleDto: CreateScheduleDto): ScheduledMail {
         return this.repository.create(scheduleDto);
     }       
