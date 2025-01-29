@@ -231,5 +231,5 @@ export class LeadListenerService {
     }
     console.log("notificationEvent", notificationEvent);
     this.eventEmitter.emit( Events.SEND_NOTIFICATION_EVENT, notificationEvent )
-  } 
+  }
 }

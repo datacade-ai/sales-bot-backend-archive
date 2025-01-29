@@ -95,7 +95,7 @@ export class ContentService {
 
     @OnEvent(Events.CHANGE_CONTENT_TO_IN_WORKFLOW)
     async changeAllContentToInWorkflowByOrganizationLeadId(organizationLeadId: number): Promise<UpdateResult>{
-        return this.contentRepository.updateStatusByWhere({organizationLeadId}, ContentStatus.IN_WORKFLOW);
+        return this.contentRepository.updateStatusByWhere({organizationLeadId,status: ContentStatus.PENDING}, ContentStatus.IN_WORKFLOW);
     }
 
     @OnEvent(Events.MARK_AS_SENT)
@@ -107,7 +107,7 @@ export class ContentService {
         return this.contentRepository.getPendingContentByOrganizationLeadId(organizationLeadId);
     }
 
-    async getPendingContentByUserOrganizationIds(userOrganizationIds: number[],query:PaginateQuery){
+    async getPendingContentByUserOrganizationIds(userOrganizationIds: number[],query:PaginateQuery & { campaignId: number }){
         return this.contentRepository.getContentByUserOrganizationIds(userOrganizationIds,query);
     }
 
@@ -140,7 +140,7 @@ export class ContentService {
     }
 
     async updateContent(updateContentDto: UpdateContentDto){
-        const currentContent = await this.contentRepository.getById(updateContentDto.contentId);
+        const currentContent = await this.contentRepository.getPendingById(updateContentDto.contentId);
         if(!currentContent){
             throw new NotFoundException("Content not found");
         }
@@ -152,6 +152,17 @@ export class ContentService {
             organizationLeadId: currentContent.organizationLeadId,
             baseColumn: {userOrganizationId: currentContent.baseColumn.userOrganizationId},
             order: currentContent.order
+        }
+
+        if (currentContent.type === ContentType.EMAIL && updateContentDto.subject){
+            await this.contentRepository.updateContent({
+                organizationLeadId: currentContent.organizationLeadId, 
+                type: ContentType.FOLLOWUP,
+                status: ContentStatus.PENDING
+            }, 
+            {
+                subject: updateContentDto.subject
+            });
         }
 
         await this.contentRepository.createContent(newContentEntity);

@@ -106,8 +106,8 @@ export class MailService {
         return this.mailboxAccountRepositoryService.findByUserOrganizationIdsAndOrganization(userOrganizationIds,organizationId)
     }
 
-    async getMailboxesByUserOrganizationId(userOrganizationId:number, campaignId:number): Promise<MailboxAccount[]> {
-        return this.mailboxAccountRepositoryService.findByUserOrganizationId(userOrganizationId, campaignId)
+    async getMailboxesByUserOrganizationId(campaignId:number): Promise<MailboxAccount[]> {
+        return this.mailboxAccountRepositoryService.findByUserOrganizationId(campaignId)
     }
 
     async getMailboxes(organizationId:number): Promise<MailboxAccount[]> {
@@ -229,13 +229,13 @@ export class MailService {
         const limit = this.configService.get("TESTING_EMAIL_LIMIT") || 50;
         const query = this.mailboxAccountRepository.createQueryBuilder("mailbox")
         .where("mailbox.lastPlacementTestDate IS NULL")
-        .orWhere("mailbox.lastPlacementTestDate IS NOT NULL AND (SELECT COUNT(distinct id) FROM email_threads thread WHERE thread.mailboxAccountId = mailbox.id AND thread.createdAt > mailbox.lastPlacementTestDate) >= :limit", { limit })
+        .orWhere("(SELECT COUNT(distinct id) FROM communications c WHERE c.mailbox_id = mailbox.id AND c.created_at > mailbox.lastPlacementTestDate AND c.is_incoming = false) >= :limit", { limit })
         .getMany();
         return query;
     }
 
-    async getValidMailboxes(userOrganizationId: number, campaignId: number) {
-        const mailboxes = await this.getMailboxesByUserOrganizationId(userOrganizationId, campaignId);
+    async getValidMailboxes(campaignId: number) {
+        const mailboxes = await this.getMailboxesByUserOrganizationId(campaignId);
         return mailboxes.filter(mailbox => mailbox.isActive)
             .filter(mailbox => mailbox.dailyCapacity > 0)
             .filter(mailbox => mailbox.status === MailboxStatus.ACTIVE);
@@ -262,7 +262,7 @@ export class MailService {
     }
 
     async getNextMailbox(userOrganizationId: number, campaignId: number): Promise<MailboxAccount> {
-        let mailboxes = await this.getValidMailboxes(userOrganizationId, campaignId);
+        let mailboxes = await this.getValidMailboxes(campaignId);
         const mailboxesIds = mailboxes.map(mailbox => mailbox.id);
 
         this.check(mailboxesIds, "No available mailboxes! please add new mailboxes or activate existing ones!");

@@ -175,4 +175,5 @@ export class LinkedinActionsService {
     async markAsWaitingByIds(ids: number[]){
         await this.linkedinActionsRepository.markAsWaitingByIds(ids);
     }
+
 }

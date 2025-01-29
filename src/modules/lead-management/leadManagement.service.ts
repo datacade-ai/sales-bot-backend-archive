@@ -26,6 +26,8 @@ import { ContentService } from "../content/content.service";
 import { OrganizationLeadInboxDto } from "./dto/organization-lead-inbox.dto";
 import { PaginationDto } from "../common/dto/pagination-dto";
 import { Logger } from "@nestjs/common";
+import { ScheduleStatus } from "../schedule-mail/enum/schedule-status.enum";
+import { LinkedinActionStatus } from "../linkedin/entities/linkedin-actions.entity";
 
 
 @Injectable()
@@ -46,6 +48,44 @@ export class LeadManagementService {
 
         private readonly organizationLeadRepositoryService: OrganizationLeadRepository
     ) {}
+
+    async getOrganizationLeadsByUserOrganizationIdsWithScheduledContent(userOrganizationIds: number[],query: PaginateQuery) {
+        return this.organizationLeadRepository.find(
+          {
+            where:[
+            {
+              userOrganizationId: In(userOrganizationIds),
+              leadStatus: In([LeadStatus.CONTACTED, LeadStatus.EMAIL_GENERATED]),
+              contents: {
+                scheduledMail: {
+                    status: ScheduleStatus.SCHEDULED
+                }
+              }
+            },
+            {
+              userOrganizationId: In(userOrganizationIds),
+              leadStatus: In([LeadStatus.CONTACTED, LeadStatus.EMAIL_GENERATED]),
+              contents: {
+                linkedinAction: {
+                    actionStatus: LinkedinActionStatus.PENDING
+                }
+            }
+            }],
+            relations:{
+                contents:{
+                    scheduledMail:true,
+                    linkedinAction:true
+                },
+                lead:true
+            },
+            skip: (query.page - 1) * query.limit,
+            take: query.limit,
+            order: {
+              createdAt: 'DESC'
+            }
+          }
+        )
+      }
 
     @OnEvent(Events.UPDATE_ORGANIZATION_LEAD)
     async updateOrganizationLead(payload:UpdateOrganizationLeadDto){
@@ -261,14 +301,11 @@ export class LeadManagementService {
         })
     }
 
-    async discardLead(organization:Organizations,LeadDiscardDto:RequestLeadDiscardDto){
-    
+    async discardLead(LeadDiscardDto:RequestLeadDiscardDto){
         const organizationLead = await this.organizationLeadRepository.findOne({
             where:{
-                lead:{id:LeadDiscardDto.leadId},
-                organization:{id:organization.id}
-            },
-            relations:["lead"]
+                id:LeadDiscardDto.organizationLeadId
+            }
         })
 
         if(!organizationLead){
