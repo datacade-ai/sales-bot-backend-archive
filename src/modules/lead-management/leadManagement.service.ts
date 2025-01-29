@@ -301,14 +301,11 @@ export class LeadManagementService {
         })
     }
 
-    async discardLead(organization:Organizations,LeadDiscardDto:RequestLeadDiscardDto){
-    
+    async discardLead(LeadDiscardDto:RequestLeadDiscardDto){
         const organizationLead = await this.organizationLeadRepository.findOne({
             where:{
-                lead:{id:LeadDiscardDto.leadId},
-                organization:{id:organization.id}
-            },
-            relations:["lead"]
+                id:LeadDiscardDto.organizationLeadId
+            }
         })
 
         if(!organizationLead){

@@ -6,7 +6,7 @@ export enum DiscardReason{
 }
 
 export class RequestLeadDiscardDto {
-    leadId:number;
+    organizationLeadId:number;
     reasonForDiscard:DiscardReason;
 }
 
