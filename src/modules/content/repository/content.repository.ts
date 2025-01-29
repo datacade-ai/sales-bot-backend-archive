@@ -37,6 +37,15 @@ export class ContentRepository {
         });
     }
 
+    async getPendingById(id: number): Promise<ContentEntity>{
+        return this.repository.findOne( {
+            where: { id, status: ContentStatus.PENDING },
+            relations: {
+                organizationLead: true
+            }
+        });
+    }
+
     async getOrganizationLeadByOrganizationLeadId(organizationLeadId: number): Promise<OrganizationLead>{
         const content = await this.repository.findOne({
             where: {
