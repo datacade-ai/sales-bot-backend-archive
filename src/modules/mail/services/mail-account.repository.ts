@@ -53,12 +53,9 @@ export class MailboxAccountRepository {
       });
   }
 
-  async findByUserOrganizationId(userOrganizationId:number, campaignId:number) {
+  async findByUserOrganizationId( campaignId:number ) {
     return this.mailAccountRepository.find({
         where: {
-            baseColumn: {
-                userOrganizationId
-            },
             campaignMailboxes:{
               campaignId
             }

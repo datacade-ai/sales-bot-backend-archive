@@ -6,6 +6,8 @@ import { ScheduleMailService } from "./service/schedule-mail.service";
 import { ScheduleMailRepository } from "./repository/schedule-mail.repository";
 import { LeadManagementModule } from "../lead-management/leadManagement.module";
 import { CommunicationModule } from "../communication/communication.module";
+import { ScheduleMailController } from "./schedule-mail.controller";
+
 
 @Module({
     imports: [
@@ -16,7 +18,9 @@ import { CommunicationModule } from "../communication/communication.module";
        LeadManagementModule,
        CommunicationModule
     ],
-    controllers: [],
+    controllers: [
+        ScheduleMailController
+    ],
     providers: [
         ScheduleMailService,
         ScheduleMailRepository

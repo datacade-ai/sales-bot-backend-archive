@@ -95,7 +95,7 @@ export class ContentService {
 
     @OnEvent(Events.CHANGE_CONTENT_TO_IN_WORKFLOW)
     async changeAllContentToInWorkflowByOrganizationLeadId(organizationLeadId: number): Promise<UpdateResult>{
-        return this.contentRepository.updateStatusByWhere({organizationLeadId}, ContentStatus.IN_WORKFLOW);
+        return this.contentRepository.updateStatusByWhere({organizationLeadId,status: ContentStatus.PENDING}, ContentStatus.IN_WORKFLOW);
     }
 
     @OnEvent(Events.MARK_AS_SENT)

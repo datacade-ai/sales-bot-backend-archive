@@ -20,6 +20,8 @@ import { CreateScheduleMessageV2Dto } from "../dto/create-schedule.mail-v2.dto";
 import { LeadManagementService } from "src/modules/lead-management/leadManagement.service";
 import { MailService } from "src/modules/mail/mail.service";
 import { CommunicationService } from "src/modules/communication/service/communication.service";
+import { PaginateQuery } from "nestjs-paginate";
+import { ScheduledContentDto, ScheduledMailDto } from "../dto/scheduled-mail.dto";
 
 @Injectable()
 export class ScheduleMailService {
@@ -33,6 +35,32 @@ export class ScheduleMailService {
         private readonly organizationLeadService: LeadManagementService,
         private readonly communicationService: CommunicationService
     ){} 
+
+    async getScheduledMessagesByUserOrganizationIds(userOrganizationIds: number[], query: PaginateQuery): Promise<ScheduledMailDto[]> {
+        const organizationLeads = await this.organizationLeadService.getOrganizationLeadsByUserOrganizationIdsWithScheduledContent(userOrganizationIds, query);
+        const returnData:ScheduledMailDto[] = [];
+
+        for(const organizationLead of organizationLeads) {
+            const contents:ScheduledContentDto[] = [];
+
+            for(const content of organizationLead.contents){
+                contents.push({
+                    type: content.type,
+                    body: content.body,
+                    subject: content.subject
+                });
+            }
+
+            returnData.push({
+                organizationLeadId: organizationLead.id,
+                name: `${organizationLead.lead.firstName} ${organizationLead.lead.lastName}`.trim(),
+                photoURL: organizationLead.lead.photoURL,
+                content: contents
+            });
+        }
+
+        return returnData;
+    }
 
     getTimezone(country:string,city?:string):string{
         const timezonesInState = cityTimezone.findFromCityStateProvince(country);
@@ -147,55 +175,73 @@ export class ScheduleMailService {
         const hydratedMessages = scheduledMessages.filter(this.filterValidMessages.bind(this));
 
         let sent = 0;
+
         for(const message of hydratedMessages){
-            
-            this.logger.log(`Sending content ${message.content.id} to ${message.sendingTo}`);
-            
-            const currentCampaignId = message.content.organizationLead.campaign.parent.children[0].id;
-            const mailbox = await this.mailService.getNextMailbox( message.baseColumn.userOrganizationId, currentCampaignId )
-            
-            if(!mailbox){
-                this.logger.error('No available mailboxes found for organization. skipping message. retrying again soon');
+            try {
+
+                let mailboxId:number;
+                let threadId:string;
+    
+                this.logger.log(`Sending content ${message.content.id} to ${message.sendingTo}`);
+                
+                const currentCampaignId = message.content.organizationLead.campaign.parent.children[0].id;
+    
+    
+                const communication = await this.communicationService.getThreadIdByOrganizationLeadId(message.content.organizationLead.id);
+    
+                mailboxId = communication?.mailboxId;
+                threadId = communication?.threadId;
+    
+                if( ! mailboxId && ! threadId){
+                    const mailbox = await this.mailService.getNextMailbox( message.baseColumn.userOrganizationId, currentCampaignId )
+                
+                    if(!mailbox){
+                        this.logger.error('No available mailboxes found for organization. skipping message. retrying again soon');
+                        continue;
+                    }
+    
+                    mailboxId = mailbox.id;
+                }
+    
+                const emailDto:EmailDto = {
+                    to: message.sendingTo,
+                    subject: message.content.subject,
+                    message: message.content.body,
+                    ...(threadId && { threadId })
+                }
+    
+                const response = await this.emailService.sendEmail(mailboxId,emailDto)
+    
+                const communicationData: CreateCommunicationDto = {
+                    organizationLeadId: message.content.organizationLead.id,
+                    metadata: {
+                        messageId: response.messageId,
+                        threadId: response.threadId,
+                        mailboxId: mailboxId
+                    },
+                    body: message.content.body,
+                    type: ContentType.EMAIL,
+                    isIncoming: false,
+                    subject: message.content.subject
+                }
+    
+                this.markAsSent(message.id,new Date());
+                this.eventEmitter.emit(Events.NOTIFY_JOB_EXECUTION,{
+                    campaignId: message.content.organizationLead.campaignId,
+                    leadId: message.content.organizationLead.leadId
+                })
+                this.eventEmitter.emit(Events.CREATE_COMMUNICATION, communicationData);
+    
+                //TODO: MARK CONTENT AS SENT
+
+                sent++;
+            } catch (error) {
+                this.logger.error(`Error in runScheduledMessages: ${error.message}`);
                 continue;
             }
-
-            const threadId = await this.communicationService.getThreadIdByOrganizationLeadId(message.content.organizationLead.id);
-
-            const emailDto:EmailDto = {
-                to: message.sendingTo,
-                subject: message.content.subject,
-                message: message.content.body,
-                ...(threadId && { threadId })
-            }
-
-            const response = await this.emailService.sendEmail(mailbox.id,emailDto)
-
-            const communicationData: CreateCommunicationDto = {
-                organizationLeadId: message.content.organizationLead.id,
-                metadata: {
-                    messageId: response.messageId,
-                    threadId: response.threadId,
-                    mailboxId: mailbox.id
-                },
-                body: message.content.body,
-                type: ContentType.EMAIL,
-                isIncoming: false,
-                subject: message.content.subject
-            }
-
-            this.markAsSent(message.id,new Date());
-            this.eventEmitter.emit(Events.NOTIFY_JOB_EXECUTION,{
-                campaignId: message.content.organizationLead.campaignId,
-                leadId: message.content.organizationLead.leadId
-            })
-            this.eventEmitter.emit(Events.CREATE_COMMUNICATION, communicationData);
-
-            //TODO: MARK CONTENT AS SENT
-            sent++;
-        }
-
         if (sent > 0){
-            this.logger.log(`Sent messages: ${sent}`)
+                this.logger.log(`Sent messages: ${sent}`)
+            }
         }
     }
 }
