@@ -76,7 +76,8 @@ export class LinkedinAccountRepository {
         return this.linkedinAccountRepository.find({
             where:{
                 userOrganizationId:In(userOrganizationIds),
-                organizationId:organizationId
+                organizationId:organizationId,
+                isDeleted:false
             },
             select:{
                 id:true,
@@ -97,6 +98,25 @@ export class LinkedinAccountRepository {
             where:{
                 isDeleted: false
             }
+        });
+    }
+
+    async deleteLinkedinAccount(accountId: number){
+        return this.linkedinAccountRepository.update(
+            {
+                id: accountId
+            },
+            {
+                isDeleted: true
+            }
+        );
+    }
+
+    async activateDeactivateLinkedinAccount(accountId: number){
+        const account = await this.linkedinAccountRepository.findOne({where: {id: accountId}});
+        const status = account.isActive ? false : true;
+        return this.linkedinAccountRepository.update(accountId, {
+            isActive: status
         });
     }
 }

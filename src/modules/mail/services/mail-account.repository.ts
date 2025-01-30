@@ -45,6 +45,7 @@ export class MailboxAccountRepository {
     //   '"placementTests"."mailboxAccountId" = "REDACTED"."id"'
     // )
     .where('mailAccount.userOrganizationId IN (:...userOrganizationIds)', { userOrganizationIds })
+    .andWhere('mailAccount.isDeleted = false')
     .andWhere('mailAccount.organizationId = :organizationId', { organizationId })
 
     return query.getRawMany()
@@ -58,7 +59,8 @@ export class MailboxAccountRepository {
         where: {
             campaignMailboxes:{
               campaignId
-            }
+            },
+            isDeleted: false
         },
         relations:{
             organization: true,

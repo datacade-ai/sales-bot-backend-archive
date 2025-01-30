@@ -130,4 +130,12 @@ export class LinkedinAccountService {
         await this.linkedinAccountRepository.flagDisconnected(accountId)
         this.eventEmitter.emit(Events.LINKEDIN_TOKEN_ISSUE_EMAIL, accountId);
     }
+
+    async deleteLinkedinAccount(accountId: number){
+        return this.linkedinAccountRepository.deleteLinkedinAccount(accountId);
+    }
+
+    async activateDeactivateLinkedinAccount(accountId: number){
+        return this.linkedinAccountRepository.activateDeactivateLinkedinAccount(accountId);
+    }
 }

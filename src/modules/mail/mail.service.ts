@@ -131,7 +131,7 @@ export class MailService {
     async getMailboxById(id: number): Promise<MailboxAccount> {
         return this.mailboxAccountRepository.findOne({
             where: { id },
-            relations: ["organization"]
+            relations: ["organization", "campaignMailboxes", "campaignMailboxes.campaign"]
         });
     }
 
@@ -317,5 +317,22 @@ export class MailService {
 
         const recentlyUsed = await recentlyUsedQuery.getRawMany();
         return recentlyUsed.map(mailbox => mailbox.mailboxId) as number[];
+    }
+
+    async deleteMailbox(mailboxId: number){
+        return this.mailboxAccountRepository.update(mailboxId, {
+            isDeleted: true
+        });
+    }
+
+    async getCampaignCount(mailboxId: number){
+        const mailbox = await this.getMailboxById(mailboxId)
+        const campaigns = mailbox.campaignMailboxes.map(campaign => {
+            return {
+                name:campaign.campaign.name,
+                id:campaign.campaign.id
+            }
+        })
+        return campaigns
     }
 }
