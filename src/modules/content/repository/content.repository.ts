@@ -129,7 +129,7 @@ export class ContentRepository {
             .where("content.userOrganizationId IN (:...userOrganizationIds)", { userOrganizationIds })
             .andWhere("organizationLead.leadStatus = :leadStatus", { leadStatus: LeadStatus.EMAIL_GENERATED })
             .andWhere("organizationLead.isDiscarded = :isDiscarded", { isDiscarded: false })
-            .orderBy("organizationLead.updatedAt","DESC")
+            .orderBy("max(organizationLead.updatedAt)","DESC")
             .groupBy("content.organizationLeadId")
             
         if (campaignId) {
@@ -137,7 +137,7 @@ export class ContentRepository {
             organizationLeadsForUsers.andWhere("campaign.parentId = :campaignId", { campaignId });
         }
         
-        const count = await organizationLeadsForUsers.getCount();
+        const count = (await organizationLeadsForUsers.getRawMany()).length;
         const content = await organizationLeadsForUsers.offset((page - 1) * limit)
             .limit(limit)    
             .getRawMany();
