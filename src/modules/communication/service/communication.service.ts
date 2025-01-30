@@ -154,5 +154,9 @@ export class CommunicationService {
     }));
   }
 
+  async getCommunicationSkeleton(organizationLeadIds: number[]){
+    return this.communicationRepository.getCommunicationSkeleton(organizationLeadIds);
+  }
+
 }
 

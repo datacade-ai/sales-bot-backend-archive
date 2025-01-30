@@ -94,7 +94,7 @@ export class LinkedinAccountService {
             }
     }
 
-    @Cron(CronExpression.EVERY_DAY_AT_MIDNIGHT)
+    @Cron(CronExpression.EVERY_6_HOURS)
     async checkConnectionAcceptance(){
         const allLinkedinAccounts = await this.linkedinAccountRepository.findAllAccounts();
 
@@ -129,5 +129,13 @@ export class LinkedinAccountService {
     async informTokenIssue(accountId:string){
         await this.linkedinAccountRepository.flagDisconnected(accountId)
         this.eventEmitter.emit(Events.LINKEDIN_TOKEN_ISSUE_EMAIL, accountId);
+    }
+
+    async deleteLinkedinAccount(accountId: number){
+        return this.linkedinAccountRepository.deleteLinkedinAccount(accountId);
+    }
+
+    async activateDeactivateLinkedinAccount(accountId: number){
+        return this.linkedinAccountRepository.activateDeactivateLinkedinAccount(accountId);
     }
 }
