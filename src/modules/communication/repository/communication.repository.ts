@@ -112,4 +112,17 @@ export class CommunicationRepository {
             throw new BadRequestException(error.message);
         });
     }
+
+    async getCommunicationSkeleton(organizationLeadIds: number[]){
+        return this.communicationRepository.find({
+            where: { organizationLeadId: In(organizationLeadIds) },
+            select:{
+                id: true,
+                isIncoming: true,
+                type: true,
+                createdAt: true,
+                organizationLeadId: true
+            }
+        })
+    }
 }
