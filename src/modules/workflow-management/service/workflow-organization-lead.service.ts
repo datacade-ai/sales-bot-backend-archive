@@ -48,14 +48,10 @@ export class WorkflowOrganizationLeadService{
 
     @Cron(CronExpression.EVERY_MINUTE)
     async processPendingWorkflows() {
-        this.logger.debug('Processing pending workflows');
         const pendingWorkflows = await this.workflowOrganizationLeadRepository.findPendingJobs();
-        this.logger.log(`Found ${pendingWorkflows.length} pending workflows to process`);
         
         for (const workflow of pendingWorkflows) {
-            
-            console.log("workflow->",workflow);
-
+            this.logger.log(`Found ${pendingWorkflows.length} pending workflows to process`);
             const content = await this.contentService.getInWorkflowContentByOrganizationLeadIdAndType(
                 workflow.organizationLeadId,
                 workflow.workflow.type
@@ -74,10 +70,9 @@ export class WorkflowOrganizationLeadService{
 
     @Cron(CronExpression.EVERY_MINUTE)
     async processMaxWaitTime(){
-        this.logger.debug('Processing max wait time for workflows');
         const pendingWorkflows = await this.workflowOrganizationLeadRepository.findExpiredWaitingJobs();
-        this.logger.log(`Found ${pendingWorkflows.length} expired waiting jobs to process`);
         for (const workflow of pendingWorkflows) {
+            this.logger.log(`Found ${pendingWorkflows.length} expired waiting jobs to process`);
             await this.triggerNextNode(workflow, TreeEdge.NO)
         }
     }
