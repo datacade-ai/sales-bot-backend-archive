@@ -20,7 +20,10 @@ export class LinkedinCampaignRepository {
 
     async getLinkedinAccountsByCampaignId(campaignId: number): Promise<LinkedinCampaign[]> {
         const account = this.repository.find({
-            where: { campaignId },
+            where: { 
+                campaignId, 
+                isDeleted: false
+            },
             relations: {
                 linkedinAccount: true, 
                 campaign: {
