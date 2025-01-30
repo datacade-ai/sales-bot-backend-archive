@@ -129,6 +129,7 @@ export class ContentRepository {
             .where("content.userOrganizationId IN (:...userOrganizationIds)", { userOrganizationIds })
             .andWhere("organizationLead.leadStatus = :leadStatus", { leadStatus: LeadStatus.EMAIL_GENERATED })
             .andWhere("organizationLead.isDiscarded = :isDiscarded", { isDiscarded: false })
+            .orderBy("organizationLead.updatedAt","DESC")
             
         if (campaignId) {
             organizationLeadsForUsers.leftJoin("organizationLead.campaign","campaign")
