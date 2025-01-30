@@ -1,7 +1,7 @@
 import { Injectable, Inject, forwardRef, Logger, BadRequestException} from '@nestjs/common';
 import { MailboxAccount } from './entities/mailboxAccount.entity';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { In, Repository } from 'typeorm';
 import { MailboxAccountDto } from './dto/mail.dto';
 import { Hosts } from './entities/mailHosts.enum';
 import { ThreadManagerService } from './meassage-storage/threadManager.service';
@@ -247,15 +247,33 @@ export class MailService {
         }
     }
 
+    private async checkIfMailboxWithNoCommunication(mailboxesIds: number[]){
+        const mailboxes = await this.mailboxAccountRepository.find({
+            where:{
+                id:In(mailboxesIds)
+            },
+            relations:{
+                communications:true
+            }
+        })
+
+        return mailboxes.filter(mailbox => mailbox.communications.length === 0);
+    }
+
     async validateMailboxes(mailboxesIds: number[], userOrganizationId: number) {
+
+        const mailboxesWithNoCommunication = await this.checkIfMailboxWithNoCommunication(mailboxesIds);
+
+        if(mailboxesWithNoCommunication.length > 0){
+            return mailboxesWithNoCommunication.map(mailbox => mailbox.id);
+        }
+
         const recentlyUsedMailboxes = await this.recentlyUsedMailboxes(userOrganizationId);
         mailboxesIds = mailboxesIds.filter(mailboxId => !recentlyUsedMailboxes.includes(mailboxId));
 
         this.logger.log("recently used mailboxes: ", recentlyUsedMailboxes.length);
         this.check(mailboxesIds, "All your mailboxes are recently used! please wait and try again later. You can also schedule your emails");
-
         const mailboxesIdsWRTCapacity = await this.checkCapacity(mailboxesIds);
-
         this.check(mailboxesIdsWRTCapacity, "All your mailboxes are at full capacity! please wait and try again later. You can also schedule your emails");
 
         return mailboxesIdsWRTCapacity;
@@ -270,7 +288,6 @@ export class MailService {
         const validMailboxes = await this.validateMailboxes(mailboxesIds, userOrganizationId);
 
         const mailboxIdSelected = this.selectRandomFromArray(validMailboxes);
-
         return this.getMailboxById(mailboxIdSelected);
     }
 
