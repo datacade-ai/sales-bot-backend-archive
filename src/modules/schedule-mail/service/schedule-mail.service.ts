@@ -230,7 +230,8 @@ export class ScheduleMailService {
                     campaignId: message.content.organizationLead.campaignId,
                     leadId: message.content.organizationLead.leadId
                 })
-                this.eventEmitter.emit(Events.CREATE_COMMUNICATION, communicationData);
+
+                await this.eventEmitter.emitAsync(Events.CREATE_COMMUNICATION, communicationData);
     
                 //TODO: MARK CONTENT AS SENT
 
