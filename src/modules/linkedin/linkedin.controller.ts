@@ -75,4 +75,16 @@ export class LinkedinController{
     async processMessage(@Body() data: ProcessLinkedinMessageDto){
         return this.linkedinActionsService.processMessage(data);
     }
+
+    @Post("activate-deactivate/:accountId")
+    @Role([Roles.SUPER_USER, Roles.ORGANIZATION_OWNER, Roles.ORGANIZATION_MEMBER, Roles.ORGANIZATION_ADMIN])
+    async activateDeactivate(@Param("accountId") accountId: number){
+        return this.linkedinAccountService.activateDeactivateLinkedinAccount(accountId);
+    }
+
+    @Post("delete/:accountId")
+    @Role([Roles.SUPER_USER, Roles.ORGANIZATION_OWNER, Roles.ORGANIZATION_MEMBER, Roles.ORGANIZATION_ADMIN])
+    async delete(@Param("accountId") accountId: number){
+        return this.linkedinAccountService.deleteLinkedinAccount(accountId);
+    }
 }
