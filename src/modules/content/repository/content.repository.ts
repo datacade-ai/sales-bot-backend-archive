@@ -130,6 +130,7 @@ export class ContentRepository {
             .andWhere("organizationLead.leadStatus = :leadStatus", { leadStatus: LeadStatus.EMAIL_GENERATED })
             .andWhere("organizationLead.isDiscarded = :isDiscarded", { isDiscarded: false })
             .orderBy("organizationLead.updatedAt","DESC")
+            .groupBy("content.organizationLeadId")
             
         if (campaignId) {
             organizationLeadsForUsers.leftJoin("organizationLead.campaign","campaign")
