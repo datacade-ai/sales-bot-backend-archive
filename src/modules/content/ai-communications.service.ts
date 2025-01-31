@@ -24,7 +24,7 @@ import { CampaignLeadGenerationDto } from "./dto/campaign-lead-generation.dto";
 import { QueueEvent } from "../messaging-queue/interface/queue.event.interface";
 import { QueueMessageGroup } from "../messaging-queue/enum/sqs-messages-groups.enum";
 import { WriteEmailRequestDto } from "./dto/write-email-request.dto";
-// import { OrganizationLeadService } from "../lead-management/service/organization-lead.service";
+import { LeadManagementService } from "src/modules/lead-management/leadManagement.service";
 
 @Injectable()
 export class AiCommunicationsService {
@@ -38,7 +38,7 @@ export class AiCommunicationsService {
         private readonly contentService: ContentService,
         private readonly eventEmitter: EventEmitter2,
         private readonly sqsService: SqsService,
-        // private readonly organizationLeadService: OrganizationLeadService
+        private readonly leadManagementService: LeadManagementService
     ){
         this.url = new URL(this.configService.get('BASE_URL_APOLO'));
     }
@@ -208,7 +208,8 @@ export class AiCommunicationsService {
 
         if (!campaign.targetPreviousLeads){
             this.logger.log(`Campaign ${campaign.id} does not target previous leads`);
-            // const previousLeads
+            const previousLeadsIds = await this.leadManagementService.getLeadReferenceIdsByCampaignId(campaign.id)
+            campaign.personParams.excludeIds = previousLeadsIds
         }
         
         const structureData:FindLeadsRequestDto = {
