@@ -5,7 +5,6 @@ import { In, Repository } from "typeorm";
 import { RequestLeadDiscardDto, RequestLeadUnDiscardDto } from "./dto/leadDiscard.dto";
 import { Organizations } from "../organization/entities/organization.entity";
 import { LeadCommunication } from "./entities/leadCommunication.entity";
-// import { GeneratedMessageService } from "../generated-email-management/generatedMessage.service";
 import { FilterOperator, PaginateQuery, paginate } from 'nestjs-paginate'
 import { ReturnLeadGridDto } from "./dto/return-lead-grid.dto";
 import { BulkLeadCommunicationDto } from "./dto/bulk-lead-communication.dto";
@@ -27,8 +26,6 @@ import { PaginationDto } from "../common/dto/pagination-dto";
 import { Logger } from "@nestjs/common";
 import { ScheduleStatus } from "../schedule-mail/enum/schedule-status.enum";
 import { LinkedinActionStatus } from "../linkedin/entities/linkedin-actions.entity";
-import { CommunicationService } from "../communication/service/communication.service";
-
 
 @Injectable()
 export class LeadManagementService {
@@ -45,8 +42,6 @@ export class LeadManagementService {
         private readonly leadRepository: LeadRepository,
 
         private readonly organizationLeadRepositoryService: OrganizationLeadRepository,
-
-        private readonly communicationService: CommunicationService
     ) {}
 
     async getOrganizationLeadsByUserOrganizationIdsWithScheduledContent(userOrganizationIds: number[],query: PaginateQuery) {
@@ -187,7 +182,8 @@ export class LeadManagementService {
             relations: {
                 lead:true,
                 recipientCompany:true,
-                campaign:true
+                campaign:true,
+                communications:true
             }
         });
 
@@ -197,7 +193,6 @@ export class LeadManagementService {
             return paginated
         }
 
-        const communications = await this.communicationService.getCommunicationSkeleton(organizationLeadIds)
         const transformedData:Promise<ReturnLeadGridDto>[] = paginated.data.map(async (item) => {
                 return {
                     isDiscarded: item.isDiscarded,
@@ -211,7 +206,15 @@ export class LeadManagementService {
                     campaignName: item.campaign.name,
                     campaignCreatedAt: item.campaign.createdAt,
                     lastCommunication: item.lastContactedAt,
-                    communicationHistory: communications[item.id],
+                    communicationHistory: item.communications.map(communication=>{
+                        return {
+                            id: communication.id,
+                            isIncoming: communication.isIncoming,
+                            type: communication.type,
+                            createdAt: communication.createdAt,
+                            organizationLeadId: communication.organizationLeadId
+                        }
+                    }),
                     organizationLeadCreatedAt: item.createdAt,
                     leadStatus: item.leadStatus,
                     leadTitle: item.lead.title
@@ -545,5 +548,18 @@ export class LeadManagementService {
             data: transformedData,
             meta: organizationLeads.meta
         }
+    }
+
+    async getLeadReferenceIdsByCampaignId(campaignId:number){
+        const organizationLeads = await this.organizationLeadRepository.find({
+            where:{
+                campaignId
+            },
+            relations:{
+                lead:true
+            }
+        })
+
+        return organizationLeads.map(organizationLead=>organizationLead.lead.referenceId)
     }
 }

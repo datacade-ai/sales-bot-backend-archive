@@ -15,7 +15,6 @@ import { CampaignV2Module } from '../campaign-v2/campaigns.module';
 import { LeadRepository } from './services/lead.repository';
 import { OrganizationLeadRepository } from './services/organization-lead.dto';
 import { LeadTransaction } from './leadTransaction';
-import { CommunicationModule } from '../communication/communication.module';
 
 @Module({
     imports: [
@@ -28,8 +27,7 @@ import { CommunicationModule } from '../communication/communication.module';
             OrganizationLead,
             LeadCommunication
         ]),
-        forwardRef(()=>CampaignV2Module),
-        CommunicationModule
+        forwardRef(()=>CampaignV2Module)
     ],
     controllers: [LeadManagementController],
     providers: [
