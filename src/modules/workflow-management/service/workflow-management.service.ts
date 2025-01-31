@@ -5,7 +5,7 @@ import { WorkflowDto } from '../dto/create-workflow.dto';
 @Injectable()
 export class WorkflowManagementService {
     constructor(
-        private readonly workflowRepository: WorkflowRepository
+        private readonly workflowRepository: WorkflowRepository,
     ) {}
 
     async processWorkflows(workflow:WorkflowDto){
@@ -14,5 +14,9 @@ export class WorkflowManagementService {
 
     async getWorkflowById(id:number){
         return this.workflowRepository.getWorkflowById(id)
+    }
+
+    async getWorkflowByUniqueId(uniqueId:string){
+        return this.workflowRepository.getWorkflowByUniqueId(uniqueId)
     }
 }
