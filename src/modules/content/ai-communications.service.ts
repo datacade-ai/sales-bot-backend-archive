@@ -209,6 +209,7 @@ export class AiCommunicationsService {
         if (!campaign.targetPreviousLeads){
             this.logger.log(`Campaign ${campaign.id} does not target previous leads`);
             const previousLeadsIds = await this.leadManagementService.getLeadReferenceIdsByCampaignId(campaign.id)
+            console.log(previousLeadsIds)
             campaign.personParams.excludeIds = previousLeadsIds
         }
         
