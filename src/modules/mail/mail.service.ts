@@ -56,7 +56,8 @@ export class MailService {
             const mailboxAccount = this.mailboxAccountRepository.create(mailboxAccountDto);
             newMailboxAccount = await this.mailboxAccountRepository.save(mailboxAccount)
         } else {
-            await this.mailboxAccountRepository.update(existingMailbox.id, mailboxAccountDto);
+            const mailboxEntityToUpdate : Partial<MailboxAccount> = {...mailboxAccountDto,isDeleted:false}
+            await this.mailboxAccountRepository.update(existingMailbox.id, mailboxEntityToUpdate);
             newMailboxAccount = await this.mailboxAccountRepository.findOne({where: {id:existingMailbox.id}})
         }
 
