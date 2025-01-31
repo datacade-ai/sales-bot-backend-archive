@@ -13,9 +13,7 @@ import { CampaignV2Module } from "src/modules/campaign-v2/campaigns.module";
     imports: [
         forwardRef(() => MailModule),
         TypeOrmModule.forFeature([History]),
-        forwardRef(()=>CampaignV2Module),
-        // forwardRef(()=>MeassageStorageModule),
-        // forwardRef(()=>GeneratedEmailManagementModule)
+        forwardRef(()=>CampaignV2Module)
     ],
     controllers: [],
     providers: [
