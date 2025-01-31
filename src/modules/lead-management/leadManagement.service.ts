@@ -194,6 +194,15 @@ export class LeadManagementService {
         }
 
         const transformedData:Promise<ReturnLeadGridDto>[] = paginated.data.map(async (item) => {
+                const communicationHistory = item.communications.map(communication=>{
+                    return {
+                        id: communication.id,
+                        isIncoming: communication.isIncoming,
+                        type: communication.type,
+                        createdAt: communication.createdAt,
+                        organizationLeadId: communication.organizationLeadId
+                    }
+                });
                 return {
                     isDiscarded: item.isDiscarded,
                     leadId: item.lead.id,
@@ -206,15 +215,7 @@ export class LeadManagementService {
                     campaignName: item.campaign.name,
                     campaignCreatedAt: item.campaign.createdAt,
                     lastCommunication: item.lastContactedAt,
-                    communicationHistory: item.communications.map(communication=>{
-                        return {
-                            id: communication.id,
-                            isIncoming: communication.isIncoming,
-                            type: communication.type,
-                            createdAt: communication.createdAt,
-                            organizationLeadId: communication.organizationLeadId
-                        }
-                    }),
+                    communicationHistory: communicationHistory,
                     organizationLeadCreatedAt: item.createdAt,
                     leadStatus: item.leadStatus,
                     leadTitle: item.lead.title
