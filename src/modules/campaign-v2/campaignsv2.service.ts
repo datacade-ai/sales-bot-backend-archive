@@ -180,11 +180,7 @@ export class CampaignsV2Service {
                 isNewCampaign: true
             }
 
-            if( dto.leadSource === LeadSource.LEAD_DATABASE ){
-                this.isFindLeadsV2Enabled 
-                ? this.eventEmitter.emit(Events.CREATED_CAMPAIGN_V2,payloadForAi) 
-                : this.eventEmitter.emit(Events.CREATED_CAMPAIGN,payloadForAi);
-            }
+            this.eventEmitter.emit(Events.CREATED_CAMPAIGN_V2,payloadForAi)   
 
             return {
                 message: "Campaign created successfully",

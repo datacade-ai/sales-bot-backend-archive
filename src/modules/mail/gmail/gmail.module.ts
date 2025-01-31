@@ -8,14 +8,13 @@ import { forwardRef } from "@nestjs/common";
 import { TypeOrmModule } from "@nestjs/typeorm";
 import {History} from "./entities/history.entity";
 import { CampaignV2Module } from "src/modules/campaign-v2/campaigns.module";
-import { MeassageStorageModule } from "../meassage-storage/meassage-storage.module";
-// import { GeneratedEmailManagementModule } from "src/modules/generated-email-management/generatedMessageManagement.module";
+
 @Module({
     imports: [
         forwardRef(() => MailModule),
         TypeOrmModule.forFeature([History]),
         forwardRef(()=>CampaignV2Module),
-        forwardRef(()=>MeassageStorageModule),
+        // forwardRef(()=>MeassageStorageModule),
         // forwardRef(()=>GeneratedEmailManagementModule)
     ],
     controllers: [],

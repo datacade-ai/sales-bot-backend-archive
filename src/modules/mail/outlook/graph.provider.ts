@@ -5,7 +5,7 @@ import { MailService } from '../mail.service';
 import { MailboxAccount } from '../entities/mailboxAccount.entity';
 import { MailboxAccountDto } from '../dto/mail.dto';
 import { Logger } from '@nestjs/common';
-import { EmailStorage } from '../meassage-storage/emailStorage.service';
+// import { EmailStorage } from '../meassage-storage/emailStorage.service';
 import { EmailFormat, IEmailSentResponse, IEmailServerAPI } from '../interfaces/EmailServerAPI.interface';
 import { MailboxStatus } from '../dto/mailbox-status.dto';
 
@@ -26,9 +26,6 @@ export class GraphProvider implements IEmailServerAPI{
 
     @Inject(forwardRef(() => MailService))
     private readonly mailService: MailService,
-
-    @Inject(forwardRef(() => EmailStorage))
-    private readonly emailStorage: EmailStorage,
   ) { }
 
   async setCredentials(mailboxAccountId: string): Promise<void> {

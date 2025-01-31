@@ -6,8 +6,6 @@ import { Campaign } from './entities/campaigns.entity';
 import { CampaignDetails } from './entities/campaignsDetails.entity';
 import { CampaignSettings } from './entities/campaignSetting.entity';
 import { SearchParameters } from './entities/campaignsSearchParams.entity';
-import { LeadManagementModule } from '../lead-management/leadManagement.module';
-// import { GeneratedEmailManagementModule } from '../generated-email-management/generatedMessageManagement.module';
 import { CampaignsV2Service } from './campaignsv2.service';
 import { Persona } from './entities/personas.entity';
 import { CampaignListenerService } from './listners/campagin.listner';
@@ -34,8 +32,6 @@ import { LinkedinModule } from '../linkedin/linkedin.module';
             Persona,
             CampaignMailbox
         ]),
-        forwardRef(()=>LeadManagementModule),
-        // forwardRef(()=>GeneratedEmailManagementModule),
         forwardRef(()=>MailModule),
         LinkedinModule
     ],
