@@ -551,10 +551,10 @@ export class LeadManagementService {
         }
     }
 
-    async getLeadReferenceIdsByCampaignId(campaignId:number){
+    async getLeadReferenceIdsByOrganizationId(organizationId:number){
         const organizationLeads = await this.organizationLeadRepository.find({
             where:{
-                campaignId
+                organizationId:organizationId
             },
             relations:{
                 lead:true
