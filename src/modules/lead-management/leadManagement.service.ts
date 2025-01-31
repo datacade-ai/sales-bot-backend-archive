@@ -1,7 +1,7 @@
 import {Injectable, NotFoundException, BadRequestException} from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
 import { OrganizationLead } from "./entities/organizationLeads.entity";
-import { In, Repository } from "typeorm";
+import { In, IsNull, Not, Repository } from "typeorm";
 import { RequestLeadDiscardDto, RequestLeadUnDiscardDto } from "./dto/leadDiscard.dto";
 import { Organizations } from "../organization/entities/organization.entity";
 import { LeadCommunication } from "./entities/leadCommunication.entity";
@@ -554,7 +554,10 @@ export class LeadManagementService {
     async getLeadReferenceIdsByOrganizationId(organizationId:number){
         const organizationLeads = await this.organizationLeadRepository.find({
             where:{
-                organizationId:organizationId
+                organizationId:organizationId,
+                lead:{
+                    referenceId:Not(IsNull())
+                }
             },
             relations:{
                 lead:true
