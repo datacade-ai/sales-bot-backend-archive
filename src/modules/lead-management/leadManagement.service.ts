@@ -22,7 +22,6 @@ import { Lead } from "./entities/leads.entity";
 import { OrganizationLeadRepository } from "./services/organization-lead.dto";
 import { ResearchParamsDto } from "../content/dto/research-param.dto";
 import { LeadSource } from "../campaign-v2/enum/lead-source";
-import { ContentService } from "../content/content.service";
 import { OrganizationLeadInboxDto } from "./dto/organization-lead-inbox.dto";
 import { PaginationDto } from "../common/dto/pagination-dto";
 import { Logger } from "@nestjs/common";
@@ -40,8 +39,6 @@ export class LeadManagementService {
 
         @InjectRepository(LeadCommunication)
         private readonly leadCommunicationRepository: Repository<LeadCommunication>,
-
-        private readonly contentService: ContentService,
 
         private readonly eventEmitter: EventEmitter2,
 
