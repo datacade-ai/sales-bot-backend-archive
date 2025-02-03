@@ -10,6 +10,7 @@ import { ClassificationType } from 'src/modules/content/enums/classfication-type
 import { CommonUtils } from 'src/utils/common-utils';
 import { BOUNCED_EMAIL, BOUNCED_EMAIL_SENDER } from 'src/common/constants';
 import { CommunicationGetDto } from '../dto/communication-get.dto';
+import { PaginationDto } from '../dto/pagination.dto';
 
 @Injectable()
 export class CommunicationService {
@@ -156,6 +157,10 @@ export class CommunicationService {
 
   async getCommunicationSkeleton(organizationLeadIds: number[]){
     return this.communicationRepository.getCommunicationSkeleton(organizationLeadIds);
+  }
+
+  async getInboxCommunicationsByUserOrganizationIds(userOrganizationIds:number[],query:PaginationDto){
+    return this.communicationRepository.getInboxCommunicationsByUserOrganizationIds(userOrganizationIds,query);
   }
 
 }

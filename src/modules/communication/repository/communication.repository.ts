@@ -4,11 +4,17 @@ import { CommunicationEntity } from '../entity/communication.entity';
 import { InjectRepository } from '@nestjs/typeorm';
 import { BadRequestException } from '@nestjs/common';
 import { ContentType } from 'src/modules/content/entities/content.entity';
+import {readFileSync} from 'fs';
+import { resolve } from 'path';
+import { DataSource } from 'typeorm';
+import { PaginationDto } from '../dto/pagination.dto';
+
 @Injectable()
 export class CommunicationRepository {
     constructor(
        @InjectRepository(CommunicationEntity)
-       private communicationRepository: Repository<CommunicationEntity>
+       private communicationRepository: Repository<CommunicationEntity>,
+       private dataSource: DataSource
     ) {}
 
     async createCommunication(communicationData: Partial<CommunicationEntity>): Promise<CommunicationEntity> {
@@ -124,5 +130,65 @@ export class CommunicationRepository {
                 organizationLeadId: true
             }
         })
+    }
+
+    async getInboxCommunicationsByUserOrganizationIds(userOrganizationIds: number[], query: PaginationDto) {
+        const path = resolve(__dirname, '../../../../src/queries/inbox.sql');
+        
+        const queryString = readFileSync(path, 'utf8');
+        const userOrganizationIdsList = userOrganizationIds.map(id => `'${id}'`).join(', ');
+        let sqlQuery = queryString.replace(':userOrganizationIds', `${userOrganizationIdsList}`);
+        
+        if (query.search) {
+            sqlQuery = sqlQuery + `and "searchField" ilike '%${query.search}%'\n`;
+        }
+
+        if (query.classifications) {
+            sqlQuery = sqlQuery + `and "classificationType" in (${query.classifications.map(classification => `'${classification}'`).join(', ')})\n`;
+        }
+
+        if (query.fromDate) {
+            sqlQuery = sqlQuery + `and "createdAt" >= '${query.fromDate}'\n`;
+        }
+
+        if (query.toDate) {
+            sqlQuery = sqlQuery + `and "createdAt" <= '${query.toDate}'\n`;
+        }
+
+        if (query.isLinkedin !== undefined) {
+            sqlQuery = sqlQuery + `and "hasLinkedin" = ${query.isLinkedin}\n`;
+        }
+
+        if (query.isEmail !== undefined) {
+            sqlQuery = sqlQuery + `and "hasEmail" = ${query.isEmail}\n`;
+        }
+
+        if (query.isEngaged !== undefined) {
+            sqlQuery = sqlQuery + `and "isEngaged" = ${query.isEngaged}\n`;
+        }
+
+        sqlQuery = sqlQuery + 'group by "organizationLeadId"\n';
+        sqlQuery = sqlQuery + `order by "lastContactedAt" ${query.orderBy === 1 ? 'asc' : 'desc'}\n`;
+        sqlQuery = sqlQuery + `limit ${query.limit} offset ${(query.page - 1) * query.limit}`;
+
+        console.log(sqlQuery);
+
+        const result = await this.dataSource.query(sqlQuery);
+        return result.map(item => ({
+            organizationLeadId: item.organizationLeadId,
+            type: item.type,
+            classificationType: item.classificationType,
+            photoURL: item.photoURL,
+            name: item.name,
+            lastContactedAt: item.lastContactedAt,
+            hasLinkedin: item.hasLinkedin,
+            hasEmail: item.hasEmail,
+            isEngaged: item.isEngaged,
+            contentSnippet: item.contentSnippet,
+            from: item.from,
+            toLinkedin: item.toLinkedin,
+            toEmail: item.toEmail,
+            communicationCount: item.communicationCount
+        }));
     }
 }
