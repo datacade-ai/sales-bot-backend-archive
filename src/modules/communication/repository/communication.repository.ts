@@ -133,36 +133,47 @@ export class CommunicationRepository {
     }
 
     async getInboxCommunicationsByUserOrganizationIds(userOrganizationIds: number[], query: PaginationDto) {
-        const path = resolve(__dirname, '../../../../src/queries/inbox.sql');
-        
-        const queryString = readFileSync(path, 'utf8');
+        const mainPath = resolve(__dirname, '../../../../src/queries/inbox.sql');
+        const countPath = resolve(__dirname, '../../../../src/queries/inbox.count.sql');
+
+        const queryString = readFileSync(mainPath, 'utf8');
+        const countQueryString = readFileSync(countPath, 'utf8');
+
         const userOrganizationIdsList = userOrganizationIds.map(id => `'${id}'`).join(', ');
-        let sqlQuery = queryString.replace(':userOrganizationIds', `${userOrganizationIdsList}`);
         
+        let sqlQuery = queryString.replace(':userOrganizationIds', `${userOrganizationIdsList}`);
+        let countQuery = countQueryString.replace(':userOrganizationIds', `${userOrganizationIdsList}`);
+
         if (query.classifications) {
             sqlQuery = sqlQuery + `and max("classificationType") in (${query.classifications.split(',').map(classification => `${classification}`).join(', ')})\n`;
+            countQuery = countQuery + `and "classificationType" in (${query.classifications.split(',').map(classification => `${classification}`).join(', ')})\n`;
         }
 
         if (query.fromDate) {
             const fromDate = new Date(query.fromDate).toISOString();
             sqlQuery = sqlQuery + `and max("lastContactedAt") >= '${fromDate}'\n`;
+            countQuery = countQuery + `and "lastContactedAt" >= '${fromDate}'\n`;
         }
 
         if (query.toDate) {
             const toDate = new Date(query.toDate).toISOString();
             sqlQuery = sqlQuery + `and max("lastContactedAt") <= '${toDate}'\n`;
+            countQuery = countQuery + `and "lastContactedAt" <= '${toDate}'\n`;
         }
 
         if (query.isLinkedin !== undefined) {
             sqlQuery = sqlQuery + `and bool_or("hasLinkedin") = ${query.isLinkedin}\n`;
+            countQuery = countQuery + `and "hasLinkedin" = ${query.isLinkedin}\n`;
         }
 
         if (query.isEmail !== undefined) {
             sqlQuery = sqlQuery + `and bool_or("hasEmail") = ${query.isEmail}\n`;
+            countQuery = countQuery + `and "hasEmail" = ${query.isEmail}\n`;
         }
 
         if (query.isEngaged !== undefined) {
             sqlQuery = sqlQuery + `and bool_or("isEngaged") = ${query.isEngaged}\n`;
+            countQuery = countQuery + `and "isEngaged" = ${query.isEngaged}\n`;
         }
 
         if (query.search) {
@@ -170,18 +181,22 @@ export class CommunicationRepository {
             const words = query.search.split(' ').map(word => `'%${word}%'`);
             for (const word of words) {
                 sqlQuery = sqlQuery + `${first ? 'and' : 'or'} string_agg("body",' ') || ' ' || max("name") ilike ${word}\n`;
+                countQuery = countQuery + `${first ? 'and' : 'or'} "body" || ' ' || "name" ilike ${word}\n`;
                 first=false
             }
         }
 
-        sqlQuery = sqlQuery + `order by max("lastContactedAt") ${+query.orderBy === 1 ? 'asc' : 'desc'}\n`;
+        const orderBy = query.orderBy === 1 ? 'asc' : 'desc';
+        sqlQuery = sqlQuery + `order by max("lastContactedAt") ${orderBy}\n`;
         sqlQuery = sqlQuery + `limit ${query.limit} offset ${(query.page - 1) * query.limit}`;
 
         console.log(query);
         console.log(sqlQuery);
 
         const result = await this.dataSource.query(sqlQuery);
-        return result.map(item => ({
+        const countResult = await this.dataSource.query(countQuery);
+
+        const structuredResult = result.map(item => ({
             organizationLeadId: item.organizationLeadId,
             type: item.type,
             classificationType: item.classificationType,
@@ -197,5 +212,10 @@ export class CommunicationRepository {
             toEmail: item.toEmail,
             communicationCount: item.communicationCount
         }));
+
+        return {
+            communications: structuredResult,
+            stats: countResult[0]
+        }
     }
 }
