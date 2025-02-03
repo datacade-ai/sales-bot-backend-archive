@@ -144,8 +144,9 @@ export class LinkedinActionsService {
 
     async processSingleConnection(linkedinUrl: string, uniqueId: string){
         try {
+            const cleanUrl = linkedinUrl.endsWith('/') ? linkedinUrl.slice(0, -1) : linkedinUrl;
             const action = await this.findOrganizationLeadByLinkedinUrl(
-                linkedinUrl,
+                cleanUrl,
                 uniqueId,
                 LinkedinActionType.CONNECT,
                 LinkedinActionStatus.COMPLETED
