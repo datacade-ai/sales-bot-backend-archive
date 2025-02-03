@@ -142,7 +142,7 @@ export class LinkedinActionsService {
         this.eventEmitter.emit(Events.CREATE_COMMUNICATION, data);
     }
 
-    async processSingleConnection(linkedinUrl: string, uniqueId: string){
+    async processingleConnection(linkedinUrl: string, uniqueId: string){
         try {
             const cleanUrl = linkedinUrl.endsWith('/') ? linkedinUrl.slice(0, -1) : linkedinUrl;
             const action = await this.findOrganizationLeadByLinkedinUrl(
@@ -170,7 +170,7 @@ export class LinkedinActionsService {
 
     async processConnection(input: ProcessLinkedinConnectionDto) {
         const { linkedinUrls, uniqueId } = input;
-        await Promise.all(linkedinUrls.map(url => this.processSingleConnection(url, uniqueId)));
+        await Promise.all(linkedinUrls.map(url => this.processingleConnection(url, uniqueId)));
     }
 
     async markAsWaitingByIds(ids: number[]){
