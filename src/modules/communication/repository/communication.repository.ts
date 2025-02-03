@@ -139,38 +139,45 @@ export class CommunicationRepository {
         const userOrganizationIdsList = userOrganizationIds.map(id => `'${id}'`).join(', ');
         let sqlQuery = queryString.replace(':userOrganizationIds', `${userOrganizationIdsList}`);
         
-        if (query.search) {
-            sqlQuery = sqlQuery + `and "searchField" ilike '%${query.search}%'\n`;
-        }
-
         if (query.classifications) {
-            sqlQuery = sqlQuery + `and "classificationType" in (${query.classifications.map(classification => `'${classification}'`).join(', ')})\n`;
+            sqlQuery = sqlQuery + `and max("classificationType") in (${query.classifications.split(',').map(classification => `${classification}`).join(', ')})\n`;
         }
 
         if (query.fromDate) {
-            sqlQuery = sqlQuery + `and "createdAt" >= '${query.fromDate}'\n`;
+            const fromDate = new Date(query.fromDate).toISOString();
+            sqlQuery = sqlQuery + `and max("lastContactedAt") >= '${fromDate}'\n`;
         }
 
         if (query.toDate) {
-            sqlQuery = sqlQuery + `and "createdAt" <= '${query.toDate}'\n`;
+            const toDate = new Date(query.toDate).toISOString();
+            sqlQuery = sqlQuery + `and max("lastContactedAt") <= '${toDate}'\n`;
         }
 
         if (query.isLinkedin !== undefined) {
-            sqlQuery = sqlQuery + `and "hasLinkedin" = ${query.isLinkedin}\n`;
+            sqlQuery = sqlQuery + `and bool_or("hasLinkedin") = ${query.isLinkedin}\n`;
         }
 
         if (query.isEmail !== undefined) {
-            sqlQuery = sqlQuery + `and "hasEmail" = ${query.isEmail}\n`;
+            sqlQuery = sqlQuery + `and bool_or("hasEmail") = ${query.isEmail}\n`;
         }
 
         if (query.isEngaged !== undefined) {
-            sqlQuery = sqlQuery + `and "isEngaged" = ${query.isEngaged}\n`;
+            sqlQuery = sqlQuery + `and bool_or("isEngaged") = ${query.isEngaged}\n`;
         }
 
-        sqlQuery = sqlQuery + 'group by "organizationLeadId"\n';
-        sqlQuery = sqlQuery + `order by "lastContactedAt" ${query.orderBy === 1 ? 'asc' : 'desc'}\n`;
+        if (query.search) {
+            let first=true
+            const words = query.search.split(' ').map(word => `'%${word}%'`);
+            for (const word of words) {
+                sqlQuery = sqlQuery + `${first ? 'and' : 'or'} string_agg("body",' ') || ' ' || max("name") ilike ${word}\n`;
+                first=false
+            }
+        }
+
+        sqlQuery = sqlQuery + `order by max("lastContactedAt") ${+query.orderBy === 1 ? 'asc' : 'desc'}\n`;
         sqlQuery = sqlQuery + `limit ${query.limit} offset ${(query.page - 1) * query.limit}`;
 
+        console.log(query);
         console.log(sqlQuery);
 
         const result = await this.dataSource.query(sqlQuery);
