@@ -1,4 +1,4 @@
-import {  Body, Controller, Get,Logger,ParseArrayPipe,Post, Query, UseGuards, UsePipes, ValidationPipe } from '@nestjs/common';
+import {  Body, Controller, Get,Logger,Param,ParseArrayPipe,Post, Query, UseGuards, UsePipes, ValidationPipe } from '@nestjs/common';
 import { GoogleAuthGuard } from './guards/googleAuth.guard';
 import { EmailService } from './email.service';
 // import { EmailDto } from './dto/email.dto';
@@ -67,48 +67,6 @@ export class MailController {
     return {message: "Mailbox Sucessfully added"}
   }
 
-  // @Role([ Roles.SUPER_USER, Roles.ORGANIZATION_OWNER, Roles.ORGANIZATION_MEMBER, Roles.ORGANIZATION_ADMIN ])
-  // @Post('send-email')
-  // async sendEmail(
-  //   @UserOrganization() userOrganization:UserOrganizations,
-  //   @Body() requestEmailDto:RequestUpdateMessageDto,
-  // ) {
-  //   let generatedMessage:GenerateMessage;
-
-  //   const campaignId = await this.generatedMessageService.getCurrentCampaignFromGeneratedMessage(requestEmailDto.generatedMessageId);
-  //   const mailbox = await this.threadManagerService.getNextMailbox(userOrganization.id, campaignId);
-  //   if (!requestEmailDto.generatedMessageId){
-  //       throw new BadRequestException('generatedMessageId is required');
-  //   } 
-
-  //   if (!mailbox){
-  //     throw new BadRequestException('No available mailboxes! please add a mailbox or try again later');
-  //   }
-
-  //   if (requestEmailDto.isEdited){
-  //       generatedMessage = await this.generatedMessageService.updateMessages(requestEmailDto);
-  //       this.logger.debug(`GeneratedMessage updated new id: ${generatedMessage.id}, old id: ${requestEmailDto.generatedMessageId}`);
-  //   } else {
-  //       generatedMessage = await this.generatedMessageService.getGeneratedMessageById(requestEmailDto.generatedMessageId);
-  //   }
-    
-  //   const emailDto:EmailDto = {
-  //       to: generatedMessage.lead.email,
-  //       subject: generatedMessage.subject,
-  //       message: generatedMessage.body,
-  //       generatedMessage: generatedMessage
-  //   }
-
-  //   try {
-  //     await this.emailService.sendEmail(mailbox.id,emailDto);
-  //     return {message: "Email sent successfully"}
-  //   } catch (error) {
-  //     this.logger.error(error.message);
-  //     this.logger.error(error.stack);
-  //     throw new BadRequestException('Failed to send email');
-  //   }
-  // }
-
   @Role([ Roles.SUPER_USER, Roles.ORGANIZATION_OWNER, Roles.ORGANIZATION_MEMBER, Roles.ORGANIZATION_ADMIN ])
   @Get('get-mailboxes')
   async getMailboxes(
@@ -151,20 +109,23 @@ export class MailController {
     return this.mailService.setMailboxActive(organization,setMailboxActiveDto);
   }
 
-  // @Role([ Roles.SUPER_USER, Roles.ORGANIZATION_OWNER, Roles.ORGANIZATION_MEMBER, Roles.ORGANIZATION_ADMIN ])
-  // @Post('reply')
-  // async replyEmail(
-  //   @Organization() organization:Organizations,
-  //   @Body() replyEmailDto:ReplyEmailDto
-  // ) {
-  //   // return this.threadManagerService.replyToThread(replyEmailDto);
-  // }
-
   @Role([ Roles.SUPER_USER, Roles.ORGANIZATION_OWNER, Roles.ORGANIZATION_MEMBER, Roles.ORGANIZATION_ADMIN ])
   @Post('mark-as-read')
   async markAsRead(
     @Query("threadId") threadId: string
   ) {
     return this.threadManagerService.markAsRead(threadId);
+  }
+
+  @Role([ Roles.SUPER_USER, Roles.ORGANIZATION_OWNER, Roles.ORGANIZATION_MEMBER, Roles.ORGANIZATION_ADMIN ])
+  @Post('delete-mailbox/:mailboxId')
+  async deleteMailbox(@Param("mailboxId") mailboxId: number){
+    return this.mailService.deleteMailbox(mailboxId);
+  }
+
+  @Role([ Roles.SUPER_USER, Roles.ORGANIZATION_OWNER, Roles.ORGANIZATION_MEMBER, Roles.ORGANIZATION_ADMIN ])
+  @Get('get-campaign-count/:mailboxId')
+  async getCampaignCount(@Param("mailboxId") mailboxId: number){
+    return this.mailService.getCampaignCount(mailboxId);
   }
 }

@@ -28,6 +28,7 @@ import { PaginationDto } from "../common/dto/pagination-dto";
 import { Logger } from "@nestjs/common";
 import { ScheduleStatus } from "../schedule-mail/enum/schedule-status.enum";
 import { LinkedinActionStatus } from "../linkedin/entities/linkedin-actions.entity";
+import { CommunicationService } from "../communication/service/communication.service";
 
 
 @Injectable()
@@ -46,7 +47,9 @@ export class LeadManagementService {
 
         private readonly leadRepository: LeadRepository,
 
-        private readonly organizationLeadRepositoryService: OrganizationLeadRepository
+        private readonly organizationLeadRepositoryService: OrganizationLeadRepository,
+
+        private readonly communicationService: CommunicationService
     ) {}
 
     async getOrganizationLeadsByUserOrganizationIdsWithScheduledContent(userOrganizationIds: number[],query: PaginateQuery) {
@@ -197,7 +200,7 @@ export class LeadManagementService {
             return paginated
         }
 
-        const communications = await this.getCommunicationHistoryBulk(organizationLeadIds)
+        const communications = await this.communicationService.getCommunicationSkeleton(organizationLeadIds)
         const transformedData:Promise<ReturnLeadGridDto>[] = paginated.data.map(async (item) => {
                 return {
                     isDiscarded: item.isDiscarded,
