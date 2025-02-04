@@ -22,6 +22,7 @@ import { MailService } from "src/modules/mail/mail.service";
 import { CommunicationService } from "src/modules/communication/service/communication.service";
 import { PaginateQuery } from "nestjs-paginate";
 import { ScheduledContentDto, ScheduledMailDto } from "../dto/scheduled-mail.dto";
+import { PaginationDto } from "../dto/pagination.dto";
 
 @Injectable()
 export class ScheduleMailService {
@@ -244,5 +245,9 @@ export class ScheduleMailService {
                 this.logger.log(`Sent messages: ${sent}`)
             }
         }
+    }
+
+    async getPaginatedScheduledMessagesByUserOrganizationIds(userOrganizationIds: number[],query: PaginationDto){
+        return this.scheduleRepository.getScheduledMessagesByUserOrganizationIds(userOrganizationIds,query);
     }
 }
