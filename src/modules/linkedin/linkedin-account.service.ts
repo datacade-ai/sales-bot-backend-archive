@@ -138,4 +138,8 @@ export class LinkedinAccountService {
     async activateDeactivateLinkedinAccount(accountId: number){
         return this.linkedinAccountRepository.activateDeactivateLinkedinAccount(accountId);
     }
+
+    async getLinkedinAccountByUserOrganizationId(userOrganizationIds:number[],campaignId?:number){
+        return this.linkedinAccountRepository.getLinkedinAccountByUserOrganizationId(userOrganizationIds,campaignId);
+    }
 }

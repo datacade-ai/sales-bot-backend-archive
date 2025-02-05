@@ -334,4 +334,8 @@ export class MailService {
         })
         return campaigns
     }
+
+    async getMailboxByUserOrganizationIds(userOrganizationIds:number[],campaignId?:number){
+        return this.mailboxAccountRepositoryService.findMailboxesByUserOrganizationId(userOrganizationIds,campaignId);
+    }
 }

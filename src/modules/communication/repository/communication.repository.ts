@@ -64,6 +64,27 @@ export class CommunicationRepository {
             });
     }
 
+    async findCommunicationsByThreadIdAndUserOrganizationIds(threadId: string,userOrganizationIds:number[]): Promise<CommunicationEntity> {
+        return this.communicationRepository
+            .createQueryBuilder('communication')
+            .select([
+                'communication.mailboxId',
+                'communication.subject',
+                'lead.email',
+                'lead.id',
+                'organizationLead.id'
+            ])
+            .innerJoin('communication.organizationLead', 'organizationLead')
+            .innerJoin('organizationLead.lead', 'lead')
+            .where("communication.metadata->>'threadId' = :threadId", { threadId })
+            .andWhere('organizationLead.userOrganizationId IN (:...userOrganizationIds)', { userOrganizationIds })
+            .orderBy('communication.createdAt', 'DESC')
+            .getOne()
+            .catch(error => {
+                throw new BadRequestException(error.message)
+            });
+    }
+
     async findCommunicationsBySenderAndRecipient(
         senderEmail: string,
         recipientEmail: string

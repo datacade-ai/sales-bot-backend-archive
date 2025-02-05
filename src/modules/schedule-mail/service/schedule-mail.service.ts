@@ -23,6 +23,7 @@ import { CommunicationService } from "src/modules/communication/service/communic
 import { PaginateQuery } from "nestjs-paginate";
 import { ScheduledContentDto, ScheduledMailDto } from "../dto/scheduled-mail.dto";
 import { PaginationDto } from "../dto/pagination.dto";
+import { ReplyEmailDto } from "src/modules/mail/dto/reply-email.dto";
 
 @Injectable()
 export class ScheduleMailService {
@@ -249,5 +250,24 @@ export class ScheduleMailService {
 
     async getPaginatedScheduledMessagesByUserOrganizationIds(userOrganizationIds: number[],query: PaginationDto){
         return this.scheduleRepository.getScheduledMessagesByUserOrganizationIds(userOrganizationIds,query);
+    }
+
+    async sendReplyToMessages(userOrganizationIds: number[],body: ReplyEmailDto){
+        const { threadId, reply } = body;
+
+        const communication = await this.communicationService.getCommunicationByThreadId(userOrganizationIds,threadId)
+
+        if (!communication){
+            throw new BadRequestException('Communication not found');
+        }
+
+        const emailDto:EmailDto = {
+            to: communication.organizationLead.lead.email,
+            subject: communication.subject,
+            message: reply,
+            threadId: threadId
+        }
+
+        await this.emailService.sendEmail(communication.mailboxId,emailDto);
     }
 }

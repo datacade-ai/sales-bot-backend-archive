@@ -12,12 +12,16 @@ import { CampaignListenerService } from './listners/campagin.listner';
 import { CampaignMailbox } from './entities/campaign-mailbox.entity';
 import { MailModule } from '../mail/mail.module';
 import { LinkedinModule } from '../linkedin/linkedin.module';
+import { CampaignRepository } from './repository/campaign.repository';
+import { CampaignAnalyticsService } from './service/campaign-analytics.service';
+import { LeadManagementModule } from '../lead-management/leadManagement.module';
 
 @Module({
     providers: [
-        // LeadTransaction,
         CampaignsV2Service,
-        CampaignListenerService
+        CampaignListenerService,
+        CampaignRepository,
+        CampaignAnalyticsService
     ],
     controllers: [
         CampaignAIController,
@@ -32,9 +36,13 @@ import { LinkedinModule } from '../linkedin/linkedin.module';
             Persona,
             CampaignMailbox
         ]),
+        forwardRef(()=>LeadManagementModule),
         forwardRef(()=>MailModule),
         LinkedinModule
     ],
-    exports: [ CampaignsV2Service ],
+    exports: [ 
+        CampaignsV2Service,
+        CampaignAnalyticsService
+    ],
 })
 export class CampaignV2Module {}

@@ -1,4 +1,4 @@
-import { Injectable } from "@nestjs/common";
+import { BadRequestException, Injectable } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
 import { In, Repository } from "typeorm";
 import { LinkedinAccount } from "../entities/linkedin-account.entity";
@@ -118,5 +118,18 @@ export class LinkedinAccountRepository {
         return this.linkedinAccountRepository.update(accountId, {
             isActive: status
         });
+    }
+
+    async getLinkedinAccountByUserOrganizationId(userOrganizationIds:number[],campaignId?:number){
+        return this.linkedinAccountRepository.find({
+            where:{
+                userOrganizationId:In(userOrganizationIds),
+                isDeleted:false,
+                isActive:true,
+                ...(campaignId && {  campaigns : { campaignId } })
+            }
+        }).catch((error)=>{
+            throw new BadRequestException(error);
+        })
     }
 }
