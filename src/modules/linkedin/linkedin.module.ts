@@ -1,4 +1,4 @@
-import { Module } from "@nestjs/common";
+import { forwardRef, Module } from "@nestjs/common";
 import { LinkedinController } from "./linkedin.controller";
 import { LinkedinAccountService } from "./linkedin-account.service";
 import { LinkedinAccountRepository } from "./respositories/linkedin-account.repository";
@@ -11,6 +11,7 @@ import { LinkedinActions } from "./entities/linkedin-actions.entity";
 import { LinkedinCampaignService } from "./linkedin-campaign.service";
 import { LinkedinCampaignRepository } from "./respositories/linkedin-campaign.repository";
 import { LinkedinCampaign } from "./entities/linkedin-campaign.entity";
+import { ContentModule } from "../content/content.module";
 @Module({
     controllers:[LinkedinController],
     providers:[
@@ -22,7 +23,10 @@ import { LinkedinCampaign } from "./entities/linkedin-campaign.entity";
         LinkedinCampaignService,
         LinkedinCampaignRepository
     ],
-    imports:[TypeOrmModule.forFeature([LinkedinAccount, LinkedinActions, LinkedinCampaign])],
+    imports:[
+        TypeOrmModule.forFeature([LinkedinAccount, LinkedinActions, LinkedinCampaign]),
+        forwardRef(()=>ContentModule)
+    ],
     exports:[LinkedinAccountService,LinkedinCampaignService,LinkedinActionsService]
 })
 export class LinkedinModule{}
