@@ -179,5 +179,7 @@ export class CommunicationService {
     return this.communicationRepository.getInboxCommunicationsByUserOrganizationIds(userOrganizationIds,query);
   }
 
+  async getCommunicationByThreadId(userOrganizationIds:number[],threadId:string){
+    return this.communicationRepository.findCommunicationsByThreadIdAndUserOrganizationIds(threadId,userOrganizationIds);
+  }
 }
-
