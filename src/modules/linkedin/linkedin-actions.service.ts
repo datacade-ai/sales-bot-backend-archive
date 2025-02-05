@@ -15,6 +15,9 @@ import { ProcessLinkedinConnectionDto, ProcessLinkedinMessageDto } from "./dto/l
 import { Cron, CronExpression } from "@nestjs/schedule";
 import { SendLinkedinMessageDto } from "./dto/send-linkedin-message-dto";
 import { ContentService } from "../content/content.service";
+import { createHash } from "crypto";
+import { CommunicationService } from "../communication/service/communication.service";
+
 @Injectable()
 export class LinkedinActionsService {
     private readonly logger = new Logger(LinkedinActionsService.name);
@@ -23,7 +26,8 @@ export class LinkedinActionsService {
         private readonly linkedinActionsRepository: LinkedinActionsRepository,
         private readonly eventEmitter: EventEmitter2,
         private readonly linkedinCampaignService: LinkedinCampaignService,
-        private readonly contentService: ContentService
+        private readonly contentService: ContentService,
+        private readonly communicationService:CommunicationService
     ) {}
 
     @OnEvent(Events.CREATE_LINKEDIN_ACTION)
@@ -131,10 +135,12 @@ export class LinkedinActionsService {
             LinkedinActionStatus.COMPLETED
         );
 
+        const messageId = this.createMessageHash(action.organizationLeadId, input.linkedinUrl, input.message.content, "input.message.subject", this.getContentType(action.actionType), action.linkedinAccountId);
+
         const data:CreateCommunicationDto = {
             organizationLeadId: action.organizationLeadId,
             metadata: {
-                messageId: uuidv4(),
+                messageId: messageId,
                 linkedinAccountId: action.linkedinAccountId
             },
             body: input.message.content,
@@ -143,6 +149,19 @@ export class LinkedinActionsService {
         }
 
         this.eventEmitter.emit(Events.CREATE_COMMUNICATION, data);
+    }
+
+    createMessageHash(
+        organizationLeadId: number, 
+        linkedinUrl:string,
+        body:string,
+        subject:string,
+        type:ContentType,
+        linkedinAccountId:number
+    ):string{
+        const hash = createHash('md5');
+        hash.update(`${organizationLeadId}-${linkedinUrl}-${body}-${subject}-${type}-${linkedinAccountId}`);
+        return hash.digest('hex');
     }
 
     async processingleConnection(linkedinUrl: string, uniqueId: string){
@@ -154,18 +173,20 @@ export class LinkedinActionsService {
                 LinkedinActionType.CONNECT,
                 LinkedinActionStatus.COMPLETED
             );
+            const messageId = this.createMessageHash(action.organizationLeadId, cleanUrl, action.actionContent.body, action.actionContent.subject, this.getContentType(action.actionType), action.linkedinAccountId);
             const data: CreateCommunicationDto = {
                 organizationLeadId: action.organizationLeadId,
                 metadata: {
-                    messageId: uuidv4(),
+                    messageId: messageId,
                     linkedinAccountId: action.linkedinAccountId
                 },
                 body: action.actionContent.body,
                 type: this.getContentType(action.actionType),
                 isIncoming: true
             };
+
+            await this.communicationService.createCommunication(data)
             await this.eventEmitter.emitAsync(Events.TRIGGER_SUCCESS_NODE_FOR_CONNECTION_MESSAGE, action.organizationLeadId);
-            await this.eventEmitter.emitAsync(Events.CREATE_COMMUNICATION, data);
         } catch (error) {
             console.log("error->",error);
         }

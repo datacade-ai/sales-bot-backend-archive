@@ -24,7 +24,6 @@ import { LeadManagementModule } from '../lead-management/leadManagement.module';
     PersonalityService,
     LanguageService,
     AiCommunicationsService,
-    
     ContentRepository,
     LanguageRepository,
     PersonalityRepository,
