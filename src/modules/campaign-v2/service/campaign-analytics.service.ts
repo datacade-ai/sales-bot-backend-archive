@@ -2,8 +2,7 @@ import { Injectable, Logger} from "@nestjs/common";
 import { CampaignAnalyticsDto, LeadsReachedOnEmailDto, LeadsReachedOnLinkedinAndEmailDto, LeadsReachedOnLinkedinDto } from "../dto/campaign-anaylytics.dto";
 import { ClassificationType } from "../../content/enums/classfication-type.enum";
 import { CampaignRepository } from "../repository/campaign.repository";
-import { ContentType } from "../entities/campaign.enum";
-import { ContentEntity, ContentStatus } from "src/modules/content/entities/content.entity";
+import { ContentEntity, ContentStatus, ContentType } from "src/modules/content/entities/content.entity";
 import { ScheduleStatus } from "src/modules/schedule-mail/enum/schedule-status.enum";
 import { LinkedinActionStatus } from "src/modules/linkedin/entities/linkedin-actions.entity";
 import { CommunicationEntity } from "src/modules/communication/entity/communication.entity";
@@ -105,7 +104,7 @@ export class CampaignAnalyticsService {
         stats: CommunicationStats
     ): void {
         const { startDate, endDate } = dateRange;
-        
+
         if (startDate && endDate && (communication.createdAt < startDate || communication.createdAt > endDate)) {
             return;
         }
