@@ -1,4 +1,4 @@
-import { Module } from '@nestjs/common';
+import { Module, forwardRef } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { CommunicationEntity } from './entity/communication.entity';
 import { CommunicationRepository } from './repository/communication.repository';
@@ -12,7 +12,7 @@ import { CommunicationController } from './controller/communication.controller';
         TypeOrmModule.forFeature([
             CommunicationEntity
         ]),
-        ContentModule
+        forwardRef(() => ContentModule)
     ],
     controllers: [
         CommunicationController  

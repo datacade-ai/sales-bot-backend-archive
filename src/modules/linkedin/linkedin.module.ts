@@ -12,6 +12,7 @@ import { LinkedinCampaignService } from "./linkedin-campaign.service";
 import { LinkedinCampaignRepository } from "./respositories/linkedin-campaign.repository";
 import { LinkedinCampaign } from "./entities/linkedin-campaign.entity";
 import { ContentModule } from "../content/content.module";
+import { CommunicationModule } from "../communication/communication.module";
 @Module({
     controllers:[LinkedinController],
     providers:[
@@ -25,7 +26,8 @@ import { ContentModule } from "../content/content.module";
     ],
     imports:[
         TypeOrmModule.forFeature([LinkedinAccount, LinkedinActions, LinkedinCampaign]),
-        forwardRef(()=>ContentModule)
+        forwardRef(()=>ContentModule),
+        CommunicationModule
     ],
     exports:[LinkedinAccountService,LinkedinCampaignService,LinkedinActionsService]
 })

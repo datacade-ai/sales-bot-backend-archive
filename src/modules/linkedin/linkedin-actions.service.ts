@@ -16,6 +16,7 @@ import { Cron, CronExpression } from "@nestjs/schedule";
 import { SendLinkedinMessageDto } from "./dto/send-linkedin-message-dto";
 import { ContentService } from "../content/content.service";
 import { createHash } from "crypto";
+import { CommunicationService } from "../communication/service/communication.service";
 
 @Injectable()
 export class LinkedinActionsService {
@@ -25,7 +26,8 @@ export class LinkedinActionsService {
         private readonly linkedinActionsRepository: LinkedinActionsRepository,
         private readonly eventEmitter: EventEmitter2,
         private readonly linkedinCampaignService: LinkedinCampaignService,
-        private readonly contentService: ContentService
+        private readonly contentService: ContentService,
+        private readonly communicationService:CommunicationService
     ) {}
 
     @OnEvent(Events.CREATE_LINKEDIN_ACTION)
@@ -182,8 +184,9 @@ export class LinkedinActionsService {
                 type: this.getContentType(action.actionType),
                 isIncoming: true
             };
+
+            await this.communicationService.createCommunication(data)
             await this.eventEmitter.emitAsync(Events.TRIGGER_SUCCESS_NODE_FOR_CONNECTION_MESSAGE, action.organizationLeadId);
-            await this.eventEmitter.emitAsync(Events.CREATE_COMMUNICATION, data);
         } catch (error) {
             console.log("error->",error);
         }
