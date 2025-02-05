@@ -172,4 +172,16 @@ export class ContentService {
             message: "Content updated successfully"
         }
     }
+
+    async createManualLinkedinMessage(organizationLeadId: number, message: string){
+        const newContent:CreateContentDto = {
+            organizationLeadId,
+            subject:"",
+            body: message,
+            type: ContentType.LINKEDIN_MANUAL_MESSAGE,
+            order: 0,
+            status: ContentStatus.IN_WORKFLOW
+        }
+        return this.contentRepository.createContent(newContent);
+    }
 }

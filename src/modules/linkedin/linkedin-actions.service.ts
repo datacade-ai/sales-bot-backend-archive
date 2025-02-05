@@ -13,6 +13,8 @@ import { LinkedinCampaign } from "./entities/linkedin-campaign.entity";
 import { LinkedinAccount } from "./entities/linkedin-account.entity";
 import { ProcessLinkedinConnectionDto, ProcessLinkedinMessageDto } from "./dto/linkedin-incomming.dto";
 import { Cron, CronExpression } from "@nestjs/schedule";
+import { SendLinkedinMessageDto } from "./dto/send-linkedin-message-dto";
+import { ContentService } from "../content/content.service";
 @Injectable()
 export class LinkedinActionsService {
     private readonly logger = new Logger(LinkedinActionsService.name);
@@ -20,7 +22,8 @@ export class LinkedinActionsService {
     constructor(
         private readonly linkedinActionsRepository: LinkedinActionsRepository,
         private readonly eventEmitter: EventEmitter2,
-        private readonly linkedinCampaignService: LinkedinCampaignService
+        private readonly linkedinCampaignService: LinkedinCampaignService,
+        private readonly contentService: ContentService
     ) {}
 
     @OnEvent(Events.CREATE_LINKEDIN_ACTION)
@@ -175,6 +178,24 @@ export class LinkedinActionsService {
 
     async markAsWaitingByIds(ids: number[]){
         await this.linkedinActionsRepository.markAsWaitingByIds(ids);
+    }
+
+    async sendLinkedinMessage(input: SendLinkedinMessageDto){
+        const action = await this.linkedinActionsRepository.getLatestActionByOrganizationLeadId(input.organizationLeadId);
+        const newContent = await this.contentService.createManualLinkedinMessage(input.organizationLeadId, input.message);
+        
+        if(!action){
+            throw new Error("No action found for organization lead");
+        }
+
+        const newAction:CreateLinkedinActionsDto = {
+            organizationLeadId: input.organizationLeadId,
+            actionType: LinkedinActionType.MESSAGE,
+            campaignId: action.campaignId,
+            actionContentId: newContent.id
+        }
+
+        await this.createLinkedinAction(newAction);
     }
 
 }
