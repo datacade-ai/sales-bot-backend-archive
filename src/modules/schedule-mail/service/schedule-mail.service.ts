@@ -261,6 +261,7 @@ export class ScheduleMailService {
             throw new BadRequestException('Communication not found');
         }
 
+        const  { mailboxId } = communication;
         const emailDto:EmailDto = {
             to: communication.organizationLead.lead.email,
             subject: communication.subject,
@@ -268,6 +269,21 @@ export class ScheduleMailService {
             threadId: threadId
         }
 
-        await this.emailService.sendEmail(communication.mailboxId,emailDto);
+        const response = await this.emailService.sendEmail(communication.mailboxId,emailDto);
+
+        const communicationData: CreateCommunicationDto = {
+            organizationLeadId: communication.organizationLead.id,
+            metadata: {
+                messageId: response.messageId,
+                threadId: response.threadId,
+                mailboxId: mailboxId
+            },
+            body: reply,
+            type: ContentType.EMAIL,
+            isIncoming: false,
+            subject: communication.subject
+        }
+        
+        await this.communicationService.createCommunication(communicationData);
     }
 }
