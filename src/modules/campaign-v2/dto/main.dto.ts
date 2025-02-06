@@ -65,6 +65,6 @@ export class MainCampaignDto {
 
     @ApiProperty({ type: Number })
     @IsNumber()
-    @IsNotEmpty()
+    @IsOptional()
     totalEstimatedLeads: number;
 }
