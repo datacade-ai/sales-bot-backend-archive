@@ -43,6 +43,7 @@ export class WorkflowOrganizationLeadService{
 
         await this.workflowOrganizationLeadRepository.createOrganizationLeadWorkflow(organizationLeadWorkflow)
         this.eventEmitter.emit(Events.CHANGE_CONTENT_TO_IN_WORKFLOW, organizationLeadId)
+        this.eventEmitter.emit(Events.MARK_LEAD_AS_IN_WORKFLOW, organizationLeadId)
         this.logger.log(`Workflow started successfully for organization lead ${organizationLeadId}`);
     }
 
