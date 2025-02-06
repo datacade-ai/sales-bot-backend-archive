@@ -167,8 +167,6 @@ export class ScheduleMailRepository {
             return {
                 scheduledMessages: queryResult.map(item => {
                     item.search = null
-                    item.body = null
-                    item.subject = null
                     return item
                 }),
                 stats: count
