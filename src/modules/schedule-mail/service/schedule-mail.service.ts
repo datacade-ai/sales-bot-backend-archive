@@ -68,14 +68,18 @@ export class ScheduleMailService {
         const timezonesInState = cityTimezone.findFromCityStateProvince(country);
         const cities = timezonesInState.map(timezone => timezone.city);
         var timezone:cityTimezone.CityData[];
-        
+
         if (city){
             const fuse = new Fuse(cities, { includeScore: true });
             const result = fuse.search(city);
-            timezone = timezonesInState.filter(timezone => timezone.city === result[0].item);
-        } else {
-            timezone = timezonesInState;
+            if (result.length > 0){
+                timezone = timezonesInState.filter(timezone => timezone.city === result[0].item);
+            }
+             else {
+                timezone = timezonesInState;
+            }
         }
+
         return timezone[0].timezone
     }
 
