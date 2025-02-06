@@ -95,11 +95,11 @@ export class WorkflowOrganizationLeadService{
 
     async triggerNextNode(organizationLeadWorkflow:OrganizationLeadWorkflow , edge:TreeEdge ){
         this.logger.log(`Triggering next node for organization lead ${organizationLeadWorkflow.organizationLeadId} with edge ${edge}`);
-        const nextNodeId = edge === TreeEdge.YES 
-            ? organizationLeadWorkflow.workflow.onSuccess?.id || null
-            : organizationLeadWorkflow.workflow.onFailure?.id || null
+        const nextNode = edge === TreeEdge.YES 
+            ? organizationLeadWorkflow.workflow.onSuccess || null
+            : organizationLeadWorkflow.workflow.onFailure || null
 
-        if(!nextNodeId){
+        if( ! nextNode ){
             this.logger.log(`Workflow completed for organization lead ${organizationLeadWorkflow.organizationLeadId}`);
             await this.workflowOrganizationLeadRepository.updateByOrganizationLeadId(organizationLeadWorkflow.organizationLeadId, { 
                 status:OrganizationLeadWorkflowStatus.COMPLETED
@@ -108,11 +108,12 @@ export class WorkflowOrganizationLeadService{
         }
 
         await this.workflowOrganizationLeadRepository.updateByOrganizationLeadId(organizationLeadWorkflow.organizationLeadId, { 
-           workflowId: nextNodeId,
+           workflowId: nextNode.id,
            status:OrganizationLeadWorkflowStatus.NOT_STARTED,
-           executionTime: new Date(Date.now() + organizationLeadWorkflow.workflow.delayTime * 1000),
+           executionTime: new Date(Date.now() + nextNode.delayTime * 1000),
            maxWaitTime: null
         } )
+        
         this.logger.log(`Successfully moved to next node for organization lead ${organizationLeadWorkflow.organizationLeadId}`);
         return 
     }
