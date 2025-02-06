@@ -566,4 +566,11 @@ export class LeadManagementService {
 
         return organizationLeads.map(organizationLead=>organizationLead.lead.referenceId)
     }
+
+    @OnEvent(Events.MARK_LEAD_AS_IN_WORKFLOW)
+    async markLeadAsInWorkflow(organizationLeadId:number){
+        await this.organizationLeadRepository.update(organizationLeadId,{
+            leadStatus: LeadStatus.IN_WORKFLOW
+        })
+    }
 }
