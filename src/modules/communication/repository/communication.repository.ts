@@ -211,6 +211,9 @@ export class CommunicationRepository {
         sqlQuery = sqlQuery + `order by max("lastContactedAt") ${orderBy}\n`;
         sqlQuery = sqlQuery + `limit ${query.limit} offset ${(query.page - 1) * query.limit}`;
 
+
+        console.log(sqlQuery)
+        
         const result = await this.dataSource.query(sqlQuery);
         const countResult = await this.dataSource.query(countQuery);
 
