@@ -4,7 +4,6 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { In, Repository } from 'typeorm';
 import { MailboxAccountDto } from './dto/mail.dto';
 import { Hosts } from './entities/mailHosts.enum';
-import { ThreadManagerService } from './meassage-storage/threadManager.service';
 import { Organizations } from '../organization/entities/organization.entity';
 import { SetMailboxActiveDto } from './dto/mailbox-active.dto';
 import { MailboxStatus } from './dto/mailbox-status.dto';
@@ -28,9 +27,6 @@ export class MailService {
     constructor(
         @InjectRepository(MailboxAccount)
         private readonly mailboxAccountRepository: Repository<MailboxAccount>,
-
-        @Inject(forwardRef(() => ThreadManagerService))
-        private readonly threadManagerService: ThreadManagerService,
 
         private readonly mailboxAccountRepositoryService: MailboxAccountRepository,
 
@@ -56,7 +52,8 @@ export class MailService {
             const mailboxAccount = this.mailboxAccountRepository.create(mailboxAccountDto);
             newMailboxAccount = await this.mailboxAccountRepository.save(mailboxAccount)
         } else {
-            await this.mailboxAccountRepository.update(existingMailbox.id, mailboxAccountDto);
+            const mailboxEntityToUpdate : Partial<MailboxAccount> = {...mailboxAccountDto,isDeleted:false}
+            await this.mailboxAccountRepository.update(existingMailbox.id, mailboxEntityToUpdate);
             newMailboxAccount = await this.mailboxAccountRepository.findOne({where: {id:existingMailbox.id}})
         }
 
@@ -133,21 +130,6 @@ export class MailService {
             where: { id },
             relations: ["organization", "campaignMailboxes", "campaignMailboxes.campaign"]
         });
-    }
-
-    async getMailboxAndValidate(id: number): Promise<MailboxAccount> {
-        const mailbox = await this.mailboxAccountRepository.findOne({
-            where: { id },
-            relations:{
-                baseColumn:true
-            }
-        });
-        if (!mailbox) {
-            throw new Error('Mailbox not found');
-        }
-        await this.threadManagerService.validateMailboxes([ mailbox.id ],mailbox.baseColumn.userOrganizationId);
-
-        return mailbox;
     }
 
     async setMailboxSignature(organization:Organizations,id: number, signature: string) {
@@ -351,5 +333,9 @@ export class MailService {
             }
         })
         return campaigns
+    }
+
+    async getMailboxByUserOrganizationIds(userOrganizationIds:number[],campaignId?:number){
+        return this.mailboxAccountRepositoryService.findMailboxesByUserOrganizationId(userOrganizationIds,campaignId);
     }
 }

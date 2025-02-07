@@ -62,4 +62,9 @@ export class MainCampaignDto {
     @IsNumber()
     @IsNotEmpty()
     workflowId: number;
+
+    @ApiProperty({ type: Number })
+    @IsNumber()
+    @IsOptional()
+    totalEstimatedLeads: number;
 }

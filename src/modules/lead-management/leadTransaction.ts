@@ -72,6 +72,8 @@ export class LeadTransaction {
                     lead: organizationLead.lead
                 });
             
+            this.eventEmitter.emit(Events.UPDATE_LEAD_GENERATION_COUNT, organizationLead.campaignId)
+            
             return await this.generateResearch(queryRunner,organizationLead.id);
         } catch (error) {
             await queryRunner.rollbackTransaction();

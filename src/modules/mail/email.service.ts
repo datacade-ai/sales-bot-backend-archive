@@ -2,11 +2,9 @@ import { Injectable,Inject, Logger, forwardRef } from "@nestjs/common";
 import { MailService } from "./mail.service";
 import { EmailDto } from "./dto/email.dto";
 import { Hosts } from "./entities/mailHosts.enum";
-import { GraphProvider } from "./outlook/graph.provider";
 import { EmailSentResponse } from "./outlook/dto/email-sent-response.dto";
 import { EventEmitter2, OnEvent } from "@nestjs/event-emitter";
 import { Events } from "src/events/events.enum";
-// import { GeneratedMessageService } from "../generated-email-management/generatedMessage.service";
 import { IEmailServerAPI } from "./interfaces/EmailServerAPI.interface";
 import { MailboxAccount } from "./entities/mailboxAccount.entity";
 import { MailServiceFactory } from "./mail-service-factory";
@@ -23,14 +21,8 @@ export class EmailService {
         @Inject(forwardRef(() => MailService))
         private readonly mailService: MailService,
 
-        @Inject(GraphProvider)
-        private readonly graphProvider: GraphProvider,
-
         @Inject(EventEmitter2)
         private readonly eventEmitter: EventEmitter2,
-
-        // @Inject(forwardRef(() => GeneratedMessageService))
-        // private readonly generatedMessageService: GeneratedMessageService,
 
         private readonly mailServiceFactory: MailServiceFactory,
 
@@ -64,7 +56,7 @@ export class EmailService {
         if (mailboxAccount.host === Hosts.GMAIL) {
             return this.mailServiceFactory.getMailServiceProvider(mailboxAccount);
         } else if (mailboxAccount.host === Hosts.OUTLOOK) {
-            return this.graphProvider;
+            // return this.graphProvider;
         }
     }
 

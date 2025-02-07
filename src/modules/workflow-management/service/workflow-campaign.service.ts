@@ -4,6 +4,8 @@ import { Events } from "src/events/events.enum";
 import { ConnectCampaignWorkflowDto } from "../dto/connect-campaign-workflow.dto";
 import { OnEvent } from "@nestjs/event-emitter";
 import { WorkflowManagementService } from "./workflow-management.service";
+import { NodeDto, WorkflowDto } from "../dto/create-workflow.dto";
+import { Workflow } from "../entities/workflow.entity";
 
 @Injectable()
 export class WorkflowCampaignService{
@@ -24,5 +26,50 @@ export class WorkflowCampaignService{
 
     async getWorkflowByCampaignId(campaignId:number){
         return this.workflowCampaignRepository.getWorkflowByCampaignId(campaignId)
+    }
+
+
+    async buildNodeStructure(currentWorkflow: Workflow): Promise<NodeDto> {
+        if (!currentWorkflow) return null;
+
+        const node: NodeDto = {
+            uniqueId: currentWorkflow.uniqueId,
+            isStartingNode: currentWorkflow.isStartingNode,
+            type: currentWorkflow.type,
+            waitTime: currentWorkflow.waitTime,
+            delayTime: currentWorkflow.delayTime,
+            onSuccessId: currentWorkflow.onSuccessId,
+            onFailureId: currentWorkflow.onFailureId,
+            onSuccess: null,
+            onFailure: null
+        };
+
+        if (currentWorkflow.onSuccessId) {
+            const successWorkflow = await this.workflowManagementService.getWorkflowByUniqueId( currentWorkflow.onSuccessId );
+            node.onSuccess = await this.buildNodeStructure(successWorkflow);
+        }
+
+        if (currentWorkflow.onFailureId) {
+            const failureWorkflow = await this.workflowManagementService.getWorkflowByUniqueId( currentWorkflow.onFailureId );
+            node.onFailure = await this.buildNodeStructure(failureWorkflow);
+        }
+
+        return node;
+    };
+
+    async getWorkflowFromCampaignId(campaignId: number): Promise<WorkflowDto> {
+        const { workflow: startingWorkflow } = await this.getWorkflowByCampaignId(campaignId);
+        
+        const rootNode = await this.buildNodeStructure(startingWorkflow);
+
+        const collectNodes = (node: NodeDto): NodeDto[] => {
+            if (!node) return [];
+            return [node, ...collectNodes(node.onSuccess), ...collectNodes(node.onFailure)];
+        };
+
+        return {
+            startNodeId: startingWorkflow.id.toString(),
+            nodes: collectNodes(rootNode)
+        };
     }
 }

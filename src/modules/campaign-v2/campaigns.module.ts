@@ -6,20 +6,22 @@ import { Campaign } from './entities/campaigns.entity';
 import { CampaignDetails } from './entities/campaignsDetails.entity';
 import { CampaignSettings } from './entities/campaignSetting.entity';
 import { SearchParameters } from './entities/campaignsSearchParams.entity';
-import { LeadManagementModule } from '../lead-management/leadManagement.module';
-// import { GeneratedEmailManagementModule } from '../generated-email-management/generatedMessageManagement.module';
 import { CampaignsV2Service } from './campaignsv2.service';
 import { Persona } from './entities/personas.entity';
 import { CampaignListenerService } from './listners/campagin.listner';
 import { CampaignMailbox } from './entities/campaign-mailbox.entity';
 import { MailModule } from '../mail/mail.module';
 import { LinkedinModule } from '../linkedin/linkedin.module';
+import { CampaignRepository } from './repository/campaign.repository';
+import { CampaignAnalyticsService } from './service/campaign-analytics.service';
+import { LeadManagementModule } from '../lead-management/leadManagement.module';
 
 @Module({
     providers: [
-        // LeadTransaction,
         CampaignsV2Service,
-        CampaignListenerService
+        CampaignListenerService,
+        CampaignRepository,
+        CampaignAnalyticsService
     ],
     controllers: [
         CampaignAIController,
@@ -35,10 +37,12 @@ import { LinkedinModule } from '../linkedin/linkedin.module';
             CampaignMailbox
         ]),
         forwardRef(()=>LeadManagementModule),
-        // forwardRef(()=>GeneratedEmailManagementModule),
         forwardRef(()=>MailModule),
         LinkedinModule
     ],
-    exports: [ CampaignsV2Service ],
+    exports: [ 
+        CampaignsV2Service,
+        CampaignAnalyticsService
+    ],
 })
 export class CampaignV2Module {}

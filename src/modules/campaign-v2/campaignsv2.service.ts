@@ -1,17 +1,15 @@
 import { BadRequestException, Injectable, Logger} from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
 import { DeepPartial, FindOptionsRelations, In, Repository } from "typeorm";
-import { Campaign } from "./entities/campaigns.entity";
+import { Campaign, CampaignPlatform } from "./entities/campaigns.entity";
 import { MainCampaignDto } from "./dto/main.dto";
 import { CustomQueryRunner } from "src/db-transaction-manager/queryRunner.service";
-import { EventEmitter2 } from "@nestjs/event-emitter";
+import { EventEmitter2, OnEvent } from "@nestjs/event-emitter";
 import { Events } from "src/events/events.enum";
 import { CommonUtils } from "src/utils/common-utils";
 import { NotificationDto } from "../events/dto/notification.dto";
 import { LeadNotificationDto } from "./dto/user-notification.dto";
 import { CampaignEditDto } from "./dto/campaign-edit.dto";
-// import { ClassificationType } from "../ai-communication/enum/classfication-type.enum";
-import { DailyStats } from "./interface/daily-stat.interface";
 import { ConfigService } from "@nestjs/config";
 import { CampaignLeadGenerationDto } from "src/modules/content/dto/campaign-lead-generation.dto";
 import { Cron } from "@nestjs/schedule";
@@ -23,6 +21,8 @@ import { LeadUploadDto } from "./dto/lead-upload.dto";
 import { CreateLeadListDto } from "../lead-management/dto/create-lead-list.dto";
 import { LinkedinAccountService } from "../linkedin/linkedin-account.service";
 import { LinkedinCampaign } from "../linkedin/entities/linkedin-campaign.entity";
+import { CampaignRepository } from "./repository/campaign.repository";
+import { LeadManagementService } from "../lead-management/leadManagement.service";
 
 @Injectable()
 export class CampaignsV2Service {
@@ -37,7 +37,9 @@ export class CampaignsV2Service {
         private readonly eventEmitter:EventEmitter2,
         private readonly configService: ConfigService,
         private readonly mailService:MailService,
-        private readonly linkedinAccountService: LinkedinAccountService
+        private readonly linkedinAccountService: LinkedinAccountService,
+        private readonly campaignRepositoryService: CampaignRepository,
+        private readonly leadManagementService: LeadManagementService   
     ) {}
 
     private async validateMailboxIds(mailboxIds:number[] , permittedUserOrganizationIds:number[]){
@@ -102,6 +104,15 @@ export class CampaignsV2Service {
         // TODO: Remove hardcoded values and replace with the actual values
         dto.campaignDetails.pricePerYearUSD = 1000
 
+        const platforms: CampaignPlatform[] = [];
+
+        if (dto.campaignMailboxes.length > 0) {
+            platforms.push(CampaignPlatform.EMAIL);
+        }
+        if (dto.campaignLinkedinAccounts?.length > 0) {
+            platforms.push(CampaignPlatform.LINKEDIN);
+        }
+
         const campaign = {
             ...dto.campaign,
             ...dto.campaignDetails,
@@ -112,7 +123,9 @@ export class CampaignsV2Service {
             companyParams: dto.companiesFilters,
             isCurrent:true,
             leadSource: dto.leadSource,
-            ...( parentId && { parentId } )
+            ...( parentId && { parentId } ),
+            totalEstimatedLeads: dto.totalEstimatedLeads,
+            campaignPlatforms: platforms
         } as unknown as Partial<Campaign>;
 
         const campaignWithUserOrganizationId = CommonUtils.addUserOrganizationId(campaign,userOrganizationId)
@@ -180,11 +193,7 @@ export class CampaignsV2Service {
                 isNewCampaign: true
             }
 
-            if( dto.leadSource === LeadSource.LEAD_DATABASE ){
-                this.isFindLeadsV2Enabled 
-                ? this.eventEmitter.emit(Events.CREATED_CAMPAIGN_V2,payloadForAi) 
-                : this.eventEmitter.emit(Events.CREATED_CAMPAIGN,payloadForAi);
-            }
+            this.eventEmitter.emit(Events.CREATED_CAMPAIGN_V2,payloadForAi)   
 
             return {
                 message: "Campaign created successfully",
@@ -227,7 +236,17 @@ export class CampaignsV2Service {
             await queryRunner.startTransaction()
             await queryRunner.update<Campaign>(Campaign, { parentId: campaignEditDto.parentId }, { isCurrent: false, isActive: false });
             const newCampaign = await this.campaignTransaction( parentCampaign.baseColumn.userOrganizationId,userOrganizationIds,campaignEditDto.campaign,queryRunner,campaignEditDto.parentId )
-            await queryRunner.update<Campaign>(Campaign, { id: newCampaign.id }, { lastProcessedAt: parentCampaign.children[0].lastProcessedAt });
+            const { lastProcessedAt, totalEstimatedLeads, totalGeneratedLeads, totalConnectionAccepted, totalLinkedinReply } = parentCampaign.children[0]
+
+            await queryRunner.update<Campaign>(Campaign, { id: newCampaign.id }, 
+                {
+                    lastProcessedAt,
+                    totalEstimatedLeads,
+                    totalGeneratedLeads,
+                    totalConnectionAccepted,
+                    totalLinkedinReply
+                });
+
             await queryRunner.commitTransaction()
 
             const campaignCreated = await this.getCampaignWithDetails(newCampaign.id)
@@ -263,6 +282,7 @@ export class CampaignsV2Service {
                 createdAt: "DESC"
             }
           });
+
           return campaigns;
     }
 
@@ -312,7 +332,6 @@ export class CampaignsV2Service {
             .andWhere('campaign.isDeleted = false')
             .getMany();
 
-        console.log("UNPROCESSED CAMPAIGNS =>",unprocessedCampaigns)
          for (const campaign of unprocessedCampaigns) {
             try {
                 const campaignDetails:CampaignLeadGenerationDto = {
@@ -361,168 +380,6 @@ export class CampaignsV2Service {
         this.eventEmitter.emit(Events.SEND_NOTIFICATION,notificationDto)
     }
 
-    private async getCampaignDetails( userOrganizationIds:number[], parentCampaignId?:number ){
-        return this.campaignRepository.find({
-            where: {
-                baseColumn: {
-                    userOrganizationId: In(userOrganizationIds)
-                },
-                ...(parentCampaignId && { parentId: parentCampaignId }),
-                isCurrent: true,
-                isDeleted: false,
-                isActive: true
-            },
-            // relations: {
-            //     parent: {
-            //         children: {
-            //             generatedMessages: {
-            //                 thread: {
-            //                     communications: true
-            //                 }
-            //             }
-            //         }
-            //     }
-            // },
-            // select:{
-            //     parent:{
-            //         id:true,
-            //         children:{
-            //             id:true,
-            //             generatedMessages:{
-            //                 id:true,
-            //                 thread:{
-            //                     id:true,
-            //                     communications:true
-            //                 }
-            //             }
-            //         }
-            //     }
-            // },
-            // order:{
-            //     parent:{
-            //         children:{
-            //             generatedMessages:{
-            //                 thread:{
-            //                     communications:{
-            //                         createdAt:"DESC"
-            //                     }
-            //                 }
-            //             }
-            //         }
-            //     }
-            // }
-        });
-    }
-
-    private createStatsArray( numberOfDays:number ){
-        const statsMap = new Map<string, DailyStats>();
-        const lastNDays = Array.from({length: numberOfDays}, (_, i) => {
-            const date = new Date();
-            date.setDate(date.getDate() - i);
-            return date.toISOString().split('T')[0];
-        }).reverse();
-
-        lastNDays.forEach(date => {
-            statsMap.set(date, {
-                uniqueLeadsContacted: 0,
-                uniqueReplies: 0,
-                uniquePositiveReplies: 0,
-                uniqueBounced: 0
-            });
-        });
-
-        return statsMap
-    }
-
-    // async getCampaignStatistics(userOrganizationIds: number[], parentCampaignId?: number) {
-    //     // const campaignDetails = await this.getCampaignDetails( userOrganizationIds, parentCampaignId )
-       
-    //     const totals = {
-    //         uniqueLeadsContacted: 0,
-    //         uniqueReplies: 0,
-    //         uniquePositiveReplies: 0,
-    //         uniqueBounced: 0,
-    //         totalOOOMessages: 0,
-    //         totalEmailsSent: 0
-    //     };
-
-    //     // TODO: Make this dynamic
-    //     const statsMap = this.createStatsArray(7)
-
-    //     // for (const campaign of campaignDetails) {
-    //     //     for (const child of campaign.parent.children) {
-    //     //         if(child?.generatedMessages?.length === 0) continue;
-
-    //     //         for (const message of child.generatedMessages) {
-    //     //             const communications = message?.thread?.communications;
-    //     //             if (!communications?.length) continue;
-
-    //     //             let uniqueLeadsContactedCounted = false;
-    //     //             let uniqueRepliesCounted = false;
-    //     //             let uniquePositiveRepliesCounted = false;
-    //     //             let uniqueBouncedCounted = false;
-
-    //     //             for (const comm of communications) {
-    //     //                 const dateKey = new Date(comm.createdAt).toISOString().split('T')[0];
-    //     //                 const dayStats = statsMap.get(dateKey);
-
-    //     //                 if (comm.classificationType === ClassificationType.POSITIVE && !uniquePositiveRepliesCounted) {
-    //     //                     if(dayStats){
-    //     //                         dayStats.uniquePositiveReplies++;
-    //     //                     }
-    //     //                     totals.uniquePositiveReplies++;
-    //     //                     uniquePositiveRepliesCounted = true;
-    //     //                 }
-
-    //     //                 if (comm.classificationType === ClassificationType.BOUNCED && !uniqueBouncedCounted) {
-    //     //                     if(dayStats){
-    //     //                         dayStats.uniqueBounced++;
-    //     //                     }
-    //     //                     totals.uniqueBounced++;
-    //     //                     uniqueBouncedCounted = true;
-    //     //                 }
-
-    //     //                 if(comm.isIncoming && comm.classificationType !== ClassificationType.BOUNCED && ! uniqueRepliesCounted){
-    //     //                     if(dayStats){
-    //     //                         dayStats.uniqueReplies++;
-    //     //                     }
-    //     //                     totals.uniqueReplies++;
-    //     //                     uniqueRepliesCounted = true;
-    //     //                 }
-
-    //     //                 if (comm.classificationType === ClassificationType.OUT_OF_OFFICE) {
-    //     //                     totals.totalOOOMessages++;
-    //     //                 }
-
-    //     //                 if( ! comm.isIncoming){
-    //     //                     if(! uniqueLeadsContactedCounted){
-    //     //                         if(dayStats){
-    //     //                             dayStats.uniqueLeadsContacted++;
-    //     //                         }
-    //     //                         totals.uniqueLeadsContacted++;
-    //     //                         uniqueLeadsContactedCounted = true;
-    //     //                     }
-    //     //                     totals.totalEmailsSent++;
-    //     //                 }
-
-    //     //             }
-    //     //         }
-    //     //     }
-    //     // }
-
-    //     const dailyStats = Array.from(statsMap.entries()).map(([date, stats]) => ({
-    //         date,
-    //         ...stats
-    //     })).sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
-
-
-    //     return {
-    //         dailyStats,
-    //         totals
-    //     }
-    // }
-
-
     async getCampaignDropdown( userOrganizationIds:number[] ){
         const campaigns = await this.getCurrentCampaignsByUserOrganizationIds( userOrganizationIds )
         return campaigns.map(campaign => ({
@@ -544,8 +401,6 @@ export class CampaignsV2Service {
             }
         })
     }
-
-
 
     async uploadLeadList( userOrganizationId:number, leadListDto: LeadUploadDto ){
         const { leads, campaignId } = leadListDto
@@ -578,5 +433,28 @@ export class CampaignsV2Service {
         }
 
         return result;
+    }
+
+    @OnEvent(Events.UPDATE_LEAD_GENERATION_COUNT)
+    async addLeadCountToCampaign(campaignId:number){
+        await this.campaignRepositoryService.updateLeadGenerationCount(campaignId)
+    }
+
+    @OnEvent(Events.UPDATE_EMAIL_REPLY_COUNT)
+    async updateEmailReplyCount(organizationLeadId:number){
+        const organizationLead = await this.leadManagementService.getOrganizationLeadById(organizationLeadId)
+        await this.campaignRepositoryService.updateEmailReplyCount(organizationLead.campaignId)
+    }
+
+    @OnEvent(Events.UPDATE_LINKEDIN_REPLY_COUNT)
+    async updateLinkedinReplyCount(organizationLeadId:number){
+        const organizationLead = await this.leadManagementService.getOrganizationLeadById(organizationLeadId)
+        await this.campaignRepositoryService.updateLinkedinReplyCount(organizationLead.campaignId)
+    }
+
+    @OnEvent(Events.UPDATE_CONNECTION_ACCEPTED_COUNT)
+    async updateConnectionAcceptedCount(organizationLeadId:number){
+        const organizationLead = await this.leadManagementService.getOrganizationLeadById(organizationLeadId)
+        await this.campaignRepositoryService.updateConnectionAcceptedCount(organizationLead.campaignId)
     }
 }

@@ -1,23 +1,27 @@
-import { Entity, Column, OneToOne, OneToMany,Index, JoinColumn, ManyToOne } from "typeorm";
-import { CampaignDetails } from "./campaignsDetails.entity"; 
-import { CampaignSettings } from "./campaignSetting.entity"; 
+import { Entity, Column, OneToMany,Index, JoinColumn, ManyToOne, OneToOne } from "typeorm";
 import { CampaignStatus } from "src/constants/CampaignConstant";
 import { BaseEntity } from "src/entity-base/base.entity";
-import { SearchParameters } from "./campaignsSearchParams.entity";
-import { Approch } from "src/modules/content/entities/approch.entity";
-import { Persona } from "./personas.entity";
-import { ProductService,FollowupObject,DayOfWeek,EmployeeRange,EmailInstructions } from "./campaign.enum";
+import { ProductService,DayOfWeek,EmailInstructions, FollowupObject, EmployeeRange } from "./campaign.enum";
 import { OrganizationLead } from "src/modules/lead-management/entities/organizationLeads.entity";
 import { BaseEmbeddedEntity } from "src/entity-base/base-embedded.entity";
 import { ToneEntity } from "src/modules/content/entities/tone.entity";
 import { PersonalityEntity } from "src/modules/content/entities/personality.entity";
 import { LanguageEntity } from "src/modules/content/entities/language.entity";
-// import { GenerateMessage } from "src/modules/generated-email-management/entities/generateMessage.entity";
 import { CampaignMailbox } from "./campaign-mailbox.entity";
 import { LeadSource } from "../enum/lead-source";
 import { PeopleFiltersDto, CompaniesFiltersDto } from "../dto/ocean-search-params.dto";
 import { LinkedinCampaign } from "src/modules/linkedin/entities/linkedin-campaign.entity";
 import { WorkflowCampaign } from "src/modules/workflow-management/entities/workflow-campaign.entity";
+import { Approch } from "src/modules/content/entities/approch.entity";
+import { Persona } from "./personas.entity";
+import { CampaignSettings } from "./campaignSetting.entity";
+import { SearchParameters } from "./campaignsSearchParams.entity";
+import { CampaignDetails } from "./campaignsDetails.entity";
+
+export enum CampaignPlatform {
+    EMAIL = 'REDACTED',
+    LINKEDIN = 'LINKEDIN'
+}
 
 @Entity()
 @Index(["name"])
@@ -181,4 +185,28 @@ export class Campaign extends BaseEntity {
 
     @OneToMany(() => WorkflowCampaign, workflowCampaign => workflowCampaign.campaign)
     workflows: WorkflowCampaign[];
+
+    @Column({ type: 'int', name:'total_estimated_leads',default:0})
+    totalEstimatedLeads:number;
+
+    @Column({ type: 'int', name:'total_generated_leads',default:0})
+    totalGeneratedLeads:number;
+
+    @Column({ type: 'int', name:'total_email_reply',default:0})
+    totalEmailReply:number;
+
+    @Column({ type: 'int', name:'total_linkedin_reply',default:0})
+    totalLinkedinReply:number;
+
+    @Column({ type: 'int', name:'total_connection_accepted',default:0})
+    totalConnectionAccepted:number;
+
+    @Column({
+        type: 'text',
+        array: true,
+        name: 'campaign_platforms',
+        default: '{}',
+        nullable: true
+    })
+    campaignPlatforms: CampaignPlatform[];
 }
