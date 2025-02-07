@@ -10,7 +10,8 @@ export enum ContentType{
     FOLLOWUP = "followup",
     LINKEDIN_MESSAGE = "linkedin_message",
     LINKEDIN_FOLLOWUP = "linkedin_followup",
-    LINKEDIN_CONNECTION_MESSAGE = "linkedin_connection_message"
+    LINKEDIN_CONNECTION_MESSAGE = "linkedin_connection_message",
+    LINKEDIN_MANUAL_MESSAGE = "linkedin_manual_message",
 }
 
 export enum ContentStatus{

@@ -1,4 +1,4 @@
-import { ContentType } from "../entities/content.entity";
+import { ContentStatus, ContentType } from "../entities/content.entity";
 
 export class CreateContentDto{
     subject?:string;
@@ -6,5 +6,6 @@ export class CreateContentDto{
     type:ContentType;
     order:number;
     organizationLeadId:number;
-    baseColumn:{userOrganizationId:number};
+    baseColumn?:{userOrganizationId:number};
+    status?:ContentStatus
 }

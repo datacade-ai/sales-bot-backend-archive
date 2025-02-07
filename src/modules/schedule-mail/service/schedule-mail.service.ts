@@ -22,6 +22,8 @@ import { MailService } from "src/modules/mail/mail.service";
 import { CommunicationService } from "src/modules/communication/service/communication.service";
 import { PaginateQuery } from "nestjs-paginate";
 import { ScheduledContentDto, ScheduledMailDto } from "../dto/scheduled-mail.dto";
+import { PaginationDto } from "../dto/pagination.dto";
+import { ReplyEmailDto } from "src/modules/mail/dto/reply-email.dto";
 
 @Injectable()
 export class ScheduleMailService {
@@ -66,14 +68,18 @@ export class ScheduleMailService {
         const timezonesInState = cityTimezone.findFromCityStateProvince(country);
         const cities = timezonesInState.map(timezone => timezone.city);
         var timezone:cityTimezone.CityData[];
-        
+
         if (city){
             const fuse = new Fuse(cities, { includeScore: true });
             const result = fuse.search(city);
-            timezone = timezonesInState.filter(timezone => timezone.city === result[0].item);
-        } else {
-            timezone = timezonesInState;
+            if (result.length > 0){
+                timezone = timezonesInState.filter(timezone => timezone.city === result[0].item);
+            }
+             else {
+                timezone = timezonesInState;
+            }
         }
+
         return timezone[0].timezone
     }
 
@@ -244,5 +250,44 @@ export class ScheduleMailService {
                 this.logger.log(`Sent messages: ${sent}`)
             }
         }
+    }
+
+    async getPaginatedScheduledMessagesByUserOrganizationIds(userOrganizationIds: number[],query: PaginationDto){
+        return this.scheduleRepository.getScheduledMessagesByUserOrganizationIds(userOrganizationIds,query);
+    }
+
+    async sendReplyToMessages(userOrganizationIds: number[],body: ReplyEmailDto){
+        const { threadId, reply } = body;
+
+        const communication = await this.communicationService.getCommunicationByThreadId(userOrganizationIds,threadId)
+
+        if (!communication){
+            throw new BadRequestException('Communication not found');
+        }
+
+        const  { mailboxId } = communication;
+        const emailDto:EmailDto = {
+            to: communication.organizationLead.lead.email,
+            subject: communication.subject,
+            message: reply,
+            threadId: threadId
+        }
+
+        const response = await this.emailService.sendEmail(communication.mailboxId,emailDto);
+
+        const communicationData: CreateCommunicationDto = {
+            organizationLeadId: communication.organizationLead.id,
+            metadata: {
+                messageId: response.messageId,
+                threadId: response.threadId,
+                mailboxId: mailboxId
+            },
+            body: reply,
+            type: ContentType.EMAIL,
+            isIncoming: false,
+            subject: communication.subject
+        }
+        
+        await this.communicationService.createCommunication(communicationData);
     }
 }

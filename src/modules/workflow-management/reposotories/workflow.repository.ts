@@ -59,4 +59,8 @@ export class WorkflowRepository {
         return this.workflowRepository.findOne({where:{ id , isStartingNode:true }})
     }
 
+
+    async getWorkflowByUniqueId(uniqueId:string){
+        return this.workflowRepository.findOne({where:{ uniqueId }})
+    }
 }

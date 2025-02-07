@@ -48,6 +48,7 @@ export const NODE_EVENT_MAPPING: Record<ContentType, Events> = {
     [ContentType.EMAIL]: Events.EMAIL_HANDLER_FOR_ORGANIZATION_LEAD,
     [ContentType.FOLLOWUP]: Events.EMAIL_HANDLER_FOR_ORGANIZATION_LEAD,
     [ContentType.LINKEDIN_FOLLOWUP]: Events.CREATE_LINKEDIN_MESSAGE,
+    [ContentType.LINKEDIN_MANUAL_MESSAGE]: Events.CREATE_LINKEDIN_MESSAGE,
 };
 
 export const getEventForNodeType = (nodeType: ContentType): Events => {

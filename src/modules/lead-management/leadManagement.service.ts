@@ -1,11 +1,10 @@
 import {Injectable, NotFoundException, BadRequestException} from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
 import { OrganizationLead } from "./entities/organizationLeads.entity";
-import { In, Repository } from "typeorm";
+import { In, IsNull, Not, Repository } from "typeorm";
 import { RequestLeadDiscardDto, RequestLeadUnDiscardDto } from "./dto/leadDiscard.dto";
 import { Organizations } from "../organization/entities/organization.entity";
 import { LeadCommunication } from "./entities/leadCommunication.entity";
-// import { GeneratedMessageService } from "../generated-email-management/generatedMessage.service";
 import { FilterOperator, PaginateQuery, paginate } from 'nestjs-paginate'
 import { ReturnLeadGridDto } from "./dto/return-lead-grid.dto";
 import { BulkLeadCommunicationDto } from "./dto/bulk-lead-communication.dto";
@@ -22,14 +21,11 @@ import { Lead } from "./entities/leads.entity";
 import { OrganizationLeadRepository } from "./services/organization-lead.dto";
 import { ResearchParamsDto } from "../content/dto/research-param.dto";
 import { LeadSource } from "../campaign-v2/enum/lead-source";
-import { ContentService } from "../content/content.service";
 import { OrganizationLeadInboxDto } from "./dto/organization-lead-inbox.dto";
 import { PaginationDto } from "../common/dto/pagination-dto";
 import { Logger } from "@nestjs/common";
 import { ScheduleStatus } from "../schedule-mail/enum/schedule-status.enum";
 import { LinkedinActionStatus } from "../linkedin/entities/linkedin-actions.entity";
-import { CommunicationService } from "../communication/service/communication.service";
-
 
 @Injectable()
 export class LeadManagementService {
@@ -41,15 +37,11 @@ export class LeadManagementService {
         @InjectRepository(LeadCommunication)
         private readonly leadCommunicationRepository: Repository<LeadCommunication>,
 
-        private readonly contentService: ContentService,
-
         private readonly eventEmitter: EventEmitter2,
 
         private readonly leadRepository: LeadRepository,
 
         private readonly organizationLeadRepositoryService: OrganizationLeadRepository,
-
-        private readonly communicationService: CommunicationService
     ) {}
 
     async getOrganizationLeadsByUserOrganizationIdsWithScheduledContent(userOrganizationIds: number[],query: PaginateQuery) {
@@ -190,7 +182,8 @@ export class LeadManagementService {
             relations: {
                 lead:true,
                 recipientCompany:true,
-                campaign:true
+                campaign:true,
+                communications:true
             }
         });
 
@@ -200,8 +193,16 @@ export class LeadManagementService {
             return paginated
         }
 
-        const communications = await this.communicationService.getCommunicationSkeleton(organizationLeadIds)
         const transformedData:Promise<ReturnLeadGridDto>[] = paginated.data.map(async (item) => {
+                const communicationHistory = item.communications.map(communication=>{
+                    return {
+                        id: communication.id,
+                        isIncoming: communication.isIncoming,
+                        type: communication.type,
+                        createdAt: communication.createdAt,
+                        organizationLeadId: communication.organizationLeadId
+                    }
+                });
                 return {
                     isDiscarded: item.isDiscarded,
                     leadId: item.lead.id,
@@ -214,7 +215,7 @@ export class LeadManagementService {
                     campaignName: item.campaign.name,
                     campaignCreatedAt: item.campaign.createdAt,
                     lastCommunication: item.lastContactedAt,
-                    communicationHistory: communications[item.id],
+                    communicationHistory: communicationHistory,
                     organizationLeadCreatedAt: item.createdAt,
                     leadStatus: item.leadStatus,
                     leadTitle: item.lead.title
@@ -548,5 +549,28 @@ export class LeadManagementService {
             data: transformedData,
             meta: organizationLeads.meta
         }
+    }
+
+    async getLeadReferenceIdsByOrganizationId(organizationId:number){
+        const organizationLeads = await this.organizationLeadRepository.find({
+            where:{
+                organizationId:organizationId,
+                lead:{
+                    referenceId:Not(IsNull())
+                }
+            },
+            relations:{
+                lead:true
+            }
+        })
+
+        return organizationLeads.map(organizationLead=>organizationLead.lead.referenceId)
+    }
+
+    @OnEvent(Events.MARK_LEAD_AS_IN_WORKFLOW)
+    async markLeadAsInWorkflow(organizationLeadId:number){
+        await this.organizationLeadRepository.update(organizationLeadId,{
+            leadStatus: LeadStatus.IN_WORKFLOW
+        })
     }
 }

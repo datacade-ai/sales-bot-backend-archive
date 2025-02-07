@@ -10,6 +10,7 @@ import { ClassificationType } from 'src/modules/content/enums/classfication-type
 import { CommonUtils } from 'src/utils/common-utils';
 import { BOUNCED_EMAIL, BOUNCED_EMAIL_SENDER } from 'src/common/constants';
 import { CommunicationGetDto } from '../dto/communication-get.dto';
+import { PaginationDto } from '../dto/pagination.dto';
 
 @Injectable()
 export class CommunicationService {
@@ -30,7 +31,7 @@ export class CommunicationService {
   async createCommunication(communicationData: CreateCommunicationDto) {
     await this.communicationCreationValidation(communicationData.metadata.messageId);
 
-    const classificationType = await this.aiCommunicationsService.classifyEmail(communicationData.body);
+    const classificationType = communicationData.isIncoming ? await this.aiCommunicationsService.classifyEmail(communicationData.body) : ClassificationType.NO_RESPONSE;
 
     const communication: Partial<CommunicationEntity> = {
         organizationLeadId: communicationData.organizationLeadId,
@@ -55,10 +56,25 @@ export class CommunicationService {
     await this.communicationRepository.createCommunication(communication);
     this.updateLastContactedAtForOrganizationLead(communicationData.organizationLeadId, communicationData.isIncoming);
 
-    if (communicationData.isIncoming && communicationData.type != ContentType.LINKEDIN_CONNECTION_MESSAGE ) {
-      this.eventEmitter.emit(Events.TERMINATE_WORKFLOW, communicationData.organizationLeadId);
+    if (!communicationData.isIncoming) {
+      return;
     }
-    
+
+    if (communicationData.type === ContentType.LINKEDIN_CONNECTION_MESSAGE) {
+      this.eventEmitter.emit(Events.UPDATE_CONNECTION_ACCEPTED_COUNT, communicationData.organizationLeadId);
+      return;
+    }
+
+    if ([ ContentType.EMAIL, ContentType.LINKEDIN_MESSAGE, ContentType.FOLLOWUP, ContentType.LINKEDIN_FOLLOWUP ].includes(communicationData.type)) {
+
+      this.eventEmitter.emit(Events.TERMINATE_WORKFLOW, communicationData.organizationLeadId);
+      this.eventEmitter.emit(
+        communicationData.type === ContentType.EMAIL 
+          ? Events.UPDATE_EMAIL_REPLY_COUNT 
+          : Events.UPDATE_LINKEDIN_REPLY_COUNT,
+        communicationData.organizationLeadId
+      );
+    }
   }
 
   @OnEvent(Events.CREATE_INCOMING_EMAIL_COMMUNICATION)
@@ -75,6 +91,7 @@ export class CommunicationService {
 
     this.updateLastContactedAtForOrganizationLead(communication.organizationLeadId, communicationData.isIncoming);
     this.eventEmitter.emit(Events.TERMINATE_WORKFLOW, communication.organizationLeadId);
+    this.eventEmitter.emit(Events.UPDATE_EMAIL_REPLY_COUNT, communication.organizationLeadId);
   }
 
   private async findRelevantEmailData(threadId: string, sender: string, recipient: string): Promise<CommunicationEntity> {
@@ -150,7 +167,8 @@ export class CommunicationService {
         classificationType: communication.classificationType,
         mailbox: communication.mailbox?.email,
         linkedInAccountName: communication.linkedinAccount?.name,
-        createdAt: communication.createdAt
+        createdAt: communication.createdAt,
+        metadata: communication.metadata
     }));
   }
 
@@ -158,5 +176,11 @@ export class CommunicationService {
     return this.communicationRepository.getCommunicationSkeleton(organizationLeadIds);
   }
 
-}
+  async getInboxCommunicationsByUserOrganizationIds(userOrganizationIds:number[],query:PaginationDto){
+    return this.communicationRepository.getInboxCommunicationsByUserOrganizationIds(userOrganizationIds,query);
+  }
 
+  async getCommunicationByThreadId(userOrganizationIds:number[],threadId:string){
+    return this.communicationRepository.findCommunicationsByThreadIdAndUserOrganizationIds(threadId,userOrganizationIds);
+  }
+}

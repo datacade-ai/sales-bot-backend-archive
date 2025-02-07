@@ -15,6 +15,7 @@ import { ToneService } from './service/tone.service';
 import { LanguageService } from './service/language.service';
 import { PersonalityService } from './service/personality.service';
 import { SqsService } from './sqs.service';
+import { LeadManagementModule } from '../lead-management/leadManagement.module';
 
 @Module({
   providers: [
@@ -23,7 +24,6 @@ import { SqsService } from './sqs.service';
     PersonalityService,
     LanguageService,
     AiCommunicationsService,
-    
     ContentRepository,
     LanguageRepository,
     PersonalityRepository,
@@ -37,7 +37,8 @@ import { SqsService } from './sqs.service';
       LanguageEntity,
       PersonalityEntity,
       ToneEntity
-    ])
+    ]),
+    LeadManagementModule
   ],
   exports: [AiCommunicationsService, ContentService]
 })
