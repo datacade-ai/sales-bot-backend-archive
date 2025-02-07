@@ -1,25 +1,16 @@
-import {  Body, Controller, Get,Logger,Param,ParseArrayPipe,Post, Query, UseGuards, UsePipes, ValidationPipe } from '@nestjs/common';
+import {  Body, Controller, Get,Logger,Param,Post, UseGuards, UsePipes, ValidationPipe } from '@nestjs/common';
 import { GoogleAuthGuard } from './guards/googleAuth.guard';
 import { EmailService } from './email.service';
-// import { EmailDto } from './dto/email.dto';
 import { MailService } from './mail.service';
 import { MicrosoftGuard } from './guards/microsoftAuth.guard';
-import { ThreadManagerService } from './meassage-storage/threadManager.service';
 import { SkipAuth, SkipOrganization, SkipPermission } from 'src/guards/skip.decorator';
 import { Organization } from 'src/decorators/organization.decorator';
 import { Organizations } from '../organization/entities/organization.entity';
 import { AddSignatureDto } from './dto/add-signature.dto';
-// import { GeneratedMessageService } from '../generated-email-management/generatedMessage.service';
-// import { RequestUpdateMessageDto } from '../generated-email-management/dto/request-update-message.dto';
-// import { GenerateMessage } from '../generated-email-management/entities/generateMessage.entity';
 import { SetMailboxActiveDto } from './dto/mailbox-active.dto';
-// import { ReplyEmailDto } from './dto/reply-email.dto';
 import { Role } from 'src/guards/role.decorator';
 import { Roles } from 'src/common/db/seeds/utils/enums';
 import { UserOrganizationsPermissions } from 'src/common/decorators/permission.decorator';
-// import { UserOrganization } from 'src/decorators/userOrganization.decorator';
-// import { UserOrganizations } from '../roles/entities/userOrganization.entity';
-import { ClassificationType } from 'src/modules/content/enums/classfication-type.enum';
 
 @Controller('mail')
 export class MailController {
@@ -28,9 +19,7 @@ export class MailController {
 
   constructor(
     private readonly emailService: EmailService,
-    private readonly mailService: MailService,
-    private readonly threadManagerService: ThreadManagerService,
-    // private readonly generatedMessageService: GeneratedMessageService
+    private readonly mailService: MailService
   ) {}
 
   // Google Auth Endpoint
@@ -83,23 +72,6 @@ export class MailController {
   }
 
   @Role([ Roles.SUPER_USER, Roles.ORGANIZATION_OWNER, Roles.ORGANIZATION_MEMBER, Roles.ORGANIZATION_ADMIN ])
-  @Get('get-threads')
-  async getThreads(
-    @UserOrganizationsPermissions() userOrganizationIds:number[],
-    @Query('classificationType', new ParseArrayPipe({ items: String, separator: ',' , optional: true })) classificationType:ClassificationType[]
-  ) { 
-    return this.threadManagerService.getThreadForUser(userOrganizationIds, classificationType);
-  }
-
-  @Role([ Roles.SUPER_USER, Roles.ORGANIZATION_OWNER, Roles.ORGANIZATION_MEMBER, Roles.ORGANIZATION_ADMIN ])
-  @Get('get-emails-for-thread')
-  async getEmailsForThread(
-    @Query("threadId") threadId:string
-  ) {
-    return this.threadManagerService.getEmailsForThread(threadId);
-  }
-
-  @Role([ Roles.SUPER_USER, Roles.ORGANIZATION_OWNER, Roles.ORGANIZATION_MEMBER, Roles.ORGANIZATION_ADMIN ])
   @Post('set-mailbox-active')
   @UsePipes(new ValidationPipe({transform: true}))
   async setMailboxActive(
@@ -109,13 +81,6 @@ export class MailController {
     return this.mailService.setMailboxActive(organization,setMailboxActiveDto);
   }
 
-  @Role([ Roles.SUPER_USER, Roles.ORGANIZATION_OWNER, Roles.ORGANIZATION_MEMBER, Roles.ORGANIZATION_ADMIN ])
-  @Post('mark-as-read')
-  async markAsRead(
-    @Query("threadId") threadId: string
-  ) {
-    return this.threadManagerService.markAsRead(threadId);
-  }
 
   @Role([ Roles.SUPER_USER, Roles.ORGANIZATION_OWNER, Roles.ORGANIZATION_MEMBER, Roles.ORGANIZATION_ADMIN ])
   @Post('delete-mailbox/:mailboxId')

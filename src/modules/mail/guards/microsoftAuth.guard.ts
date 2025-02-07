@@ -1,30 +1,29 @@
-import { ExecutionContext, Injectable,CanActivate } from "@nestjs/common";
-import { MicrosoftStrategy } from "../outlook/microsoft.strategy";
-import { Response } from "express";
+import { Injectable,CanActivate } from "@nestjs/common";
+// import { MicrosoftStrategy } from "../outlook/microsoft.strategy";
 
 @Injectable()
 export class MicrosoftGuard implements CanActivate {
     constructor(
-        private readonly microsoftStrategy: MicrosoftStrategy
+        // private readonly microsoftStrategy: MicrosoftStrategy
     ) {}
 
-    async canActivate(context: ExecutionContext) {
-        const request = context.switchToHttp().getRequest();
-        const response = context.switchToHttp().getResponse();
+    async canActivate() {
+        // const request = context.switchToHttp().getRequest();
+        // const response = context.switchToHttp().getResponse();
 
-        const queryParams = request.query;
-        if (!queryParams.code) {
-            this.redirect(response)
-        } else {
-            const token = await this.microsoftStrategy.getAccessToken(queryParams.code)
-            const profile = await this.microsoftStrategy.getUserProfile(token.access_token)
-            const expiresIn = new Date(new Date().getTime() + token.expires_in * 1000)
-            this.microsoftStrategy.validate(request,expiresIn,token.access_token, token.refresh_token, profile)
-        }
+        // const queryParams = request.query;
+        // if (!queryParams.code) {
+        //     this.redirect(response)
+        // } else {
+        //     const token = await this.microsoftStrategy.getAccessToken(queryParams.code)
+        //     const profile = await this.microsoftStrategy.getUserProfile(token.access_token)
+        //     const expiresIn = new Date(new Date().getTime() + token.expires_in * 1000)
+        //     this.microsoftStrategy.validate(request,expiresIn,token.access_token, token.refresh_token, profile)
+        // }
         return true;
     }
 
-    redirect(response:Response){
-        response.redirect(this.microsoftStrategy.loginUrl.href);
-    }
+    // redirect(response:Response){
+    //     response.redirect(this.microsoftStrategy.loginUrl.href);
+    // }
 }

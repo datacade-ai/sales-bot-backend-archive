@@ -5,7 +5,6 @@ import { ConfigService } from '@nestjs/config';
 import { MailService } from '../mail.service';
 import { GmailHistoryProvider } from './history.service';
 import { InputHistoryDto } from './dto/inputHistory.dto';
-import { EmailStorage } from '../meassage-storage/emailStorage.service';
 import { gmail_v1 } from 'googleapis';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { Events } from 'src/events/events.enum';
@@ -27,9 +26,6 @@ export class GCloudProvider{
 
         @Inject(GmailHistoryProvider)
         private readonly history: GmailHistoryProvider,
-
-        @Inject(forwardRef(() => EmailStorage))
-        private readonly emailStorage: EmailStorage,
 
         @Inject(EventEmitter2)
         private readonly eventEmitter: EventEmitter2,

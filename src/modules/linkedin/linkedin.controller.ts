@@ -12,6 +12,7 @@ import { LinkedinActionsService } from "./linkedin-actions.service";
 import { UserOrganizationsPermissions } from "src/common/decorators/permission.decorator";
 import { SkipAuth, SkipOrganization, SkipPermission } from "src/guards/skip.decorator";
 import { ProcessLinkedinConnectionDto, ProcessLinkedinMessageDto } from "./dto/linkedin-incomming.dto";
+import { SendLinkedinMessageDto } from "./dto/send-linkedin-message-dto";
 
 @Controller("linkedin")
 export class LinkedinController{
@@ -86,5 +87,11 @@ export class LinkedinController{
     @Role([Roles.SUPER_USER, Roles.ORGANIZATION_OWNER, Roles.ORGANIZATION_MEMBER, Roles.ORGANIZATION_ADMIN])
     async delete(@Param("accountId") accountId: number){
         return this.linkedinAccountService.deleteLinkedinAccount(accountId);
+    }
+
+    @Post("send-message")
+    @Role([Roles.SUPER_USER, Roles.ORGANIZATION_OWNER, Roles.ORGANIZATION_MEMBER, Roles.ORGANIZATION_ADMIN])
+    async sendMessage(@Body() data: SendLinkedinMessageDto){
+        return this.linkedinActionsService.sendLinkedinMessage(data);
     }
 }
