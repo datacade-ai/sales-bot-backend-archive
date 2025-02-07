@@ -155,12 +155,12 @@ export class ScheduleMailRepository {
             }
         }
 
-        const orderBy = query.orderBy === 1 ? 'asc' : 'desc';
+        const orderBy = parseInt( query.orderBy ) === 1 ? 'asc' : 'desc' ?? 'asc';
         sqlQuery = sqlQuery + `order by "createdAt" ${orderBy}\n`;
         sqlQuery = sqlQuery + `limit ${query.limit} offset ${(query.page - 1) * query.limit}\n`;
 
         try {
-            
+
             console.log(sqlQuery)
 
             const countResult = await this.repository.query(countQuery);

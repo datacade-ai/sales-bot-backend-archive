@@ -207,13 +207,14 @@ export class CommunicationRepository {
             }
         }
 
-        const orderBy = query.orderBy === 1 ? 'asc' : 'desc';
+        const orderBy = parseInt( query.orderBy ) === 1 ? 'asc' : 'desc' ?? 'asc';
+        
         sqlQuery = sqlQuery + `order by max("lastContactedAt") ${orderBy}\n`;
         sqlQuery = sqlQuery + `limit ${query.limit} offset ${(query.page - 1) * query.limit}`;
 
 
         console.log(sqlQuery)
-        
+
         const result = await this.dataSource.query(sqlQuery);
         const countResult = await this.dataSource.query(countQuery);
 
