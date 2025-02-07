@@ -161,8 +161,6 @@ export class ScheduleMailRepository {
 
         try {
 
-            console.log(sqlQuery)
-
             const countResult = await this.repository.query(countQuery);
             const queryResult = await this.repository.query(sqlQuery);
             const count = countResult[0];
