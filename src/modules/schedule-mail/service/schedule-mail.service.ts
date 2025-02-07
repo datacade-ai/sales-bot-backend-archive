@@ -268,7 +268,7 @@ export class ScheduleMailService {
         const  { mailboxId } = communication;
         const emailDto:EmailDto = {
             to: communication.organizationLead.lead.email,
-            subject: communication.subject,
+            subject: communication.subject || 'Re: No Subject',
             message: reply,
             threadId: threadId
         }
@@ -285,7 +285,7 @@ export class ScheduleMailService {
             body: reply,
             type: ContentType.EMAIL,
             isIncoming: false,
-            subject: communication.subject
+            subject: communication.subject || 'Re: No Subject'
         }
         
         await this.communicationService.createCommunication(communicationData);
