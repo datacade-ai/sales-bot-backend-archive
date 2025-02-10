@@ -207,6 +207,11 @@ export class CommunicationRepository {
             }
         }
 
+        if (query.isConnected !== undefined) {
+            sqlQuery = sqlQuery + `and bool_or("isConnected") = ${query.isConnected}\n`;
+            countQuery = countQuery + `and "isConnected" = ${query.isConnected}\n`;
+        }
+
         const orderBy = parseInt( query.orderBy ) === 1 ? 'asc' : 'desc';
 
         sqlQuery = sqlQuery + `order by max("lastContactedAt") ${orderBy}\n`;

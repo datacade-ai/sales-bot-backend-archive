@@ -6,5 +6,6 @@ export class PaginationDto {
     toDate: string;
     search: string;
     isLinkedin: boolean;
+    isContacted: boolean;
     isEmail: boolean;
 }
