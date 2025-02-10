@@ -155,6 +155,11 @@ export class ScheduleMailRepository {
             }
         }
 
+        if (query.isContacted !== undefined) {
+            sqlQuery = sqlQuery + `and "isContacted" = ${query.isContacted}\n`;
+            countQuery = countQuery + `and "isContacted" = ${query.isContacted}\n`;
+        }
+
         const orderBy = parseInt( query.orderBy ) === 1 ? 'asc' : 'desc';
         sqlQuery = sqlQuery + `order by "createdAt" ${orderBy}\n`;
         sqlQuery = sqlQuery + `limit ${query.limit} offset ${(query.page - 1) * query.limit}\n`;

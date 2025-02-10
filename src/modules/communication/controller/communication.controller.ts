@@ -14,7 +14,6 @@ export class CommunicationController {
   @Role([Roles.SUPER_USER, Roles.ORGANIZATION_OWNER, Roles.ORGANIZATION_MEMBER, Roles.ORGANIZATION_ADMIN ])
   @Get("inbox")
   async getInboxCommunications(@UserOrganizationsPermissions() userOrganizationPermissions: number[],@Query() query:PaginationDto){
-    console.log(userOrganizationPermissions)
     return this.communicationService.getInboxCommunicationsByUserOrganizationIds(userOrganizationPermissions,query);
   }
 
