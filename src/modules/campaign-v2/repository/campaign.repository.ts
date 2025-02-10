@@ -63,8 +63,7 @@ export class CampaignRepository {
                 },
                 ...(parentCampaignId && { parentId: parentCampaignId }),
                 isCurrent: true,
-                isDeleted: false,
-                isActive: true,
+                isDeleted: false
             },
             relations: {
                 parent: {
