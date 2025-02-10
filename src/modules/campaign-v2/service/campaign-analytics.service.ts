@@ -250,6 +250,7 @@ export class CampaignAnalyticsService {
                     );
                     
                     this.updateChannelStats(communicationStats, stats);
+                    stats.totalLeadsGenerated ++;
                 }
             }
 
@@ -257,10 +258,12 @@ export class CampaignAnalyticsService {
                 continue;
             }
 
-            stats.activeCampaigns++;
-            stats.expectedLeadsToday += campaign.leadsPerDay || 0;
+            if(campaign.isActive) {
+                stats.activeCampaigns++;
+                stats.expectedLeadsToday += campaign.leadsPerDay || 0;
+            }
+
             stats.totalEstimatedLeads += campaign.totalEstimatedLeads || 0;
-            stats.totalLeadsGenerated += campaign.totalGeneratedLeads || 0;
         }
 
         return stats;
