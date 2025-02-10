@@ -74,6 +74,7 @@ export class CommunicationService {
           : Events.UPDATE_LINKEDIN_REPLY_COUNT,
         communicationData.organizationLeadId
       );
+      this.eventEmitter.emit(Events.RECIEVED_NOTIFICATION, communicationData.organizationLeadId);
     }
   }
 
@@ -92,6 +93,7 @@ export class CommunicationService {
     this.updateLastContactedAtForOrganizationLead(communication.organizationLeadId, communicationData.isIncoming);
     this.eventEmitter.emit(Events.TERMINATE_WORKFLOW, communication.organizationLeadId);
     this.eventEmitter.emit(Events.UPDATE_EMAIL_REPLY_COUNT, communication.organizationLeadId);
+    this.eventEmitter.emit(Events.RECIEVED_NOTIFICATION, communication.organizationLeadId);
   }
 
   private async findRelevantEmailData(threadId: string, sender: string, recipient: string): Promise<CommunicationEntity> {

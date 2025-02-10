@@ -13,7 +13,6 @@ import { LeadCommunication } from "./entities/leadCommunication.entity";
 import { EventEmitter2, OnEvent } from "@nestjs/event-emitter";
 import { Events } from "src/events/events.enum";
 import { LeadStatus } from "./enum/lead-status.enum";
-import { LeadRepliedDto } from "./dto/lead-replied.dto";
 import { CampaignsV2Service } from "../campaign-v2/campaignsv2.service";
 import { EventLeadHistoryDtoV2 } from "./dto/event-lead-dto-v2";
 import { Lead } from "./entities/leads.entity";
@@ -170,21 +169,14 @@ export class LeadListenerService {
   } 
 
   @OnEvent(Events.RECIEVED_NOTIFICATION)
-  async updateLeadStatusToReplied( payload:LeadRepliedDto ) {
-    const { subject } = payload;
+  async updateLeadStatusToReplied( organizationLeadId: number ) {
     const organizationLead = await this.organizationLeadRepository
       .findOne({
         where: {
-          lead: {
-            // generateMessages: {
-            //   id: generatedMessageId
-            // }
-          }
+          id: organizationLeadId
         },
         relations:{
-          lead:{
-            // generateMessages:true
-          },
+          lead:true,
           campaign:{
             baseColumn:{
               userOrganization:true
@@ -201,7 +193,6 @@ export class LeadListenerService {
     const { userId} = organizationLead.campaign.baseColumn.userOrganization
     
     const data = {
-      subject,
       name: lastName ? `${firstName} ${lastName}`.trim() : firstName,
       photoURL
     }
@@ -229,7 +220,6 @@ export class LeadListenerService {
         }
       }
     }
-    console.log("notificationEvent", notificationEvent);
     this.eventEmitter.emit( Events.SEND_NOTIFICATION_EVENT, notificationEvent )
   }
 }
