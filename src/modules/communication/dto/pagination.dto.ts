@@ -8,5 +8,6 @@ export class PaginationDto {
     isLinkedin?: boolean;
     isEmail?: boolean;
     isEngaged?: boolean;
+    isConnected?: boolean;
     orderBy?: string;
 }
