@@ -159,7 +159,7 @@ export class CampaignsV2Service {
         return newCampaign;
     }
 
-    private async getCampaignWithDetails(campaignId:number){
+    async getCampaignWithDetails(campaignId:number){
         return this.campaignRepository.findOne({
             where:{ id:campaignId },
             relations:{

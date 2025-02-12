@@ -13,6 +13,10 @@ import { SaveResearchBodyDto } from "./dto/save-research-body.dto";
 import { LeadTransaction } from "./leadTransaction";
 import { LeadCreationRequestDto } from "./dto/lead-transaction/lead-creation-request.dto";
 import { PaginationDto } from "../common/dto/pagination-dto";
+import { LeadFinderService } from "./lead-finder.service";
+import { PeopleFiltersDto } from "./lead-providers/dto/ocean-search-params.dto";
+import { CompaniesFiltersDto } from "./lead-providers/dto/ocean-search-params.dto";
+import { EnrichmentResponse } from "./dto/ocean-webhook-request.dto";
 
 @Controller("leads")
 export class LeadManagementController {
@@ -21,10 +25,15 @@ export class LeadManagementController {
         private readonly leadManagementService: LeadManagementService,
         
         @Inject(LeadTransaction)
-        private readonly leadTransaction: LeadTransaction
+        private readonly leadTransaction: LeadTransaction,
+
+        @Inject(LeadFinderService)
+        private readonly leadFinderService:LeadFinderService
     ) {}
 
     @Role([Roles.SUPER_USER, Roles.ORGANIZATION_OWNER, Roles.ORGANIZATION_MEMBER, Roles.ORGANIZATION_ADMIN ])
+
+
     @Get()
     async getLeads(
         @Organization() organization:Organizations,
@@ -79,4 +88,19 @@ export class LeadManagementController {
         return this.leadTransaction.StartTransactionV2(researchDataDto)
     }
 
+    @Post("/sample")
+    async getSampleLeads(
+        @Body("peopleFilters") peopleFilters:PeopleFiltersDto,
+        @Body("companiesFilters") companiesFilters:CompaniesFiltersDto
+    ){
+        return this.leadFinderService.getSampleLeads(peopleFilters,companiesFilters)
+    }
+
+    @Post("/webhook")
+    @SkipAuth()
+    @SkipOrganization()
+    @SkipPermission()
+    async webhook(@Body() body:EnrichmentResponse){
+        return this.leadFinderService.ingestLeads(body)
+    }
 }

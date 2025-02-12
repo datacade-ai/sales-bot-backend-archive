@@ -1,0 +1,58 @@
+import { Inject, Injectable } from "@nestjs/common";
+import { LeadRepository } from "./services/lead.repository";
+import { OrganizationLeadRepository } from "./services/organization-lead.dto";
+import { EnrichmentData } from "./dto/ocean-webhook-request.dto";
+import { CampaignsV2Service } from "../campaign-v2/campaignsv2.service";
+import { LeadsStorageService } from "./lead-datastore/services/leads-storage.service";
+
+@Injectable()
+export class LeadTransactionService {
+    constructor(
+        @Inject(LeadRepository)
+        private readonly leadRepository:LeadRepository,
+
+        @Inject(OrganizationLeadRepository)
+        private readonly organizationLeadRepository:OrganizationLeadRepository,
+
+        @Inject(CampaignsV2Service)
+        private readonly campaignsV2Service:CampaignsV2Service,
+
+        @Inject(LeadsStorageService)
+        private readonly leadsStorage:LeadsStorageService
+    ) {}
+
+    async processEnrichmentData(enrichmentData:EnrichmentData){
+        const datastoreLead = await this.leadsStorage.getLead(enrichmentData.custom.referenceId)
+        datastoreLead.email = enrichmentData.contact.most_probable_email
+        datastoreLead.phoneNumber = enrichmentData.contact.most_probable_phone
+        datastoreLead.firstName = enrichmentData.contact.firstname
+        datastoreLead.lastName = enrichmentData.contact.lastname
+        datastoreLead.domain = enrichmentData.contact.domain
+        datastoreLead.linkedinUrl = enrichmentData.contact.social_medias.find(media => media.type === 'LINKEDIN')?.url  
+        this.leadsStorage.updateLead(datastoreLead)   
+        
+        const campaign = await this.campaignsV2Service.getCampaignById(+enrichmentData.custom.campaignId)
+        const lead = await this.leadRepository.create({
+            firstName:enrichmentData.contact.firstname,
+            lastName:enrichmentData.contact.lastname,
+            email:datastoreLead.email,
+            phoneNumbers:datastoreLead.phoneNumber,
+            domain:datastoreLead.domain,
+            referenceId:enrichmentData.custom.referenceId,
+            baseColumn:{
+                userOrganizationId:campaign.baseColumn.userOrganizationId,
+            }
+        })
+
+        const organizationLead = await this.organizationLeadRepository.create({
+            leadId:lead.id,
+            organizationId:+enrichmentData.custom.organizationId,
+            campaignId:campaign.id,
+        })
+
+        return {
+            lead,
+            organizationLead
+        }
+    }
+}

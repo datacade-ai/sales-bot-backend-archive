@@ -201,7 +201,7 @@ export class AiCommunicationsService {
         }
     }
 
-    @OnEvent(Events.CREATED_CAMPAIGN_V2)
+    // @OnEvent(Events.CREATED_CAMPAIGN_V2)
     async sendCampaignToAIV2(campaignPayload: CampaignLeadGenerationDto) {
         this.logger.log('Sending campaign to AI V2');
         const { campaign, organizationId, isNewCampaign } = campaignPayload;

@@ -1,21 +1,21 @@
-import { BadRequestException, Inject, Injectable, Logger } from '@nestjs/common';
+import { Inject, Injectable, Logger } from '@nestjs/common';
 import { MainResponseDto } from './dto/lead-transaction/main-response.dto';
 import { CustomQueryRunner } from 'src/db-transaction-manager/queryRunner.service';
 
-import { Lead } from 'src/modules/lead-management/entities/leads.entity';
+// import { Lead } from 'src/modules/lead-management/entities/leads.entity';
 import { RecipientCompany } from 'src/modules/recipient-company/entities/recipientCompany.entity';
 import { RecipientCompanyDto } from 'src/modules/recipient-company/dto/create-recepient-company.dto';
-import { LeadDto } from 'src/modules/lead-management/dto/create-lead.dto';
-import { EventLeadHistoryDto } from 'src/modules/lead-management/dto/event-lead-employment-history.dto';
+// import { LeadDto } from 'src/modules/lead-management/dto/create-lead.dto';
+// import { EventLeadHistoryDto } from 'src/modules/lead-management/dto/event-lead-employment-history.dto';
 import { LeadListenerService } from 'src/modules/lead-management/leadListner.service';
 import { OrganizationLead } from 'src/modules/lead-management/entities/organizationLeads.entity';
 import { Events } from 'src/events/events.enum';
 import { EventEmitter2, OnEvent } from '@nestjs/event-emitter';
-import { NotificationMessage, NotificationType } from 'src/common/enum/user-notification.enum';
+// import { NotificationMessage, NotificationType } from 'src/common/enum/user-notification.enum';
 import { LeadCreationRequestDto } from './dto/lead-transaction/lead-creation-request.dto';
-import { EventLeadHistoryDtoV2 } from 'src/modules/lead-management/dto/event-lead-dto-v2';
+// import { EventLeadHistoryDtoV2 } from 'src/modules/lead-management/dto/event-lead-dto-v2';
 import { CommonUtils } from 'src/utils/common-utils';
-import { LeadSource } from './enum/lead-source';
+// import { LeadSource } from './enum/lead-source';
 import { WriteEmailRequestDto } from '../content/dto/write-email-request.dto';
 
 @Injectable()
@@ -32,58 +32,60 @@ export class LeadTransaction {
     ) {}
     
     async StartTransaction(response:MainResponseDto) {
-        const queryRunner = new CustomQueryRunner();
-        await queryRunner.startTransaction("READ UNCOMMITTED");
+        console.log(response)
+        // const queryRunner = new CustomQueryRunner();
+        // await queryRunner.startTransaction("READ UNCOMMITTED");
         
-        try{
-            const organizationLead = await this.createLead(response,queryRunner);
+        // try{
+        //     const organizationLead = await this.createLead(response,queryRunner);
 
-            this.eventEmitter.emit(Events.NOTIFY_USER_FOR_LEAD_UPDATE, 
-                { 
-                    campaignId: organizationLead.campaign.id , 
-                    type: NotificationType.LEAD_CREATED,
-                    message: NotificationMessage.LEAD_CREATED , 
-                    lead: organizationLead.lead
-                });
+        //     this.eventEmitter.emit(Events.NOTIFY_USER_FOR_LEAD_UPDATE, 
+        //         { 
+        //             campaignId: organizationLead.campaign.id , 
+        //             type: NotificationType.LEAD_CREATED,
+        //             message: NotificationMessage.LEAD_CREATED , 
+        //             lead: organizationLead.lead
+        //         });
 
-            return await this.generateResearch(queryRunner,organizationLead.id);
-        } catch (error) {
-            await queryRunner.rollbackTransaction();
-            this.logger.error(error.message)
-            this.logger.error(error.stack)
-            throw new BadRequestException(`Failed due to ${error.message}`);
-        } finally {
-            await queryRunner.release();
-        }
+        //     return await this.generateResearch(queryRunner,organizationLead.id);
+        // } catch (error) {
+        //     await queryRunner.rollbackTransaction();
+        //     this.logger.error(error.message)
+        //     this.logger.error(error.stack)
+        //     throw new BadRequestException(`Failed due to ${error.message}`);
+        // } finally {
+        //     await queryRunner.release();
+        // }
     }
 
     async StartTransactionV2(leadCreationRequestDto:LeadCreationRequestDto) {
-        const queryRunner = new CustomQueryRunner();
-        await queryRunner.startTransaction("READ UNCOMMITTED");
+        console.log(leadCreationRequestDto)
+        // const queryRunner = new CustomQueryRunner();
+        // await queryRunner.startTransaction("READ UNCOMMITTED");
         
-        try{
-            const organizationLead = await this.createLeadFromDto(leadCreationRequestDto,queryRunner);
+        // try{
+        //     const organizationLead = await this.createLeadFromDto(leadCreationRequestDto,queryRunner);
             
-            this.eventEmitter.emit(Events.NOTIFY_USER_FOR_LEAD_UPDATE, 
-                { 
-                    campaignId: organizationLead.campaignId , 
-                    type: NotificationType.LEAD_CREATED,
-                    message: NotificationMessage.LEAD_CREATED , 
-                    lead: organizationLead.lead
-                });
+        //     this.eventEmitter.emit(Events.NOTIFY_USER_FOR_LEAD_UPDATE, 
+        //         { 
+        //             campaignId: organizationLead.campaignId , 
+        //             type: NotificationType.LEAD_CREATED,
+        //             message: NotificationMessage.LEAD_CREATED , 
+        //             lead: organizationLead.lead
+        //         });
             
-            this.eventEmitter.emit(Events.UPDATE_LEAD_GENERATION_COUNT, organizationLead.campaignId)
+        //     this.eventEmitter.emit(Events.UPDATE_LEAD_GENERATION_COUNT, organizationLead.campaignId)
             
-            return await this.generateResearch(queryRunner,organizationLead.id);
-        } catch (error) {
-            await queryRunner.rollbackTransaction();
-            console.log(error)
-            this.logger.error(error.message)
-            this.logger.error(error.stack)
-            throw new BadRequestException(`Failed due to ${error.message}`);
-        } finally {
-            await queryRunner.release();
-        }
+        //     return await this.generateResearch(queryRunner,organizationLead.id);
+        // } catch (error) {
+        //     await queryRunner.rollbackTransaction();
+        //     console.log(error)
+        //     this.logger.error(error.message)
+        //     this.logger.error(error.stack)
+        //     throw new BadRequestException(`Failed due to ${error.message}`);
+        // } finally {
+        //     await queryRunner.release();
+        // }
     }
 
     async generateResearch(queryRunner:CustomQueryRunner,organizationLeadId:number){
@@ -157,123 +159,125 @@ export class LeadTransaction {
     }
 
     async createLead(response:MainResponseDto, queryRunner:CustomQueryRunner) {
-        this.logger.log("creating lead")
-        const recipientCompany = await this.createRecipientCompany(response,queryRunner);
-        const phonrNumbers = response.recipient_employee_apollo.phone_numbers ? response.recipient_employee_apollo.phone_numbers.map(phone => phone.sanitized_number) : [];
-        const leadDto:LeadDto={
-            firstName: response.recipient_employee_apollo.first_name,
-            lastName: response.recipient_employee_apollo.last_name,
-            title: response.recipient_employee_apollo.title,
-            email: response.recipient_employee_apollo.email,
-            recipientCompany: recipientCompany,
-            linkedinURL: response.recipient_employee_apollo.linkedin_url,
-            twitterURL: response.recipient_employee_apollo.twitter_url,
-            facebookURL: response.recipient_employee_apollo.facebook_url,
-            photoURL: response.recipient_employee_apollo.photo_url,
-            headline: response.recipient_employee_apollo.headline,
-            city: response.recipient_employee_apollo.city,
-            state: response.recipient_employee_apollo.state,
-            country: response.recipient_employee_apollo.country,
-            phoneNumbers: phonrNumbers,
-            referenceId: response.recipient_employee_apollo.id,
-            leadSource: LeadSource.LEAD_DATABASE
-        }
+        console.log(response,queryRunner)
+        // this.logger.log("creating lead")
+        // const recipientCompany = await this.createRecipientCompany(response,queryRunner);
+        // const phonrNumbers = response.recipient_employee_apollo.phone_numbers ? response.recipient_employee_apollo.phone_numbers.map(phone => phone.sanitized_number) : [];
+        // const leadDto:LeadDto={
+        //     firstName: response.recipient_employee_apollo.first_name,
+        //     lastName: response.recipient_employee_apollo.last_name,
+        //     title: response.recipient_employee_apollo.title,
+        //     email: response.recipient_employee_apollo.email,
+        //     recipientCompany: recipientCompany,
+        //     linkedinURL: response.recipient_employee_apollo.linkedin_url,
+        //     twitterURL: response.recipient_employee_apollo.twitter_url,
+        //     facebookURL: response.recipient_employee_apollo.facebook_url,
+        //     photoURL: response.recipient_employee_apollo.photo_url,
+        //     headline: response.recipient_employee_apollo.headline,
+        //     city: response.recipient_employee_apollo.city,
+        //     state: response.recipient_employee_apollo.state,
+        //     country: response.recipient_employee_apollo.country,
+        //     phoneNumbers: phonrNumbers,
+        //     referenceId: response.recipient_employee_apollo.id,
+        //     leadSource: LeadSource.LEAD_DATABASE
+        // }
 
-        const lead = await queryRunner.getOrCreate<Lead>(
-            Lead,
-            [
-                { referenceId: response.recipient_employee_apollo.id },
-                { email: response.recipient_employee_apollo.email }
-            ],
-            leadDto
-        );
+        // // const lead = await queryRunner.getOrCreate<Lead>(
+        // //     Lead,
+        // //     [
+        // //         { referenceId: response.recipient_employee_apollo.id },
+        // //         { email: response.recipient_employee_apollo.email }
+        // //     ],
+        // //     leadDto
+        // // );
 
-        const data:EventLeadHistoryDto = {
-            lead: lead,
-            response: response,
-            queryRunner: queryRunner,
-            personaId: response.recipient_employee_apollo.persona_id
-        }
+        // const data:EventLeadHistoryDto = {
+        //     // lead: lead,
+        //     response: response,
+        //     queryRunner: queryRunner,
+        //     personaId: response.recipient_employee_apollo.persona_id
+        // }
 
-        // emitting events to store miscilenious data
-        await this.leadListenerService.createLeadContactHistory(data);
-        await this.leadListenerService.createLeadEducationHistory(data);
-        await this.leadListenerService.createLeadEmploymentHistory(data);
-        const organizationLeadDto:EventLeadHistoryDto = {
-            recipientCompany: recipientCompany,
-            lead: lead,
-            response: response,
-            queryRunner: queryRunner,
-            personaId: response.recipient_employee_apollo.persona_id
-        }
+        // // emitting events to store miscilenious data
+        // await this.leadListenerService.createLeadContactHistory(data);
+        // await this.leadListenerService.createLeadEducationHistory(data);
+        // await this.leadListenerService.createLeadEmploymentHistory(data);
+        // const organizationLeadDto:EventLeadHistoryDto = {
+        //     recipientCompany: recipientCompany,
+        //     lead: lead,
+        //     response: response,
+        //     queryRunner: queryRunner,
+        //     personaId: response.recipient_employee_apollo.persona_id
+        // }
         
-        return this.leadListenerService.createOrganizationLead(organizationLeadDto);
+        // return this.leadListenerService.createOrganizationLead(organizationLeadDto);
     }
 
     //Function for creating lead via V2 API
     async createLeadFromDto(leadCreationRequestDto: LeadCreationRequestDto, queryRunner: CustomQueryRunner) {
-        const { context, lead: leadCreationDto } = leadCreationRequestDto;
-        this.logger.log("creating lead from V2 API");
+        console.log(leadCreationRequestDto,queryRunner)
+        // const { context, lead: leadCreationDto } = leadCreationRequestDto;
+        // this.logger.log("creating lead from V2 API");
         
-        // Create recipient company from DTO data
-        const recipientCompanyDto: RecipientCompanyDto = {
-            companyName: leadCreationDto.recipient_company.name,
-            referenceId: leadCreationDto.recipient_company.id,
-            website: leadCreationDto.recipient_company.website_url,
-            linkedinURL: leadCreationDto.recipient_company.linkedin_url,
-            facebookURL: leadCreationDto.recipient_company.facebook_url,
-            twitterURL: leadCreationDto.recipient_company.twitter_url,
-            phoneNumbers: leadCreationDto.recipient_company.phone_number ? [leadCreationDto.recipient_company.phone_number] : [],
-            logoURL: leadCreationDto.recipient_company.logo_url,
-            primaryDomain: leadCreationDto.recipient_company.domain,
-        };
+        // // Create recipient company from DTO data
+        // const recipientCompanyDto: RecipientCompanyDto = {
+        //     companyName: leadCreationDto.recipient_company.name,
+        //     referenceId: leadCreationDto.recipient_company.id,
+        //     website: leadCreationDto.recipient_company.website_url,
+        //     linkedinURL: leadCreationDto.recipient_company.linkedin_url,
+        //     facebookURL: leadCreationDto.recipient_company.facebook_url,
+        //     twitterURL: leadCreationDto.recipient_company.twitter_url,
+        //     phoneNumbers: leadCreationDto.recipient_company.phone_number ? [leadCreationDto.recipient_company.phone_number] : [],
+        //     logoURL: leadCreationDto.recipient_company.logo_url,
+        //     primaryDomain: leadCreationDto.recipient_company.domain,
+        // };
     
-        const recipientCompany = await queryRunner.getOrCreate<RecipientCompany>(
-            RecipientCompany,
-            { referenceId: leadCreationDto.recipient_company.id },
-            recipientCompanyDto
-        );
+        // const recipientCompany = await queryRunner.getOrCreate<RecipientCompany>(
+        //     RecipientCompany,
+        //     { referenceId: leadCreationDto.recipient_company.id },
+        //     recipientCompanyDto
+        // );
     
-        // Create lead from DTO data
-        const leadDto: LeadDto = {
-            firstName: leadCreationDto.first_name,
-            lastName: leadCreationDto.last_name,
-            title: leadCreationDto.title,
-            email: leadCreationDto.email,
-            recipientCompany: recipientCompany,
-            linkedinURL: leadCreationDto.linkedin_url,
-            twitterURL: leadCreationDto.twitter_url,
-            facebookURL: leadCreationDto.facebook_url,
-            photoURL: leadCreationDto.photo_url,
-            headline: leadCreationDto.headline,
-            city: leadCreationDto.city,
-            state: leadCreationDto.state,
-            country: leadCreationDto.country,
-            phoneNumbers: leadCreationDto.phone_numbers || [],
-            referenceId: leadCreationDto.id,
-            mxRecords: leadCreationDto.mx_records,
-            smtpProvider: leadCreationDto.smtp_provider
-        };
+        // // Create lead from DTO data
+        // const leadDto: LeadDto = {
+        //     firstName: leadCreationDto.first_name,
+        //     lastName: leadCreationDto.last_name,
+        //     title: leadCreationDto.title,
+        //     email: leadCreationDto.email,
+        //     recipientCompany: recipientCompany,
+        //     linkedinURL: leadCreationDto.linkedin_url,
+        //     twitterURL: leadCreationDto.twitter_url,
+        //     facebookURL: leadCreationDto.facebook_url,
+        //     photoURL: leadCreationDto.photo_url,
+        //     headline: leadCreationDto.headline,
+        //     city: leadCreationDto.city,
+        //     state: leadCreationDto.state,
+        //     country: leadCreationDto.country,
+        //     phoneNumbers: leadCreationDto.phone_numbers || [],
+        //     referenceId: leadCreationDto.id,
+        //     mxRecords: leadCreationDto.mx_records,
+        //     smtpProvider: leadCreationDto.smtp_provider
+        // };
     
-        const lead = await queryRunner.getOrCreate<Lead>(
-            Lead,
-            [
-                { referenceId: leadCreationDto.id },
-                { email: leadCreationDto.email }
-            ],
-            leadDto
-        );
+        // const lead = await queryRunner.getOrCreate<Lead>(
+        //     Lead,
+        //     [
+        //         { referenceId: leadCreationDto.id },
+        //         { email: leadCreationDto.email }
+        //     ],
+        //     leadDto
+        // );
 
-        await this.leadListenerService.REDACTED(queryRunner,lead,leadCreationDto.lead_employment_history);
+        // await this.leadListenerService.REDACTED(queryRunner,lead,leadCreationDto.lead_employment_history);
        
-        const organizationLeadDto: EventLeadHistoryDtoV2 = {
-            recipientCompany,
-            lead,
-            response: context,
-            queryRunner
-        };
+        // const organizationLeadDto: EventLeadHistoryDtoV2 = {
+        //     recipientCompany,
+        //     lead,
+        //     response: context,
+        //     queryRunner
+        // };
     
-        return this.leadListenerService.createOrganizationLeadV2(organizationLeadDto);
+        // return this.leadListenerService.createOrganizationLeadV2(organizationLeadDto);
     }
 
     // eslint-disable-next-line @typescript-eslint/no-explicit-any

@@ -9,7 +9,7 @@ import { PersonalityEntity } from "src/modules/content/entities/personality.enti
 import { LanguageEntity } from "src/modules/content/entities/language.entity";
 import { CampaignMailbox } from "./campaign-mailbox.entity";
 import { LeadSource } from "../enum/lead-source";
-import { PeopleFiltersDto, CompaniesFiltersDto } from "../dto/ocean-search-params.dto";
+import { PeopleFiltersDto, CompaniesFiltersDto } from "../../lead-management/lead-providers/dto/ocean-search-params.dto";
 import { LinkedinCampaign } from "src/modules/linkedin/entities/linkedin-campaign.entity";
 import { WorkflowCampaign } from "src/modules/workflow-management/entities/workflow-campaign.entity";
 import { Approch } from "src/modules/content/entities/approch.entity";

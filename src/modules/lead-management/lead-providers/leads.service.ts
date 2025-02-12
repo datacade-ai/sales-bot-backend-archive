@@ -1,0 +1,55 @@
+import { Injectable } from "@nestjs/common";
+import { OceanService } from "./ocean.service";
+import { EmailFindersService } from "../contact-finders/email-finders.service";
+import { EnrichmentType, FindEmailInputDto } from "../contact-finders/dtos/find-email-input.dto";
+import { OceanPeopleSearchRequestDto } from "./dto/ocean-people-serch-request.dto";
+import { LeadResponse } from "./dto/leads-response.dto";
+import { CustomData } from "../contact-finders/dtos/find-email-input.dto";
+
+@Injectable()
+export class LeadsService {
+    constructor(
+        private readonly oceanService:OceanService,
+        private readonly emailFindersService:EmailFindersService
+    ){}
+
+    async findLeads(
+        oceanParams:OceanPeopleSearchRequestDto,
+        withEmail:boolean = false,
+        withPhone:boolean = false,
+        context:CustomData = {campaignId:null,referenceId:null,organizationId:null}
+    ):Promise<{leads:LeadResponse[],response:{enrichment_id:string}}>{
+        const leads = await this.oceanService.getLeads(oceanParams)
+        const findEmail = withEmail ? EnrichmentType.EMAIL : null
+        const findPhone = withPhone ? EnrichmentType.PHONE : null
+
+        let response = {enrichment_id:null}
+        if (findEmail || findPhone){
+            const datas = leads.map(lead => {
+                const newContext = {
+                    campaignId:context.campaignId,
+                    referenceId:lead.referenceId,
+                    organizationId:context.organizationId
+                }
+                const data:FindEmailInputDto = {
+                    firstname:lead.firstName,
+                    lastname:lead.lastName,
+                    domain:lead.domain,
+                    linkedin_url:lead.linkedinUrl,
+                    enrich_fields:[
+                        findEmail,
+                        findPhone
+                    ].filter(field => field !== null),
+                    custom:newContext
+                }
+                return data
+            });
+            response = await this.emailFindersService.fullEnrichFinding(datas)
+        }
+
+        return {
+            leads,
+            response
+        }
+    }
+}

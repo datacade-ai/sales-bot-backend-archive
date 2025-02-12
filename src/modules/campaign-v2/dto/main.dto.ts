@@ -6,7 +6,7 @@ import { ApiProperty } from "@nestjs/swagger";
 import { IsArray, IsEnum, IsNotEmpty, IsNumber, IsOptional, ValidateNested } from "class-validator";
 import { Type } from "class-transformer";
 import { LeadSource } from "../enum/lead-source";
-import { PeopleFiltersDto, CompaniesFiltersDto } from "./ocean-search-params.dto";
+import { PeopleFiltersDto, CompaniesFiltersDto } from "../../lead-management/lead-providers/dto/ocean-search-params.dto";
 
 export class MainCampaignDto {
 
