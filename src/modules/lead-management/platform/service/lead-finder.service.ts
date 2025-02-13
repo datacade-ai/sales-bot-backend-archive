@@ -122,9 +122,24 @@ export class LeadFinderService {
         let enriched = 0
         console.log(key,target)
         for (const lead of enrichmentResponse.datas){
-            if (lead.contact.emails.length === 0 && lead.contact.phones.length === 0){
-                continue
+            const statusOfMostProbableEmail = lead.contact.emails.find(email => email.email === lead.contact.most_probable_email)
+            
+            if (statusOfMostProbableEmail.status === "CATCH_ALL"){
+                
+                const verifiedEmail = await this.leadsService.verifyEmail(lead.contact.most_probable_email);
+                
+                if (verifiedEmail.status === "VALID"){
+                    lead.contact.most_probable_email = verifiedEmail.email
+                } else {
+                    continue;
+                }
+            
+            } else if (statusOfMostProbableEmail.status === "INVALID"){
+            
+                continue;
+            
             }
+
             enriched++
             console.log(lead.contact.emails)
             await this.leadTransactionService.processEnrichmentData(lead);

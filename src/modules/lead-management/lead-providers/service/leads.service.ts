@@ -61,4 +61,9 @@ export class LeadsService {
             referenceId:data.referenceId
         }
     }
+
+    async verifyEmail(email:string){
+        const response = await this.emailFindersService.bounceBanVerification(email)
+        return response
+    }
 }
