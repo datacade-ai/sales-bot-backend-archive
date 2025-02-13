@@ -13,7 +13,7 @@ export class OrganizationLeadRepository {
 
   async create(organizationLead: Partial<OrganizationLead>){
     const lead = this.repository.create(organizationLead);
-    await this.repository.save(lead);
+    return this.repository.save(lead);
   }
 
   async createMany(organizationLeads: Partial<OrganizationLead>[]){
@@ -95,5 +95,28 @@ export class OrganizationLeadRepository {
         totalPages: Math.ceil(total / limit)
       }
     };
+  }
+
+  async getOrganizationLeadDataForResearch(organizationLeadId:number){
+    return this.repository.findOne(
+      {
+        where:{
+            id:organizationLeadId
+        },
+        relations:{
+            lead:true,
+            organization:true,
+            recipientCompany:true,
+            campaign:{
+                approach:true,
+                tone:true,
+                personality:true,
+                language:true
+            }
+        }
+    }).catch((error)=>{
+      throw new BadRequestException(error)
+    })
+
   }
 }
