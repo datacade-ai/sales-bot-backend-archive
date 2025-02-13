@@ -9,6 +9,7 @@ import { EnrichmentData } from "../dto/ocean-webhook-request.dto";
 import { Lead } from "../entities/leads.entity";
 import { Events } from "../../../../events/events.enum";
 import { EventEmitter2 } from "@nestjs/event-emitter";
+import { CompanyStorageService } from "../../lead-datastore/services/company-storage.service";
 
 @Injectable()
 export class LeadTransactionService {
@@ -17,7 +18,8 @@ export class LeadTransactionService {
         private readonly organizationLeadRepository:OrganizationLeadRepository,
         private readonly campaignsV2Service:CampaignsV2Service,
         private readonly leadsStorage:LeadsStorageService,
-        private readonly eventEmitter:EventEmitter2
+        private readonly eventEmitter:EventEmitter2,
+        private readonly companyStorage:CompanyStorageService
     ) {}
 
     async processEnrichmentData(enrichmentData:EnrichmentData){
@@ -40,6 +42,7 @@ export class LeadTransactionService {
             email:datastoreLead.email,
             phoneNumbers:datastoreLead.phoneNumber,
             domain:datastoreLead.domain,
+            title:datastoreLead.title,
             referenceId:enrichmentData.custom.referenceId,
             baseColumn:{
                 userOrganizationId:campaign.baseColumn.userOrganizationId,
@@ -59,7 +62,7 @@ export class LeadTransactionService {
             organizationId:+enrichmentData.custom.organizationId,
             campaignId:campaign.id,
         })
-        
+
         await this.generateResearchData(organizationLead.id)
 
         return {
@@ -71,16 +74,19 @@ export class LeadTransactionService {
     async createUnenrichedLeads(leads:LeadResponse[],customData:CustomData){
         const campaign = await this.campaignsV2Service.getCampaignById(+customData.campaignId)
         for (const lead of leads){
-            const newLead = await this.leadRepository.create({
+            const newLead = this.leadRepository.create({
                 firstName:lead.firstName,
                 lastName:lead.lastName,
                 email:lead.email,
                 domain:lead.domain,
                 referenceId:lead.referenceId,
+                title:lead.title,
                 baseColumn:{
                     userOrganizationId:campaign.baseColumn.userOrganizationId,
                 }
             })
+
+            await this.leadRepository.saveLead(newLead)
 
             await this.organizationLeadRepository.create({
                 leadId:newLead.id,
@@ -92,16 +98,17 @@ export class LeadTransactionService {
 
     async generateResearchData(organizationLeadId:number){
         const organizationLeadWithRelations = await this.organizationLeadRepository.getOrganizationLeadDataForResearch(organizationLeadId)
-        
+        const company = await this.companyStorage.getCompanyByDomain(organizationLeadWithRelations.lead.domain)
+
         this.eventEmitter.emit(Events.CREATE_RESEARCH_DATA ,{
             context:{
                 organizationLeadId: organizationLeadWithRelations.id,
                 userOrganizationId: organizationLeadWithRelations.userOrganizationId
             },
-            companyName: organizationLeadWithRelations.recipientCompany?.companyName,
-            companyDescription: `sources ${organizationLeadWithRelations.recipientCompany?.twitterURL} ${organizationLeadWithRelations.recipientCompany?.facebookURL} ${organizationLeadWithRelations.recipientCompany?.linkedinURL} ${organizationLeadWithRelations.recipientCompany?.website}`,
-            companyWebsite: organizationLeadWithRelations.recipientCompany?.website,
-            companyDomain: organizationLeadWithRelations.recipientCompany?.primaryDomain,
+            companyName: company.name,
+            companyDescription: company.description,
+            companyWebsite: company.rootUrl,
+            companyDomain: company.domain,
             leadName: organizationLeadWithRelations.lead.firstName + " " + organizationLeadWithRelations.lead.lastName,
             leadTitle: organizationLeadWithRelations.lead.title,
             productName: organizationLeadWithRelations.campaign.productService,

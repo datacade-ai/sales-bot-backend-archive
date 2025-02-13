@@ -13,9 +13,7 @@ export class CompanyStorageService {
 
     async storeCompany(company: CompanyResponse, referenceId: string) {
         const existingCompany = await this.companyModel.findOne({ domain: company.domain });
-
         if (existingCompany) {
-            // Update existing company and append referenceId if not already present
             await this.companyModel.updateOne(
                 { domain: company.domain },
                 {
@@ -23,17 +21,23 @@ export class CompanyStorageService {
                         ...company,
                         lastEnrichment: new Date()
                     },
-                    $addToSet: { associatedLeads: referenceId }
+                    $addToSet: { 'associatedLeads': referenceId }
                 }
             );
         } else {
-            // Create new company
             await this.companyModel.create({
                 ...company,
                 lastEnrichment: new Date(),
                 associatedLeads: [referenceId]
             });
         }
+    }
+
+    async updateComapanyAssociatedLeads(companyDomain: string, referenceId: string) {
+        await this.companyModel.updateOne(
+            { domain: companyDomain },
+            { $addToSet: { associatedLeads: referenceId } }
+        );
     }
 
     async getCompanyIfFoundInLastMonth(domain: string) {
@@ -43,6 +47,14 @@ export class CompanyStorageService {
                 $gte: new Date(Date.now() - 30 * 24 * 60 * 60 * 1000) 
             } 
         });
+        return company;
+    }
+
+    async getCompanyByDomain(domain: string) {
+        const company = await this.companyModel.findOne({ 
+            domain: domain, 
+        });
+
         return company;
     }
 }
