@@ -61,4 +61,17 @@ export class LeadsStorageService {
         const leadDocument = await this.leadModel.findOne({referenceId})
         return leadDocument
     }
+
+    async getRecentLeadsByOrganizationId(organizationId: number) {
+        const thirtyDaysAgo = new Date();
+        thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
+
+        return this.leadModel.find({
+            organizationId,
+            createdAt: {
+                $gte: thirtyDaysAgo,
+                $lte: new Date()
+            }
+        }).exec();
+    }
 }
