@@ -10,10 +10,21 @@ export class LeadRepository {
     private readonly repository: Repository<Lead>,
   ) {}
 
-  async create(lead: Partial<Lead>): Promise<Lead> {
+  create(lead: Partial<Lead>): Lead {
     const createdLead = this.repository.create(lead);
-    const newLead = await this.repository.save(createdLead);
-    return newLead;
+    return createdLead
+  }
+
+  async saveLead(lead: Lead): Promise<Lead> {
+    return this.repository.save(lead);
+  }
+
+  async findOneByReferenceId(referenceId: string): Promise<Lead | null> {
+    return this.repository.findOne({ where: { referenceId } });
+  }
+
+  async updateById(id: number, lead: Partial<Lead>) {
+    await this.repository.update(id, lead);
   }
 
   async createMany(leads: Partial<Lead>[]) {

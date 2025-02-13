@@ -46,7 +46,7 @@ export class OceanService {
     async getRawCompanyByDomain(domain:string) {
         const url = `https://example.invalid`;
         const response = await this.post(url,{"company": {"domain": domain}});
-        return response.data;
+        return response;
     }
 
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
