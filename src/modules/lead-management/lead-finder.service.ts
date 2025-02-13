@@ -1,4 +1,4 @@
-import { Inject, Injectable } from "@nestjs/common";
+import { Inject, Injectable, Logger } from "@nestjs/common";
 import { LeadsService } from "./lead-providers/leads.service";
 import { PeopleFiltersDto } from "./lead-providers/dto/ocean-search-params.dto";
 import { OceanPeopleSearchRequestDto } from "./lead-providers/dto/ocean-people-serch-request.dto";
@@ -11,9 +11,11 @@ import { LeadsStorageService } from "./lead-datastore/services/leads-storage.ser
 import { EnrichmentResponse } from "./dto/ocean-webhook-request.dto";
 import { LeadTransactionService } from "./lead-transaction.service";
 import { CampaignsV2Service } from "../campaign-v2/campaignsv2.service";
+import { CustomData } from "./contact-finders/dtos/find-email-input.dto";
 
 @Injectable()
 export class LeadFinderService {
+    private readonly logger = new Logger(LeadFinderService.name)
 
     constructor(
         @Inject(LeadsService)
@@ -56,15 +58,18 @@ export class LeadFinderService {
         // decide if we need to find emails/phones through campaign or organization
         const findPhone = false
         const findEmail = true
+
+        const customData:CustomData = {
+            campaignId:data.campaign.id.toString(),
+            organizationId:data.organizationId.toString(),
+            referenceId:null
+        }
+        
         const response = await this.leadsService.findLeads(
             oceanParams,
             findEmail,
             findPhone,
-            {
-                campaignId:data.campaign.id.toString(),
-                organizationId:data.organizationId.toString(),
-                referenceId:null
-            }
+            customData
         )
 
         const createLeads = response.leads.map(lead => {
@@ -85,11 +90,11 @@ export class LeadFinderService {
             const enrichmentKey = this.redisKey(response.response.enrichment_id)
             console.log(enrichmentKey)
             await this.redis.set(enrichmentKey,data.campaign.leadsPerDay.toString())
+        } else {
+            // considering that no phone number or email had to be found. 
+            // it is inferred that the campaign was only lead generation for linkedin
+            await this.leadTransactionService.createUnenrichedLeads(response.leads,customData)
         }
-    }
-
-    redisKey(enrichmentId:string){
-        return `enrichment:${enrichmentId}:target`
     }
 
     async ingestLeads(enrichmentResponse:EnrichmentResponse){
@@ -128,6 +133,10 @@ export class LeadFinderService {
         }
 
         this.findLeads(payloadForAi);
+    }
+
+    redisKey(enrichmentId:string){
+        return `enrichment:${enrichmentId}:target`
     }
 }
 

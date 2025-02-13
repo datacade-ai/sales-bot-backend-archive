@@ -44,7 +44,8 @@ export class LeadsService {
                 }
                 return data
             });
-            response = await this.emailFindersService.fullEnrichFinding(datas)
+            const name = context.campaignId + " - " + context.organizationId + " - " + new Date().toISOString()
+            response = await this.emailFindersService.fullEnrichFinding(datas,name)
         }
 
         return {

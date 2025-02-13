@@ -4,6 +4,8 @@ import { OrganizationLeadRepository } from "./services/organization-lead.dto";
 import { EnrichmentData } from "./dto/ocean-webhook-request.dto";
 import { CampaignsV2Service } from "../campaign-v2/campaignsv2.service";
 import { LeadsStorageService } from "./lead-datastore/services/leads-storage.service";
+import { LeadResponse } from "./lead-providers/dto/leads-response.dto";
+import { CustomData } from "./contact-finders/dtos/find-email-input.dto";
 
 @Injectable()
 export class LeadTransactionService {
@@ -53,6 +55,28 @@ export class LeadTransactionService {
         return {
             lead,
             organizationLead
+        }
+    }
+
+    async createUnenrichedLeads(leads:LeadResponse[],customData:CustomData){
+        const campaign = await this.campaignsV2Service.getCampaignById(+customData.campaignId)
+        for (const lead of leads){
+            const newLead = await this.leadRepository.create({
+                firstName:lead.firstName,
+                lastName:lead.lastName,
+                email:lead.email,
+                domain:lead.domain,
+                referenceId:lead.referenceId,
+                baseColumn:{
+                    userOrganizationId:campaign.baseColumn.userOrganizationId,
+                }
+            })
+
+            await this.organizationLeadRepository.create({
+                leadId:newLead.id,
+                organizationId:+customData.organizationId,
+                campaignId:campaign.id,
+            })
         }
     }
 }
