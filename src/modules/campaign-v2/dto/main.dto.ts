@@ -3,7 +3,7 @@ import { CampaignDetailsDto } from "./create-campaign-detail.dto";
 import { SearchParamsDto } from "./search-params.dto";
 import { CreateCampaignDto } from "./create-campaign.dto";
 import { ApiProperty } from "@nestjs/swagger";
-import { IsArray, IsEnum, IsNotEmpty, IsNumber, IsOptional, ValidateNested } from "class-validator";
+import { IsArray, IsBoolean, IsEnum, IsNotEmpty, IsNumber, IsOptional, ValidateNested } from "class-validator";
 import { Type } from "class-transformer";
 import { LeadSource } from "../enum/lead-source";
 import { PeopleFiltersDto, CompaniesFiltersDto } from "../../lead-management/lead-providers/dto/ocean-search-params.dto";
@@ -67,4 +67,14 @@ export class MainCampaignDto {
     @IsNumber()
     @IsOptional()
     totalEstimatedLeads: number;
+
+    @ApiProperty({ type: Boolean })
+    @IsBoolean()
+    @IsOptional()
+    isPhoneEnrichEnabled: boolean;
+
+    @ApiProperty({ type: Boolean })
+    @IsBoolean()
+    @IsOptional()
+    isEmailEnrichEnabled: boolean;
 }
