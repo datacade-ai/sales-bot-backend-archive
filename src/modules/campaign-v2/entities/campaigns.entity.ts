@@ -213,6 +213,6 @@ export class Campaign extends BaseEntity {
     @Column({ name:'is_email_enrich_enabled',default:true })
     isEmailEnrichEnabled:boolean;
 
-    @Column({ name:'is_linkedin_enrich_enabled',default:false })
+    @Column({ name:'is_phone_enrich_enabled',default:false })
     isPhoneEnrichEnabled:boolean;
 }

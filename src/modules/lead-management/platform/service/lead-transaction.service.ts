@@ -1,4 +1,4 @@
-import { Inject, Injectable } from "@nestjs/common";
+import { Injectable } from "@nestjs/common";
 import { LeadRepository } from "../repository/lead.repository";
 import { OrganizationLeadRepository } from "../repository/organization-lead.repository";
 import { CampaignsV2Service } from "../../../campaign-v2/campaignsv2.service";
@@ -7,21 +7,17 @@ import { LeadResponse } from "../../lead-providers/dto/leads-response.dto";
 import { CustomData } from "../../contact-finders/dtos/find-email-input.dto";
 import { EnrichmentData } from "../dto/ocean-webhook-request.dto";
 import { Lead } from "../entities/leads.entity";
+import { Events } from "../../../../events/events.enum";
+import { EventEmitter2 } from "@nestjs/event-emitter";
 
 @Injectable()
 export class LeadTransactionService {
     constructor(
-        @Inject(LeadRepository)
         private readonly leadRepository:LeadRepository,
-
-        @Inject(OrganizationLeadRepository)
         private readonly organizationLeadRepository:OrganizationLeadRepository,
-
-        @Inject(CampaignsV2Service)
         private readonly campaignsV2Service:CampaignsV2Service,
-
-        @Inject(LeadsStorageService)
-        private readonly leadsStorage:LeadsStorageService
+        private readonly leadsStorage:LeadsStorageService,
+        private readonly eventEmitter:EventEmitter2
     ) {}
 
     async processEnrichmentData(enrichmentData:EnrichmentData){
@@ -63,6 +59,8 @@ export class LeadTransactionService {
             organizationId:+enrichmentData.custom.organizationId,
             campaignId:campaign.id,
         })
+        
+        await this.generateResearchData(organizationLead.id)
 
         return {
             lead,
@@ -90,5 +88,28 @@ export class LeadTransactionService {
                 campaignId:campaign.id,
             })
         }
+    }
+
+    async generateResearchData(organizationLeadId:number){
+        const organizationLeadWithRelations = await this.organizationLeadRepository.getOrganizationLeadDataForResearch(organizationLeadId)
+        
+        this.eventEmitter.emit(Events.CREATE_RESEARCH_DATA ,{
+            context:{
+                organizationLeadId: organizationLeadWithRelations.id,
+                userOrganizationId: organizationLeadWithRelations.userOrganizationId
+            },
+            companyName: organizationLeadWithRelations.recipientCompany?.companyName,
+            companyDescription: `sources ${organizationLeadWithRelations.recipientCompany?.twitterURL} ${organizationLeadWithRelations.recipientCompany?.facebookURL} ${organizationLeadWithRelations.recipientCompany?.linkedinURL} ${organizationLeadWithRelations.recipientCompany?.website}`,
+            companyWebsite: organizationLeadWithRelations.recipientCompany?.website,
+            companyDomain: organizationLeadWithRelations.recipientCompany?.primaryDomain,
+            leadName: organizationLeadWithRelations.lead.firstName + " " + organizationLeadWithRelations.lead.lastName,
+            leadTitle: organizationLeadWithRelations.lead.title,
+            productName: organizationLeadWithRelations.campaign.productService,
+            productDescription: organizationLeadWithRelations.campaign.productServiceDescription,
+            productServiceName: organizationLeadWithRelations.campaign.productServiceName,
+            keyFeatures: organizationLeadWithRelations.campaign.keyFeatures,
+            painPoints: organizationLeadWithRelations.campaign.painPoints,
+            proofPoints: organizationLeadWithRelations.campaign.proofPoints
+        })    
     }
 }
