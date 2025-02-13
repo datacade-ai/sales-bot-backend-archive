@@ -1,4 +1,4 @@
-import { CustomData } from "../contact-finders/dtos/find-email-input.dto";
+import { CustomData } from "../../contact-finders/dtos/find-email-input.dto";
 
 export class SocialMedia {
     url: string;

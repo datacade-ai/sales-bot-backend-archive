@@ -1,11 +1,11 @@
 import { Inject, Injectable } from "@nestjs/common";
-import { LeadRepository } from "./services/lead.repository";
-import { OrganizationLeadRepository } from "./services/organization-lead.dto";
-import { EnrichmentData } from "./dto/ocean-webhook-request.dto";
-import { CampaignsV2Service } from "../campaign-v2/campaignsv2.service";
-import { LeadsStorageService } from "./lead-datastore/services/leads-storage.service";
-import { LeadResponse } from "./lead-providers/dto/leads-response.dto";
-import { CustomData } from "./contact-finders/dtos/find-email-input.dto";
+import { LeadRepository } from "../repository/lead.repository";
+import { OrganizationLeadRepository } from "../repository/organization-lead.repository";
+import { CampaignsV2Service } from "../../../campaign-v2/campaignsv2.service";
+import { LeadsStorageService } from "../../lead-datastore/services/leads-storage.service";
+import { LeadResponse } from "../../lead-providers/dto/leads-response.dto";
+import { CustomData } from "../../contact-finders/dtos/find-email-input.dto";
+import { EnrichmentData } from "../dto/ocean-webhook-request.dto";
 
 @Injectable()
 export class LeadTransactionService {

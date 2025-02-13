@@ -2,7 +2,7 @@ import { Column, Entity,JoinColumn,ManyToOne, OneToOne } from "typeorm";
 import { BaseEntity } from 'src/entity-base/base.entity';
 import { LinkedinAccount } from "./linkedin-account.entity";
 import { Campaign } from "src/modules/campaign-v2/entities/campaigns.entity";
-import { OrganizationLead } from 'src/modules/lead-management/entities/organizationLeads.entity';
+import { OrganizationLead } from 'src/modules/lead-management/platform/entities/organizationLeads.entity';
 import { ContentEntity } from "src/modules/content/entities/content.entity";
 
 export enum LinkedinActionType {
@@ -11,7 +11,7 @@ export enum LinkedinActionType {
 }
 
 export enum LinkedinActionStatus {
-    PENDING = "PENDING",
+    PENDING = "PENDING",    
     COMPLETED = "COMPLETED",
     FAILED = "FAILED",
     WAITING_FOR_RESPONSE = "WAITING_FOR_RESPONSE"

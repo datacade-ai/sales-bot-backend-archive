@@ -18,11 +18,11 @@ import { MailService } from "../mail/mail.service";
 import { CampaignMailbox } from "./entities/campaign-mailbox.entity";
 import { LeadSource } from "./enum/lead-source";
 import { LeadUploadDto } from "./dto/lead-upload.dto";
-import { CreateLeadListDto } from "../lead-management/dto/create-lead-list.dto";
 import { LinkedinAccountService } from "../linkedin/linkedin-account.service";
 import { LinkedinCampaign } from "../linkedin/entities/linkedin-campaign.entity";
 import { CampaignRepository } from "./repository/campaign.repository";
-import { LeadManagementService } from "../lead-management/leadManagement.service";
+import { LeadManagementService } from "../lead-management/platform/service/leadManagement.service";
+import { CreateLeadListDto } from "../lead-management/platform/dto/create-lead-list.dto";
 
 @Injectable()
 export class CampaignsV2Service {

@@ -1,5 +1,5 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
-import { MainResponseDto } from './dto/lead-transaction/main-response.dto';
+import { MainResponseDto } from '../dto/lead-transaction/main-response.dto';
 import { CustomQueryRunner } from 'src/db-transaction-manager/queryRunner.service';
 
 // import { Lead } from 'src/modules/lead-management/entities/leads.entity';
@@ -7,16 +7,16 @@ import { RecipientCompany } from 'src/modules/recipient-company/entities/recipie
 import { RecipientCompanyDto } from 'src/modules/recipient-company/dto/create-recepient-company.dto';
 // import { LeadDto } from 'src/modules/lead-management/dto/create-lead.dto';
 // import { EventLeadHistoryDto } from 'src/modules/lead-management/dto/event-lead-employment-history.dto';
-import { LeadListenerService } from 'src/modules/lead-management/leadListner.service';
-import { OrganizationLead } from 'src/modules/lead-management/entities/organizationLeads.entity';
+import { LeadListenerService } from './leadListner.service';
+import { OrganizationLead } from '../entities/organizationLeads.entity';
 import { Events } from 'src/events/events.enum';
 import { EventEmitter2, OnEvent } from '@nestjs/event-emitter';
 // import { NotificationMessage, NotificationType } from 'src/common/enum/user-notification.enum';
-import { LeadCreationRequestDto } from './dto/lead-transaction/lead-creation-request.dto';
+import { LeadCreationRequestDto } from '../dto/lead-transaction/lead-creation-request.dto';
 // import { EventLeadHistoryDtoV2 } from 'src/modules/lead-management/dto/event-lead-dto-v2';
 import { CommonUtils } from 'src/utils/common-utils';
 // import { LeadSource } from './enum/lead-source';
-import { WriteEmailRequestDto } from '../content/dto/write-email-request.dto';
+import { WriteEmailRequestDto } from '../../../content/dto/write-email-request.dto';
 
 @Injectable()
 export class LeadTransaction {

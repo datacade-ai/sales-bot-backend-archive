@@ -1,17 +1,17 @@
 import { Inject, Injectable, Logger } from "@nestjs/common";
-import { LeadsService } from "./lead-providers/leads.service";
-import { PeopleFiltersDto } from "./lead-providers/dto/ocean-search-params.dto";
-import { OceanPeopleSearchRequestDto } from "./lead-providers/dto/ocean-people-serch-request.dto";
-import { CompaniesFiltersDto } from "./lead-providers/dto/ocean-search-params.dto";
+import { LeadsService } from "../../lead-providers/service/leads.service";
+import { PeopleFiltersDto } from "../../lead-providers/dto/ocean-search-params.dto";
+import { OceanPeopleSearchRequestDto } from "../../lead-providers/dto/ocean-people-serch-request.dto";
+import { CompaniesFiltersDto } from "../../lead-providers/dto/ocean-search-params.dto";
 import { CampaignLeadGenerationDto } from "src/modules/content/dto/campaign-lead-generation.dto";
 import { OnEvent } from "@nestjs/event-emitter";
 import { Events } from "src/events/events.enum";
-import { RedisService } from "../redis/service/redis.service";
-import { LeadsStorageService } from "./lead-datastore/services/leads-storage.service";
-import { EnrichmentResponse } from "./dto/ocean-webhook-request.dto";
+import { RedisService } from "../../../redis/service/redis.service";
+import { LeadsStorageService } from "../../lead-datastore/services/leads-storage.service";
+import { EnrichmentResponse } from "../dto/ocean-webhook-request.dto";
+import { CampaignsV2Service } from "../../../campaign-v2/campaignsv2.service";
+import { CustomData } from "../../contact-finders/dtos/find-email-input.dto";
 import { LeadTransactionService } from "./lead-transaction.service";
-import { CampaignsV2Service } from "../campaign-v2/campaignsv2.service";
-import { CustomData } from "./contact-finders/dtos/find-email-input.dto";
 
 @Injectable()
 export class LeadFinderService {

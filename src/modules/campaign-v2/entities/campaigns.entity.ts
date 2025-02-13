@@ -2,7 +2,7 @@ import { Entity, Column, OneToMany,Index, JoinColumn, ManyToOne, OneToOne } from
 import { CampaignStatus } from "src/constants/CampaignConstant";
 import { BaseEntity } from "src/entity-base/base.entity";
 import { ProductService,DayOfWeek,EmailInstructions, FollowupObject, EmployeeRange } from "./campaign.enum";
-import { OrganizationLead } from "src/modules/lead-management/entities/organizationLeads.entity";
+import { OrganizationLead } from "src/modules/lead-management/platform/entities/organizationLeads.entity";
 import { BaseEmbeddedEntity } from "src/entity-base/base-embedded.entity";
 import { ToneEntity } from "src/modules/content/entities/tone.entity";
 import { PersonalityEntity } from "src/modules/content/entities/personality.entity";

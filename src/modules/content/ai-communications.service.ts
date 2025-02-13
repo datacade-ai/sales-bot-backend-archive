@@ -14,7 +14,7 @@ import { ResearchParamsDto } from "./dto/research-param.dto";
 import { ResearchRequestDto } from "./dto/research-request.dto";
 import { SqsService } from "./sqs.service";
 import { ErrorEvents } from "src/common/enum/error-events.enum";
-import { LeadStatus } from "../lead-management/enum/lead-status.enum";
+import { LeadStatus } from "../lead-management/platform/enum/lead-status.enum";
 import { HandleErrorBody } from "./dto/handle-error.dto";
 import { FindLeadsRequestDto } from "./dto/find-lead.dto";
 import { CommonUtils } from "src/utils/common-utils";
@@ -24,7 +24,7 @@ import { CampaignLeadGenerationDto } from "./dto/campaign-lead-generation.dto";
 import { QueueEvent } from "../messaging-queue/interface/queue.event.interface";
 import { QueueMessageGroup } from "../messaging-queue/enum/sqs-messages-groups.enum";
 import { WriteEmailRequestDto } from "./dto/write-email-request.dto";
-import { LeadManagementService } from "src/modules/lead-management/leadManagement.service";
+import { LeadManagementService } from "../lead-management/platform/service/leadManagement.service";
 
 @Injectable()
 export class AiCommunicationsService {

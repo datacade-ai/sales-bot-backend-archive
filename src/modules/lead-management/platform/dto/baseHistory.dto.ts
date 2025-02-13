@@ -1,4 +1,4 @@
-import { Lead } from "../entities/leads.entity";
+import { Lead } from "src/modules/lead-management/platform/entities/leads.entity";
 
 export class BaseHistoryDto {
     lead:Lead;

@@ -17,7 +17,7 @@ import { formatInTimeZone  } from 'date-fns-tz';
 import { ScheduleStatus } from "../enum/schedule-status.enum";
 import { CreateScheduleDto } from "../dto/create-schedule.dto";
 import { CreateScheduleMessageV2Dto } from "../dto/create-schedule.mail-v2.dto";
-import { LeadManagementService } from "src/modules/lead-management/leadManagement.service";
+import { LeadManagementService } from "../../lead-management/platform/service/leadManagement.service";
 import { MailService } from "src/modules/mail/mail.service";
 import { CommunicationService } from "src/modules/communication/service/communication.service";
 import { PaginateQuery } from "nestjs-paginate";

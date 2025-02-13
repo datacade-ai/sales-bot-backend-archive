@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
-import { Lead } from '../entities/leads.entity';
+import { Lead } from 'src/modules/lead-management/platform/entities/leads.entity';
 
 @Injectable()
 export class LeadRepository {

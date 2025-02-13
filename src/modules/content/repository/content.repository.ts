@@ -3,10 +3,9 @@ import { ContentEntity, ContentStatus, ContentType } from "../entities/content.e
 import { CreateContentDto } from "../dto/create-content.dto";
 import { InjectRepository } from "@nestjs/typeorm";
 import { PaginateQuery } from "nestjs-paginate";
-import { Lead } from "src/modules/lead-management/entities/leads.entity";
-import { LeadStatus } from "src/modules/lead-management/enum/lead-status.enum";
-import { OrganizationLead } from "src/modules/lead-management/entities/organizationLeads.entity";
-
+import { Lead } from "src/modules/lead-management/platform/entities/leads.entity";
+import { OrganizationLead } from "src/modules/lead-management/platform/entities/organizationLeads.entity";
+import { LeadStatus } from "src/modules/lead-management/platform/enum/lead-status.enum";
 
 export class ContentRepository {
     constructor(

@@ -1,10 +1,10 @@
 import { Injectable } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import axios from "axios";
-import { OceanPeopleSearchRequestDto } from "./dto/ocean-people-serch-request.dto";
-import { LeadResponse } from './dto/leads-response.dto';
-import { EmploymentInstance } from './dto/leads-response.dto';
-import { CompanyResponse } from "./dto/company-response.dto";
+import { CompanyResponse } from "../dto/company-response.dto";
+import { LeadResponse, EmploymentInstance } from "../dto/leads-response.dto";
+import { OceanPeopleSearchRequestDto } from "../dto/ocean-people-serch-request.dto";
+
 
 @Injectable()
 export class OceanService {

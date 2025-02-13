@@ -7,7 +7,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Inject } from '@nestjs/common';
 import { UserOrganizationService } from 'src/modules/roles/userOrganization.service';
 import { OrganizationStatsDto } from './dto/organization-stats.dto';
-import { LeadStatus } from '../lead-management/enum/lead-status.enum';
+import { LeadStatus } from '../lead-management/platform/enum/lead-status.enum';
 import { UserInviteService } from '../home/redacted/user-invite.service';
 import { OrganizationUsersAndInviteDto } from './dto/organization-users-and-invite.dto';
 import { CustomQueryRunner } from 'src/db-transaction-manager/queryRunner.service';

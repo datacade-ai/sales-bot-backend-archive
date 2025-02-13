@@ -1,31 +1,31 @@
 import {Injectable, NotFoundException, BadRequestException} from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
-import { OrganizationLead } from "./entities/organizationLeads.entity";
+import { OrganizationLead } from "../../platform/entities/organizationLeads.entity";
 import { In, IsNull, Not, Repository } from "typeorm";
-import { RequestLeadDiscardDto, RequestLeadUnDiscardDto } from "./dto/leadDiscard.dto";
-import { Organizations } from "../organization/entities/organization.entity";
-import { LeadCommunication } from "./entities/leadCommunication.entity";
+import { RequestLeadDiscardDto, RequestLeadUnDiscardDto } from "../dto/leadDiscard.dto";
+import { Organizations } from "../../../organization/entities/organization.entity";
+import { LeadCommunication } from "../../platform/entities/leadCommunication.entity";
 import { FilterOperator, PaginateQuery, paginate } from 'nestjs-paginate'
-import { ReturnLeadGridDto } from "./dto/return-lead-grid.dto";
-import { BulkLeadCommunicationDto } from "./dto/bulk-lead-communication.dto";
+import { ReturnLeadGridDto } from "../dto/return-lead-grid.dto";
+import { BulkLeadCommunicationDto } from "../dto/bulk-lead-communication.dto";
 import { Events } from "src/events/events.enum";
 import { EventEmitter2, OnEvent } from "@nestjs/event-emitter";
-import { SaveResearchBodyDto } from "./dto/save-research-body.dto";
-import { NotificationDto } from "../events/dto/notification.dto";
+import { SaveResearchBodyDto } from "../dto/save-research-body.dto";
+import { NotificationDto } from "../../../events/dto/notification.dto";
 import { NotificationMessage, NotificationType } from "src/common/enum/user-notification.enum";
-import { LeadStatus } from "./enum/lead-status.enum";
-import { UpdateOrganizationLeadByIdDto, UpdateOrganizationLeadDto } from "./dto/update-lead-dto";
-import { LeadRepository } from "./services/lead.repository";
-import { CreateLeadListDto } from "./dto/create-lead-list.dto";
-import { Lead } from "./entities/leads.entity";
-import { OrganizationLeadRepository } from "./services/organization-lead.dto";
-import { ResearchParamsDto } from "../content/dto/research-param.dto";
-import { LeadSource } from "../campaign-v2/enum/lead-source";
-import { OrganizationLeadInboxDto } from "./dto/organization-lead-inbox.dto";
-import { PaginationDto } from "../common/dto/pagination-dto";
+import { LeadStatus } from "../../platform/enum/lead-status.enum";
+import { UpdateOrganizationLeadByIdDto, UpdateOrganizationLeadDto } from "../dto/update-lead-dto";
+import { Lead } from "../../platform/entities/leads.entity";
+import { ResearchParamsDto } from "../../../content/dto/research-param.dto";
+import { LeadSource } from "../../../campaign-v2/enum/lead-source";
+import { PaginationDto } from "../../../common/dto/pagination-dto";
 import { Logger } from "@nestjs/common";
-import { ScheduleStatus } from "../schedule-mail/enum/schedule-status.enum";
-import { LinkedinActionStatus } from "../linkedin/entities/linkedin-actions.entity";
+import { ScheduleStatus } from "../../../schedule-mail/enum/schedule-status.enum";
+import { LinkedinActionStatus } from "../../../linkedin/entities/linkedin-actions.entity";
+import { OrganizationLeadRepository } from "../repository/organization-lead.repository";
+import { LeadRepository } from "../repository/lead.repository";
+import { CreateLeadListDto } from "../dto/create-lead-list.dto";
+import { OrganizationLeadInboxDto } from "../dto/organization-lead-inbox.dto";
 
 @Injectable()
 export class LeadManagementService {

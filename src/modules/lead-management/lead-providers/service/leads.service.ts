@@ -1,10 +1,10 @@
 import { Injectable } from "@nestjs/common";
+import { EnrichmentType, FindEmailInputDto } from "../../contact-finders/dtos/find-email-input.dto";
+import { OceanPeopleSearchRequestDto } from "../dto/ocean-people-serch-request.dto";
+import { LeadResponse } from "../dto/leads-response.dto";
+import { CustomData } from "../../contact-finders/dtos/find-email-input.dto";
+import { EmailFindersService } from "../../contact-finders/service/email-finders.service";
 import { OceanService } from "./ocean.service";
-import { EmailFindersService } from "../contact-finders/email-finders.service";
-import { EnrichmentType, FindEmailInputDto } from "../contact-finders/dtos/find-email-input.dto";
-import { OceanPeopleSearchRequestDto } from "./dto/ocean-people-serch-request.dto";
-import { LeadResponse } from "./dto/leads-response.dto";
-import { CustomData } from "../contact-finders/dtos/find-email-input.dto";
 
 @Injectable()
 export class LeadsService {

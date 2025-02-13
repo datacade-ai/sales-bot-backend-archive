@@ -1,7 +1,7 @@
 import { Injectable, BadRequestException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
-import { OrganizationLead } from '../entities/organizationLeads.entity';
+import { OrganizationLead } from 'src/modules/lead-management/platform/entities/organizationLeads.entity';
 import { PaginationDto } from 'src/modules/common/dto/pagination-dto';
 
 @Injectable()

@@ -1,6 +1,6 @@
 import { BaseEntity } from "src/entity-base/base.entity";
 import { Column, Entity, JoinColumn, ManyToOne, OneToOne } from "typeorm";
-import { OrganizationLead } from "src/modules/lead-management/entities/organizationLeads.entity";
+import { OrganizationLead } from "src/modules/lead-management/platform/entities/organizationLeads.entity";
 import { BaseEmbeddedEntity } from "src/entity-base/base-embedded.entity";
 import { ScheduledMail } from "src/modules/schedule-mail/entity/schedule-mail.entity";
 import { LinkedinActions } from "src/modules/linkedin/entities/linkedin-actions.entity";
