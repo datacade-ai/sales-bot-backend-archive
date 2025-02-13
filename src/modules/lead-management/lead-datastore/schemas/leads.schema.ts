@@ -18,6 +18,9 @@ export class LeadDocument {
     @Prop({required: true})
     domain: string
 
+    @Prop({ required: true })
+    organizationId: number
+
     @Prop()
     state: string
 
@@ -96,5 +99,3 @@ export class LeadDocument {
 }
 
 export const Leads = SchemaFactory.createForClass(LeadDocument);
-
-// Leads.index({ referenceId: 1 }, { unique: true });

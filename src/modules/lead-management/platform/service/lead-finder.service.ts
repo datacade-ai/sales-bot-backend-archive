@@ -49,15 +49,23 @@ export class LeadFinderService {
 
     @OnEvent(Events.CREATED_CAMPAIGN_V2)
     async findLeads(data:CampaignLeadGenerationDto){
+
+        const recentLeads = await this.leadsStorage.getRecentLeadsByOrganizationId(data.organizationId)
+    
+        if ( recentLeads.length > 0){
+            const recentLeadsReferenceIds = recentLeads.map( lead => lead.referenceId)
+            data.campaign.personParams.excludeIds = recentLeadsReferenceIds
+        }
+
         const oceanParams:OceanPeopleSearchRequestDto = {
             peopleFilters: data.campaign.personParams,
             companiesFilters:data.campaign.companyParams,
             size:data.campaign.leadsPerDay,
-            onePersonPerDomain:true
+            onePersonPerDomain:false
         }
-        // decide if we need to find emails/phones through campaign or organization
-        const findPhone = false
-        const findEmail = true
+        
+        const findPhone = data.campaign.isPhoneEnrichEnabled
+        const findEmail = data.campaign.isEmailEnrichEnabled
 
         const customData:CustomData = {
             campaignId:data.campaign.id.toString(),
@@ -77,7 +85,8 @@ export class LeadFinderService {
                 ...lead,
                 lastEnrichment: new Date(),
                 lastEmailValidation: null,
-                lastPhoneValidation: null
+                lastPhoneValidation: null,
+                organizationId: data.organizationId
             }
         })
 

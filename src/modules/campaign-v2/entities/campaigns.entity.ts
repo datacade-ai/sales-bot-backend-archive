@@ -209,4 +209,10 @@ export class Campaign extends BaseEntity {
         nullable: true
     })
     campaignPlatforms: CampaignPlatform[];
+
+    @Column({ name:'is_email_enrich_enabled',default:true })
+    isEmailEnrichEnabled:boolean;
+
+    @Column({ name:'is_linkedin_enrich_enabled',default:false })
+    isPhoneEnrichEnabled:boolean;
 }

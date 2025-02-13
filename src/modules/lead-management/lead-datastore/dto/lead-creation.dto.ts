@@ -4,4 +4,5 @@ export class LeadCreationDto extends LeadResponse{
     lastEnrichment: Date
     lastEmailValidation: Date
     lastPhoneValidation: Date
+    organizationId: number
 }

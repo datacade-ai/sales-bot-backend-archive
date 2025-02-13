@@ -60,14 +60,6 @@ export class CampaignController {
     }
   }
 
-  // @Role([ Roles.SUPER_USER, Roles.ORGANIZATION_OWNER, Roles.ORGANIZATION_MEMBER, Roles.ORGANIZATION_ADMIN ])
-  // @Get("/organization-stats")
-  // async getOrganizationStats(
-  //   @UserOrganizationsPermissions() userOrganizationIds:number[],
-  // ) {
-  //   return this.campaignV2Service.getCampaignStatistics( userOrganizationIds )
-  // }
-
   @Role([ Roles.SUPER_USER, Roles.ORGANIZATION_OWNER, Roles.ORGANIZATION_MEMBER, Roles.ORGANIZATION_ADMIN ])
   @Get("/dropdown")
   async getCampaignDropdown(
@@ -89,15 +81,6 @@ export class CampaignController {
   async getCampaigns(@UserOrganizationsPermissions() userOrganizationIds:number[] ) {
     return this.campaignV2Service.getCampaignsForOrganization( userOrganizationIds )
   }
-
-  // @Role([ Roles.SUPER_USER, Roles.ORGANIZATION_OWNER, Roles.ORGANIZATION_MEMBER, Roles.ORGANIZATION_ADMIN ])
-  // @Get("/parent-stats/:parentId")
-  // async getParentCampaigns(
-  //   @UserOrganizationsPermissions() userOrganizationIds:number[],
-  //   @Param("parentId") parentId:number
-  // ) {
-  //   return this.campaignV2Service.getCampaignStatistics( userOrganizationIds, parentId )
-  // }
 
   @Role([ Roles.SUPER_USER, Roles.ORGANIZATION_OWNER, Roles.ORGANIZATION_MEMBER, Roles.ORGANIZATION_ADMIN ])
   @Post("/change-status/:campaignId")
