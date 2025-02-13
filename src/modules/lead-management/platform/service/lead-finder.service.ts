@@ -12,6 +12,7 @@ import { EnrichmentResponse } from "../dto/ocean-webhook-request.dto";
 import { CampaignsV2Service } from "../../../campaign-v2/campaignsv2.service";
 import { CustomData } from "../../contact-finders/dtos/find-email-input.dto";
 import { LeadTransactionService } from "./lead-transaction.service";
+import { CompanyStorageService } from "../../lead-datastore/services/company-storage.service";
 
 @Injectable()
 export class LeadFinderService {
@@ -26,6 +27,9 @@ export class LeadFinderService {
 
         @Inject(LeadsStorageService)
         private readonly leadsStorage:LeadsStorageService,
+
+        @Inject(CompanyStorageService)
+        private readonly companyStorage:CompanyStorageService,
 
         @Inject(LeadTransactionService)
         private readonly leadTransactionService:LeadTransactionService,
@@ -93,21 +97,31 @@ export class LeadFinderService {
         } else {
             // considering that no phone number or email had to be found. 
             // it is inferred that the campaign was only lead generation for linkedin
+            for (const lead of response.leads){
+                await this.findAndStoreCompanies({referenceId:lead.referenceId,domain:lead.domain})
+            }
             await this.leadTransactionService.createUnenrichedLeads(response.leads,customData)
         }
     }
 
     async ingestLeads(enrichmentResponse:EnrichmentResponse){
+        console.log("==================================")
+        console.log(enrichmentResponse)
+        console.log("==================================")
         const key = this.redisKey(enrichmentResponse.id)
         const target:number = +await this.redis.get(key)
         let enriched = 0
-        
+        console.log(key,target)
         for (const lead of enrichmentResponse.datas){
             if (lead.contact.emails.length === 0 && lead.contact.phones.length === 0){
                 continue
             }
             enriched++
-            await this.leadTransactionService.processEnrichmentData(lead)
+            console.log(lead.contact.emails)
+            await this.leadTransactionService.processEnrichmentData(lead);
+            console.log("processes enrichment data")
+            await this.findAndStoreCompanies({referenceId:lead.custom.referenceId,domain:lead.contact.domain})
+            console.log("stores company")
         }
         console.log(`found ${enriched} enriched leads`)
         
@@ -137,6 +151,16 @@ export class LeadFinderService {
 
     redisKey(enrichmentId:string){
         return `enrichment:${enrichmentId}:target`
+    }
+
+    async findAndStoreCompanies(data:{referenceId:string,domain:string}){
+        const company = await this.companyStorage.getCompanyIfFoundInLastMonth(data.domain)
+        if (company){
+            await this.companyStorage.storeCompany(company,data.referenceId)
+        } else {
+            const companies = await this.leadsService.findCompanies(data)
+            await this.companyStorage.storeCompany(companies.company,data.referenceId)
+        }
     }
 }
 

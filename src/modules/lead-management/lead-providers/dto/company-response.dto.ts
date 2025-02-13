@@ -1,4 +1,3 @@
-
 export class CompanyResponse {
     domain: string;
     countries: string[];
@@ -31,4 +30,11 @@ export class CompanyResponse {
         size: number;
     }[];
     rootUrl: string;
+    medias: {
+        linkedin?: {
+            url: string;
+            handle: string;
+            name: string;
+        };
+    };
 }

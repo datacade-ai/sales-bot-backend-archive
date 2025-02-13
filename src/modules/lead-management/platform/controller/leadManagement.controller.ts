@@ -101,6 +101,7 @@ export class LeadManagementController {
     @SkipOrganization()
     @SkipPermission()
     async webhook(@Body() body:EnrichmentResponse){
+        console.log("I am here at the webhook")
         return this.leadFinderService.ingestLeads(body)
     }
 }

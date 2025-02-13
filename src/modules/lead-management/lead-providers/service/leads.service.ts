@@ -53,4 +53,12 @@ export class LeadsService {
             response
         }
     }
+
+    async findCompanies(data:{referenceId:string,domain:string}){
+        const company = await this.oceanService.getCompanyByDomain(data.domain)
+        return {
+            company,
+            referenceId:data.referenceId
+        }
+    }
 }

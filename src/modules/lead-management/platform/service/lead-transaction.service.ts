@@ -25,6 +25,7 @@ export class LeadTransactionService {
 
     async processEnrichmentData(enrichmentData:EnrichmentData){
         const datastoreLead = await this.leadsStorage.getLead(enrichmentData.custom.referenceId)
+        console.log("datastoreLead =>",datastoreLead)
         datastoreLead.email = enrichmentData.contact.most_probable_email
         datastoreLead.phoneNumber = enrichmentData.contact.most_probable_phone
         datastoreLead.firstName = enrichmentData.contact.firstname
@@ -32,26 +33,32 @@ export class LeadTransactionService {
         datastoreLead.domain = enrichmentData.contact.domain
         datastoreLead.linkedinUrl = enrichmentData.contact.social_medias.find(media => media.type === 'LINKEDIN')?.url  
         this.leadsStorage.updateLead(datastoreLead)   
-        
-        const campaign = await this.campaignsV2Service.getCampaignById(+enrichmentData.custom.campaignId)
-        const lead = await this.leadRepository.create({
-            firstName:enrichmentData.contact.firstname,
-            lastName:enrichmentData.contact.lastname,
-            email:datastoreLead.email,
-            phoneNumbers:datastoreLead.phoneNumber,
-            domain:datastoreLead.domain,
-            referenceId:enrichmentData.custom.referenceId,
-            baseColumn:{
-                userOrganizationId:campaign.baseColumn.userOrganizationId,
-            }
-        })
-
+        console.log("updated datastoreLead")
+        let lead
+        let campaign
+        try {
+            campaign = await this.campaignsV2Service.getCampaignById(+enrichmentData.custom.campaignId)
+            lead = await this.leadRepository.create({
+                firstName:enrichmentData.contact.firstname,
+                lastName:enrichmentData.contact.lastname,
+                email:datastoreLead.email,
+                phoneNumbers:datastoreLead.phoneNumber,
+                domain:datastoreLead.domain,
+                referenceId:enrichmentData.custom.referenceId,
+                baseColumn:{
+                    userOrganizationId:campaign.baseColumn.userOrganizationId,
+                }
+            })
+        } catch (error) {
+            throw new Error(`Failed to create lead: ${error.message}`);
+        }
+        console.log("created lead")
         const organizationLead = await this.organizationLeadRepository.create({
             leadId:lead.id,
             organizationId:+enrichmentData.custom.organizationId,
             campaignId:campaign.id,
         })
-
+        console.log("created lead and organization lead")
         return {
             lead,
             organizationLead

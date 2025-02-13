@@ -23,6 +23,8 @@ import { MongooseModule } from '@nestjs/mongoose';
 import { LeadsStorageService } from './lead-datastore/services/leads-storage.service';
 import { LeadTransactionService } from './platform/service/lead-transaction.service';
 import { EmailFindersService } from './contact-finders/service/email-finders.service';
+import { CompanyStorageService } from './lead-datastore/services/company-storage.service';
+import { CompanyDocument,Company } from './lead-datastore/schemas/company.schema';
 
 @Module({
     imports: [
@@ -35,7 +37,10 @@ import { EmailFindersService } from './contact-finders/service/email-finders.ser
             OrganizationLead,
             LeadCommunication
         ]),
-        MongooseModule.forFeature([{name: LeadDocument.name, schema: Leads}]),
+        MongooseModule.forFeature([
+            {name: LeadDocument.name, schema: Leads},
+            {name: CompanyDocument.name, schema: Company}
+        ]),
         forwardRef(()=>CampaignV2Module),
         RedisConfigModule,
         CampaignV2Module
@@ -53,6 +58,7 @@ import { EmailFindersService } from './contact-finders/service/email-finders.ser
         EmailFindersService,
         LeadFinderService,
         LeadsStorageService,
+        CompanyStorageService,
         LeadTransactionService
     ],
     exports: [LeadListenerService,LeadManagementService],

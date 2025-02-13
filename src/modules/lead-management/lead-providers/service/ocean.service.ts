@@ -70,6 +70,7 @@ export class OceanService {
             name: company.name,
             locations: company.locations,
             departmentSizes: company.departmentSizes,
+            medias: company.medias,
             rootUrl: company.rootUrl
         };
         
