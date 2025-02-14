@@ -26,13 +26,16 @@ export class OceanService {
     async getRawLeads(request:OceanPeopleSearchRequestDto){
         const url = 'https://example.invalid'
         const response = await this.post(url,request);
-        return response.people;
+        return response;
     }
 
-    async getLeads(request: OceanPeopleSearchRequestDto): Promise<LeadResponse[]> {
+    async getLeads(request: OceanPeopleSearchRequestDto): Promise<{leads:LeadResponse[],total:number}> {
         const rawLeads = await this.getRawLeads(request);
-
-        return this.oceanResponseToLeads(rawLeads);
+        const leads = this.oceanResponseToLeads(rawLeads.people);
+        return {
+            leads:leads,
+            total:rawLeads.total
+        }
     }
 
     async getCompanyByDomain(domain:string):Promise<CompanyResponse>{

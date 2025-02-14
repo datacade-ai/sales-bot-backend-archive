@@ -40,7 +40,10 @@ export class LeadFinderService {
 
         const leadsResponse = await this.leadsService.findLeads(oceanParams)
 
-        return leadsResponse.leads
+        return {
+            leads:leadsResponse.leads,
+            total:leadsResponse.total
+        }
     }
 
 

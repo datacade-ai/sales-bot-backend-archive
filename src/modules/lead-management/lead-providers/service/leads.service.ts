@@ -1,7 +1,7 @@
 import { Injectable } from "@nestjs/common";
 import { EnrichmentType, FindEmailInputDto } from "../../contact-finders/dtos/find-email-input.dto";
 import { OceanPeopleSearchRequestDto } from "../dto/ocean-people-serch-request.dto";
-import { LeadsResponse } from "../dto/leads-response.dto";
+import { LeadResponse } from "../dto/leads-response.dto";
 import { CustomData } from "../../contact-finders/dtos/find-email-input.dto";
 import { EmailFindersService } from "../../contact-finders/service/email-finders.service";
 import { OceanService } from "./ocean.service";
@@ -19,7 +19,7 @@ export class LeadsService {
         withPhone:boolean = false,
         context:CustomData = { campaignId:null,referenceId:null,organizationId:null }
 
-    ):Promise<LeadsResponse>{
+    ):Promise<{leads:LeadResponse[],response:{enrichment_id:string},total:number}>{
         const leads = await this.oceanService.getLeads(oceanParams)
 
         const findEmail = withEmail ? EnrichmentType.EMAIL : null
@@ -27,9 +27,9 @@ export class LeadsService {
 
         let response = { enrichment_id:null }
 
-        if ( ! findEmail && ! findPhone ) return { leads, response }
+        if ( ! findEmail && ! findPhone ) return { leads:leads.leads, response, total:leads.total }
         
-        const datas = leads.map(lead => {
+        const datas = leads.leads.map(lead => {
             const newContext = {
                 campaignId:context.campaignId,
                 referenceId:lead.referenceId,
@@ -54,8 +54,9 @@ export class LeadsService {
         response = await this.emailFindersService.fullEnrichFinding(datas,name)
     
         return {
-            leads,
-            response
+            leads:leads.leads,
+            response,
+            total:leads.total
         }
     }
 
