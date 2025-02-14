@@ -49,7 +49,7 @@ export class LocationResolverLLMService {
       const parsedOutput = await this.parser.parse(response);
       return parsedOutput;
     } catch (error) {
-      throw new Error('Failed to process city and country');
+      throw new Error(`Failed to process city and country: ${error}`);
     }
   }
   
