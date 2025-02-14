@@ -149,25 +149,25 @@ export class LeadFinderService {
 
                 lead.contact.most_probable_email = verifiedEmail
             }
-        
-            enriched++
-
+    
             processEnrichmentPromises.push(this.leadTransactionService.processEnrichmentData(lead));
             findAndStoreCompaniesPromises.push(this.findAndStoreCompanies({referenceId:lead.custom.referenceId,domain:lead.contact.domain}))
+            enriched++
         }
 
         await Promise.all(processEnrichmentPromises)
         await Promise.all(findAndStoreCompaniesPromises)
 
         this.logger.log(`found ${enriched} enriched leads`)
+
+        if (target === enriched){
+            await this.redis.delete(key);
+        }
         
-        if (target < enriched){
+        if (target > enriched){
             const newTarget = target - enriched;
             const campaignId = parseInt(datas[0].custom.campaignId)
-
             await this.findCampaignLeads(campaignId,newTarget);
-            
-            await this.redis.delete(key);
             await this.redis.set(key,newTarget.toString());
         }
         

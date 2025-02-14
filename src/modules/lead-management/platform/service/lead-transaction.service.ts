@@ -36,7 +36,7 @@ export class LeadTransactionService {
     private async createOrganizationLead(leadId: number, organizationId: string, campaignId: number) {
         return this.organizationLeadRepository.create({
             leadId,
-            organizationId: +organizationId,
+            organizationId: parseInt(organizationId),
             campaignId,
         });
     }
@@ -64,6 +64,10 @@ export class LeadTransactionService {
             domain:datastoreLead.domain,
             title:datastoreLead.title,
             referenceId:enrichmentData.custom.referenceId,
+            linkedinURL:datastoreLead.linkedinUrl,
+            photoURL:datastoreLead.photoUrl,
+            city:datastoreLead.city,
+            country:datastoreLead.country,
             baseColumn:{
                 userOrganizationId:campaign.baseColumn.userOrganizationId,
             }
@@ -97,6 +101,10 @@ export class LeadTransactionService {
                 domain:lead.domain,
                 referenceId:lead.referenceId,
                 title:lead.title,
+                linkedinURL:lead.linkedinUrl,
+                photoURL:lead.photoUrl,
+                city:lead.city,
+                country:lead.country,
                 baseColumn:{
                     userOrganizationId:campaign.baseColumn.userOrganizationId,
                 }
