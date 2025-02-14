@@ -1,4 +1,4 @@
-import { Inject, Injectable, Logger } from "@nestjs/common";
+import { Injectable, Logger } from "@nestjs/common";
 import { LeadsService } from "../../lead-providers/service/leads.service";
 import { PeopleFiltersDto } from "../../lead-providers/dto/ocean-search-params.dto";
 import { OceanPeopleSearchRequestDto } from "../../lead-providers/dto/ocean-people-serch-request.dto";
@@ -13,28 +13,20 @@ import { CampaignsV2Service } from "../../../campaign-v2/campaignsv2.service";
 import { CustomData } from "../../contact-finders/dtos/find-email-input.dto";
 import { LeadTransactionService } from "./lead-transaction.service";
 import { CompanyStorageService } from "../../lead-datastore/services/company-storage.service";
+import { LeadResponse } from "../../lead-providers/dto/leads-response.dto";
+import { OrganizationLead } from "../entities/organizationLeads.entity";
+import { Lead } from "../entities/leads.entity";
 
 @Injectable()
 export class LeadFinderService {
     private readonly logger = new Logger(LeadFinderService.name)
 
     constructor(
-        @Inject(LeadsService)
         private readonly leadsService:LeadsService,
-
-        @Inject(RedisService)
         private readonly redis:RedisService,
-
-        @Inject(LeadsStorageService)
         private readonly leadsStorage:LeadsStorageService,
-
-        @Inject(CompanyStorageService)
         private readonly companyStorage:CompanyStorageService,
-
-        @Inject(LeadTransactionService)
         private readonly leadTransactionService:LeadTransactionService,
-
-        @Inject(CampaignsV2Service)
         private readonly campaignsV2Service:CampaignsV2Service
     ) {}
 
@@ -49,6 +41,11 @@ export class LeadFinderService {
         const leadsResponse = await this.leadsService.findLeads(oceanParams)
 
         return leadsResponse.leads
+    }
+
+
+    private redisKey(enrichmentId:string){
+        return `enrichment:${enrichmentId}:target`
     }
 
     @OnEvent(Events.CREATED_CAMPAIGN_V2)
@@ -96,95 +93,120 @@ export class LeadFinderService {
 
         await this.leadsStorage.createBulkLeads(createLeads)
 
-        // send leads to the frontend temporarily and find their emails and 
-        // phones while we wait for the webhook to be hit
 
         if (findEmail || findPhone){
             const enrichmentKey = this.redisKey(response.response.enrichment_id)
-            console.log(enrichmentKey)
             await this.redis.set(enrichmentKey,data.campaign.leadsPerDay.toString())
-        } else {
-            // considering that no phone number or email had to be found. 
-            // it is inferred that the campaign was only lead generation for linkedin
-            for (const lead of response.leads){
-                await this.findAndStoreCompanies({referenceId:lead.referenceId,domain:lead.domain})
-            }
-            await this.leadTransactionService.createUnenrichedLeads(response.leads,customData)
+
+            return
+        } 
+
+        await this.saveLeadsWithoutEnrichment(response.leads,customData)
+    }
+
+    async saveLeadsWithoutEnrichment(leads:LeadResponse[], customData:CustomData){
+
+        for (const lead of leads){
+            await this.findAndStoreCompanies({referenceId:lead.referenceId,domain:lead.domain})
         }
+
+        await this.leadTransactionService.createUnenrichedLeads(leads,customData)
     }
 
     async ingestLeads(enrichmentResponse:EnrichmentResponse){
-        console.log("==================================")
-        console.log(enrichmentResponse)
-        console.log("==================================")
-        const key = this.redisKey(enrichmentResponse.id)
-        const target:number = +await this.redis.get(key)
         let enriched = 0
-        console.log(key,target)
-        for (const lead of enrichmentResponse.datas){
-            const statusOfMostProbableEmail = lead.contact.emails.find(email => email.email === lead.contact.most_probable_email)
-            
-            if (statusOfMostProbableEmail.status === "CATCH_ALL"){
-                
-                const verifiedEmail = await this.leadsService.verifyEmail(lead.contact.most_probable_email);
-                
-                if (verifiedEmail.status === "VALID"){
-                    lead.contact.most_probable_email = verifiedEmail.email
-                } else {
-                    continue;
-                }
-            
-            } else if (statusOfMostProbableEmail.status === "INVALID"){
-            
-                continue;
-            
-            }
 
+        const { id, datas } = enrichmentResponse
+        const key = this.redisKey(id)
+        const target:number = parseInt(await this.redis.get(key))
+
+        const findAndStoreCompaniesPromises : Promise<void>[] = []
+        const processEnrichmentPromises : Promise<{
+            lead: Lead;
+            organizationLead: OrganizationLead
+        }>[] = []
+        
+
+        for (const lead of datas){
+            const statusOfMostProbableEmail = lead.contact.emails.find(email => email.email === lead.contact.most_probable_email)
+
+            if (! statusOfMostProbableEmail){
+                continue
+            }
+        
+            const { status } = statusOfMostProbableEmail
+
+            if( status === "INVALID" ){
+                continue
+            }
+            
+            else if (status === "CATCH_ALL"){
+                const verifiedEmail = await this.verifyCatchAllEmail(lead.contact.most_probable_email);
+
+                if (! verifiedEmail){
+                    continue
+                } 
+
+                lead.contact.most_probable_email = verifiedEmail
+            }
+        
             enriched++
-            console.log(lead.contact.emails)
-            await this.leadTransactionService.processEnrichmentData(lead);
-            console.log("processes enrichment data")
-            await this.findAndStoreCompanies({referenceId:lead.custom.referenceId,domain:lead.contact.domain})
-            console.log("stores company")
+
+            processEnrichmentPromises.push(this.leadTransactionService.processEnrichmentData(lead));
+            findAndStoreCompaniesPromises.push(this.findAndStoreCompanies({referenceId:lead.custom.referenceId,domain:lead.contact.domain}))
         }
-        console.log(`found ${enriched} enriched leads`)
+
+        await Promise.all(processEnrichmentPromises)
+        await Promise.all(findAndStoreCompaniesPromises)
+
+        this.logger.log(`found ${enriched} enriched leads`)
         
         if (target < enriched){
-            // since target is less than enriched, we need more leads to meet the target
             const newTarget = target - enriched;
-            await this.findCampaignLeads(+enrichmentResponse.datas[0].custom.campaignId,newTarget);
+            const campaignId = parseInt(datas[0].custom.campaignId)
+
+            await this.findCampaignLeads(campaignId,newTarget);
             
             await this.redis.delete(key);
             await this.redis.set(key,newTarget.toString());
         }
         
-        return enrichmentResponse.id
+        return id
+    }
+
+    async verifyCatchAllEmail(email:string){
+        const verifiedEmail = await this.leadsService.verifyEmail(email);
+
+        if (verifiedEmail.status === "VALID"){
+            return verifiedEmail.email
+        }
+        return null
     }
 
     async findCampaignLeads(campaignId:number,target:number){
         const campaign = await this.campaignsV2Service.getCampaignWithDetails(campaignId);
         campaign.leadsPerDay = target
+
         const payloadForAi:CampaignLeadGenerationDto = {
             campaign: campaign,
             organizationId:campaign.baseColumn.userOrganization.organization.id,
             isNewCampaign: true
         }
 
-        this.findLeads(payloadForAi);
+        await this.findLeads(payloadForAi);
     }
 
-    redisKey(enrichmentId:string){
-        return `enrichment:${enrichmentId}:target`
-    }
-
-    async findAndStoreCompanies(data:{referenceId:string,domain:string}){
+    async findAndStoreCompanies(data:{ referenceId:string,domain:string }){
         const company = await this.companyStorage.getCompanyIfFoundInLastMonth(data.domain)
+    
         if (company){
             await this.companyStorage.updateComapanyAssociatedLeads(company.domain,data.referenceId)
-        } else {
-            const companies = await this.leadsService.findCompanies(data)
-            await this.companyStorage.storeCompany(companies.company,data.referenceId)
-        }
+            return
+        } 
+
+        const companies = await this.leadsService.findCompanies(data)
+        await this.companyStorage.storeCompany(companies.company,data.referenceId)
     }
+    
 }
 

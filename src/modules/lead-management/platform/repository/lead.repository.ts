@@ -19,6 +19,10 @@ export class LeadRepository {
     return this.repository.save(lead);
   }
 
+  async saveMany(leads: Lead[]): Promise<Lead[]> {
+    return this.repository.save(leads);
+  }
+
   async findOneByReferenceId(referenceId: string): Promise<Lead | null> {
     return this.repository.findOne({ where: { referenceId } });
   }

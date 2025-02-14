@@ -15,9 +15,6 @@ export class OceanService {
     ){
         this.key = this.configService.get('OCEANIO_API_KEY');
     }
-    // const data = {"peopleFilters":{"seniorities":["VP","Head","Director"]},"companiesFilters":{"countries":["gb"]}};
-    // 
-    // await get(LeadFinderService).getSampleLeads(pp,cp)
 
     async getCount(request:OceanPeopleSearchRequestDto){
         const url = 'https://example.invalid'
@@ -113,13 +110,15 @@ export class OceanService {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     async post(url:string,data:Record<string,any>){
         const authUrl = `${url}?apiToken=${this.key}`;
+        
         const response = await axios.post(authUrl,data,{
             validateStatus: () => true
-        });
+        })
+
         if(response.status >= 200 && response.status < 300){
             return response.data;
         }
-        console.error(JSON.stringify(response.data));
+
         throw new Error(response.data);
     }
 }

@@ -42,3 +42,9 @@ export class LeadResponse {
     leadEducationHistory?: Record<string,any>
     leadEmploymentHistory: EmploymentInstance[]
 }
+
+
+export class LeadsResponse {
+    leads:LeadResponse[]
+    response:{ enrichment_id:string }
+}

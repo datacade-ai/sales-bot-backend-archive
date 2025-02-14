@@ -22,18 +22,38 @@ export class LeadTransactionService {
         private readonly companyStorage:CompanyStorageService
     ) {}
 
+    private async saveOrUpdateLead(leadToSave: Lead, referenceId: string): Promise<Lead> {
+        const existingLead = await this.leadRepository.findOneByReferenceId(referenceId);
+        
+        if (existingLead) {
+            await this.leadRepository.updateById(existingLead.id, leadToSave);
+            return existingLead;
+        }
+        
+        return this.leadRepository.saveLead(leadToSave);
+    }
+
+    private async createOrganizationLead(leadId: number, organizationId: string, campaignId: number) {
+        return this.organizationLeadRepository.create({
+            leadId,
+            organizationId: +organizationId,
+            campaignId,
+        });
+    }
+
     async processEnrichmentData(enrichmentData:EnrichmentData){
         let lead:Lead = null
         const referenceId = enrichmentData.custom.referenceId
         const datastoreLead = await this.leadsStorage.getLead(enrichmentData.custom.referenceId)
-        console.log("datastoreLead =>",datastoreLead)
+
         datastoreLead.email = enrichmentData.contact.most_probable_email
         datastoreLead.phoneNumber = enrichmentData.contact.most_probable_phone
         datastoreLead.firstName = enrichmentData.contact.firstname
         datastoreLead.lastName = enrichmentData.contact.lastname
         datastoreLead.domain = enrichmentData.contact.domain
         datastoreLead.linkedinUrl = enrichmentData.contact.social_medias.find(media => media.type === 'LINKEDIN')?.url  
-        this.leadsStorage.updateLead(datastoreLead)   
+
+        await this.leadsStorage.updateLead(datastoreLead)   
         const campaign = await this.campaignsV2Service.getCampaignById(+enrichmentData.custom.campaignId)
 
         const leadToSave = this.leadRepository.create({
@@ -49,19 +69,12 @@ export class LeadTransactionService {
             }
         })
 
-        lead = await this.leadRepository.findOneByReferenceId(referenceId)
-
-        if(lead){
-            await this.leadRepository.updateById(lead.id, leadToSave)
-        }else{
-            lead = await this.leadRepository.saveLead(leadToSave)
-        }
-
-        const organizationLead = await this.organizationLeadRepository.create({
-            leadId:lead.id,
-            organizationId:+enrichmentData.custom.organizationId,
-            campaignId:campaign.id,
-        })
+        lead = await this.saveOrUpdateLead(leadToSave, referenceId)
+        const organizationLead = await this.createOrganizationLead(
+            lead.id,
+            enrichmentData.custom.organizationId,
+            campaign.id
+        )
 
         await this.generateResearchData(organizationLead.id)
 
@@ -73,7 +86,10 @@ export class LeadTransactionService {
 
     async createUnenrichedLeads(leads:LeadResponse[],customData:CustomData){
         const campaign = await this.campaignsV2Service.getCampaignById(+customData.campaignId)
+        const leadsToSave:Lead[] = []
+        
         for (const lead of leads){
+
             const newLead = this.leadRepository.create({
                 firstName:lead.firstName,
                 lastName:lead.lastName,
@@ -86,14 +102,16 @@ export class LeadTransactionService {
                 }
             })
 
-            await this.leadRepository.saveLead(newLead)
-
-            await this.organizationLeadRepository.create({
-                leadId:newLead.id,
-                organizationId:+customData.organizationId,
-                campaignId:campaign.id,
-            })
+            leadsToSave.push(newLead)
         }
+
+        const leadsSaved = await this.leadRepository.saveMany(leadsToSave)
+        const organizationLeadsToSave = leadsSaved.map(lead => ({
+            leadId:lead.id,
+            organizationId: parseInt(customData.organizationId),
+            campaignId:campaign.id,
+        }))
+        await this.organizationLeadRepository.createMany(organizationLeadsToSave)
     }
 
     async generateResearchData(organizationLeadId:number){

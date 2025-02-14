@@ -16,7 +16,6 @@ export class LeadsStorageService {
         const existingLead = await this.leadModel.findOne({ referenceId: lead.referenceId });
         
         if (existingLead) {
-            // If lead exists, update it while keeping the same referenceId
             return this.leadModel.findByIdAndUpdate(
                 existingLead._id,
                 lead,
@@ -24,7 +23,6 @@ export class LeadsStorageService {
             );
         }
 
-        // If lead doesn't exist, create new
         const leadDocument = new this.leadModel(lead);
         await leadDocument.save();
         return leadDocument;
@@ -36,7 +34,6 @@ export class LeadsStorageService {
                 const existingLead = await this.leadModel.findOne({ referenceId: lead.referenceId });
                 
                 if (existingLead) {
-                    // Update existing lead
                     return this.leadModel.findByIdAndUpdate(
                         existingLead._id,
                         lead,
@@ -44,7 +41,6 @@ export class LeadsStorageService {
                     );
                 }
                 
-                // Create new lead
                 return new this.leadModel(lead).save();
             })
         );

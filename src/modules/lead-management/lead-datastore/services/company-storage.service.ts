@@ -13,7 +13,9 @@ export class CompanyStorageService {
 
     async storeCompany(company: CompanyResponse, referenceId: string) {
         const existingCompany = await this.companyModel.findOne({ domain: company.domain });
+
         if (existingCompany) {
+        
             await this.companyModel.updateOne(
                 { domain: company.domain },
                 {
@@ -24,13 +26,15 @@ export class CompanyStorageService {
                     $addToSet: { 'associatedLeads': referenceId }
                 }
             );
-        } else {
-            await this.companyModel.create({
-                ...company,
+            return
+        } 
+
+        await this.companyModel.create({
+            ...company,
                 lastEnrichment: new Date(),
                 associatedLeads: [referenceId]
-            });
-        }
+        });
+        
     }
 
     async updateComapanyAssociatedLeads(companyDomain: string, referenceId: string) {
