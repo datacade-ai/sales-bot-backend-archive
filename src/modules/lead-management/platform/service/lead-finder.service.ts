@@ -16,6 +16,7 @@ import { CompanyStorageService } from "../../lead-datastore/services/company-sto
 import { LeadResponse } from "../../lead-providers/dto/leads-response.dto";
 import { OrganizationLead } from "../entities/organizationLeads.entity";
 import { Lead } from "../entities/leads.entity";
+import { LocationResolverLLMService } from "src/modules/LLM/agents/location-resolver/location-resolver";
 
 @Injectable()
 export class LeadFinderService {
@@ -27,7 +28,8 @@ export class LeadFinderService {
         private readonly leadsStorage:LeadsStorageService,
         private readonly companyStorage:CompanyStorageService,
         private readonly leadTransactionService:LeadTransactionService,
-        private readonly campaignsV2Service:CampaignsV2Service
+        private readonly campaignsV2Service:CampaignsV2Service,
+        private readonly locationResolverLLMService:LocationResolverLLMService
     ) {}
 
     async getSampleLeads(peopleFilters:PeopleFiltersDto,companiesFilters:CompaniesFiltersDto){
@@ -84,6 +86,12 @@ export class LeadFinderService {
             customData
         )
 
+        for (const lead of response.leads){
+            const location = await this.locationResolverLLMService.getCityAndCountry(lead.city,lead.country)
+            lead.city = location.city
+            lead.country = location.country
+        }
+
         const createLeads = response.leads.map(lead => {
             return {
                 ...lead,
@@ -95,7 +103,6 @@ export class LeadFinderService {
         })
 
         await this.leadsStorage.createBulkLeads(createLeads)
-
 
         if (findEmail || findPhone){
             const enrichmentKey = this.redisKey(response.response.enrichment_id)
