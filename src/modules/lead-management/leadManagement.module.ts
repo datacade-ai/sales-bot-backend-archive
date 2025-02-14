@@ -25,6 +25,7 @@ import { LeadTransactionService } from './platform/service/lead-transaction.serv
 import { EmailFindersService } from './contact-finders/service/email-finders.service';
 import { CompanyStorageService } from './lead-datastore/services/company-storage.service';
 import { CompanyDocument,Company } from './lead-datastore/schemas/company.schema';
+import { LlmModule } from '../LLM/llm.module';
 
 @Module({
     imports: [
@@ -43,7 +44,8 @@ import { CompanyDocument,Company } from './lead-datastore/schemas/company.schema
         ]),
         forwardRef(()=>CampaignV2Module),
         RedisConfigModule,
-        CampaignV2Module
+        CampaignV2Module,
+        LlmModule
     ],
 
     controllers: [LeadManagementController],
