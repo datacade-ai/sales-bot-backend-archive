@@ -6,7 +6,7 @@ import { ContentEntity,ContentType } from "src/modules/content/entities/content.
 import { ScheduleStatus } from "src/modules/schedule-mail/enum/schedule-status.enum";
 import { LinkedinActionStatus } from "src/modules/linkedin/entities/linkedin-actions.entity";
 import { CommunicationEntity } from "src/modules/communication/entity/communication.entity";
-import { LeadStatus } from "src/modules/lead-management/enum/lead-status.enum";
+import { LeadStatus } from "src/modules/lead-management/platform/enum/lead-status.enum";
 
 interface CommunicationStats {
     hasLinkedinCommunication: boolean;
