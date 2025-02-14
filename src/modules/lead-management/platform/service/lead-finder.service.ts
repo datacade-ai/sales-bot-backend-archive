@@ -208,7 +208,7 @@ export class LeadFinderService {
 
     async findAndStoreCompanies(data:{ referenceId:string,domain:string }){
         const company = await this.companyStorage.getCompanyIfFoundInLastMonth(data.domain)
-    
+        console.log("company found =>",company)
         if (company){
             await this.companyStorage.updateComapanyAssociatedLeads(company.domain,data.referenceId)
             return
