@@ -1,5 +1,5 @@
 import { IsBoolean, IsDate, IsEmail, IsNumber, IsOptional, IsString } from 'class-validator';
-import { LeadStatus } from '../enum/lead-status.enum';
+import { LeadStatus } from 'src/modules/lead-management/platform/enum/lead-status.enum';
 
 export class ReturnLeadGridDto {
   @IsBoolean()

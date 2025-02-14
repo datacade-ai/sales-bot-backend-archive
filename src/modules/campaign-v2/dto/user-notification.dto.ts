@@ -1,4 +1,4 @@
-import { Lead } from "src/modules/lead-management/entities/leads.entity";
+import { Lead } from "src/modules/lead-management/platform/entities/leads.entity";
 
 export class LeadNotificationDto {
     campaignId:number;

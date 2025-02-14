@@ -1,7 +1,7 @@
 import { Injectable, BadRequestException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
-import { OrganizationLead } from '../entities/organizationLeads.entity';
+import { OrganizationLead } from 'src/modules/lead-management/platform/entities/organizationLeads.entity';
 import { PaginationDto } from 'src/modules/common/dto/pagination-dto';
 
 @Injectable()
@@ -13,7 +13,7 @@ export class OrganizationLeadRepository {
 
   async create(organizationLead: Partial<OrganizationLead>){
     const lead = this.repository.create(organizationLead);
-    await this.repository.save(lead);
+    return this.repository.save(lead);
   }
 
   async createMany(organizationLeads: Partial<OrganizationLead>[]){
@@ -95,5 +95,28 @@ export class OrganizationLeadRepository {
         totalPages: Math.ceil(total / limit)
       }
     };
+  }
+
+  async getOrganizationLeadDataForResearch(organizationLeadId:number){
+    return this.repository.findOne(
+      {
+        where:{
+            id:organizationLeadId
+        },
+        relations:{
+            lead:true,
+            organization:true,
+            recipientCompany:true,
+            campaign:{
+                approach:true,
+                tone:true,
+                personality:true,
+                language:true
+            }
+        }
+    }).catch((error)=>{
+      throw new BadRequestException(error)
+    })
+
   }
 }

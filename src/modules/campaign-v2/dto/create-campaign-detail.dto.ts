@@ -84,7 +84,7 @@ export class CampaignDetailsDto {
     instructions: EmailInstructions[];
 
     @ApiProperty( { type: Number } )
-    @Min(5)
+    @Min(2)
     @Max(50)
     @IsNumber()
     @IsNotEmpty()

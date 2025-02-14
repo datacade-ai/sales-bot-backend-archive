@@ -1,4 +1,4 @@
-import { OrganizationLead } from "../entities/organizationLeads.entity";
+import { OrganizationLead } from "src/modules/lead-management/platform/entities/organizationLeads.entity";
 
 export class UpdateOrganizationLeadDto{
     campaignId:number;

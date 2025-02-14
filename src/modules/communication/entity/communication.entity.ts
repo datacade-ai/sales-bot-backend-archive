@@ -1,6 +1,6 @@
 import { BaseEntity } from 'src/entity-base/base.entity';
 import { ClassificationType } from 'src/modules/content/enums/classfication-type.enum';
-import { OrganizationLead } from 'src/modules/lead-management/entities/organizationLeads.entity';
+import { OrganizationLead } from 'src/modules/lead-management/platform/entities/organizationLeads.entity';
 import { LinkedinAccount } from 'src/modules/linkedin/entities/linkedin-account.entity';
 import { MailboxAccount } from 'src/modules/mail/entities/mailboxAccount.entity';
 import { ContentType } from "src/modules/content/entities/content.entity";
