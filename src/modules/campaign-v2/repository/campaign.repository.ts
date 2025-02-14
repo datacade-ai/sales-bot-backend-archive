@@ -95,6 +95,7 @@ export class CampaignRepository {
                         organizationLeads:{
                             id:true,
                             createdAt:true,
+                            leadStatus:true,
                             contents:{
                                 id:true,
                                 status:true,

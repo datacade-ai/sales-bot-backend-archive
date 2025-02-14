@@ -1,7 +1,6 @@
 export class CampaignAnalyticsDto {
     activeCampaigns: number;
-    pendingEmailContent: number;
-    pendingLinkedinContent: number;
+    pendingLeadsCount: number;
     expectedLeadsToday: number;
     scheduledLinkedinMessages: number;
     scheduledEmails: number;
