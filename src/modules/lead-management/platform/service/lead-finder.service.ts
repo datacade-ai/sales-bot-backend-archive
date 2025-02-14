@@ -106,7 +106,7 @@ export class LeadFinderService {
 
         if (findEmail || findPhone){
             const enrichmentKey = this.redisKey(response.response.enrichment_id)
-            await this.redis.set(enrichmentKey,data.campaign.leadsPerDay.toString())
+            await this.redis.set(enrichmentKey,data.campaign.leadsPerDay.toString(),1200)
 
             return
         } 
@@ -208,12 +208,10 @@ export class LeadFinderService {
 
     async findAndStoreCompanies(data:{ referenceId:string,domain:string }){
         const company = await this.companyStorage.getCompanyIfFoundInLastMonth(data.domain)
-        console.log("company found =>",company)
         if (company){
             await this.companyStorage.updateComapanyAssociatedLeads(company.domain,data.referenceId)
             return
         } 
-
         const companies = await this.leadsService.findCompanies(data)
         await this.companyStorage.storeCompany(companies.company,data.referenceId)
     }

@@ -42,8 +42,8 @@ export class RedisService {
     return this.cacheManager.get(key) as T | null;
   }
 
-  async set(key: string, value: string): Promise<void> {
-    await this.cacheManager.set(key,value,"EX",300).catch((error)=>{
+  async set(key: string, value: string,ttl:number = 300 ): Promise<void> {
+    await this.cacheManager.set(key,value,"EX",ttl).catch((error)=>{
         throw new BadRequestException(error);
     })      
   }

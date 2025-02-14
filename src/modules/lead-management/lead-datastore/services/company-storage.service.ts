@@ -12,11 +12,8 @@ export class CompanyStorageService {
     ) {}
 
     async storeCompany(company: CompanyResponse, referenceId: string) {
-        console.log("storing company =>")
         const existingCompany = await this.companyModel.findOne({ domain: company.domain });
-
         if (existingCompany) {
-        
             await this.companyModel.updateOne(
                 { domain: company.domain },
                 {
