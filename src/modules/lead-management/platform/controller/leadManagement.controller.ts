@@ -89,6 +89,7 @@ export class LeadManagementController {
     }
 
     @Post("/sample")
+    @Role([Roles.SUPER_USER, Roles.ORGANIZATION_OWNER, Roles.ORGANIZATION_MEMBER, Roles.ORGANIZATION_ADMIN ])
     async getSampleLeads(
         @Body("peopleFilters") peopleFilters:PeopleFiltersDto,
         @Body("companiesFilters") companiesFilters:CompaniesFiltersDto
