@@ -26,6 +26,7 @@ import { OrganizationLeadRepository } from "../repository/organization-lead.repo
 import { LeadRepository } from "../repository/lead.repository";
 import { CreateLeadListDto } from "../dto/create-lead-list.dto";
 import { OrganizationLeadInboxDto } from "../dto/organization-lead-inbox.dto";
+import { CompanyStorageService } from "../../lead-datastore/services/company-storage.service";
 
 @Injectable()
 export class LeadManagementService {
@@ -33,15 +34,12 @@ export class LeadManagementService {
     constructor(
         @InjectRepository(OrganizationLead)
         private readonly organizationLeadRepository: Repository<OrganizationLead>,
-
         @InjectRepository(LeadCommunication)
         private readonly leadCommunicationRepository: Repository<LeadCommunication>,
-
         private readonly eventEmitter: EventEmitter2,
-
         private readonly leadRepository: LeadRepository,
-
         private readonly organizationLeadRepositoryService: OrganizationLeadRepository,
+        private readonly companyStorageService: CompanyStorageService
     ) {}
 
     async getOrganizationLeadsByUserOrganizationIdsWithScheduledContent(userOrganizationIds: number[],query: PaginateQuery) {
@@ -141,6 +139,9 @@ export class LeadManagementService {
     }
 
     async allowedLeadsForOrganization(userOrganizationPermissions:number[],query:PaginateQuery,organizationId:number) {
+        const organizationLeadIds: number[] = [];
+        const domains: string[] = [];
+
         const paginated = await paginate(query, this.organizationLeadRepository, {
             where: {
                 organization: {id: organizationId},
@@ -150,7 +151,6 @@ export class LeadManagementService {
             sortableColumns: [
                 'lead.firstName',
                 'lead.lastName',
-                'recipientCompany.companyName',
                 'lead.email',
                 'lastContactedAt',
                 'campaign.name',
@@ -161,7 +161,6 @@ export class LeadManagementService {
             searchableColumns: [
                 'lead.firstName',
                 'lead.lastName',
-                'recipientCompany.companyName',
                 'lead.email',
                 'campaign.name',
                 'campaign.createdAt',
@@ -174,26 +173,31 @@ export class LeadManagementService {
                 'lead.firstName': [ FilterOperator.ILIKE ],
                 'lead.lastName': [ FilterOperator.ILIKE ],
                 'lead.email': [ FilterOperator.ILIKE ],
-                'recipientCompany.companyName': [ FilterOperator.ILIKE ],
                 'lastContactedAt': [FilterOperator.GT, FilterOperator.LT, FilterOperator.BTW],
                 'leadStatus': [FilterOperator.EQ],
                 'campaign.parentId': [FilterOperator.EQ]
             },
             relations: {
                 lead:true,
-                recipientCompany:true,
                 campaign:true,
                 communications:true
             }
         });
 
-        const organizationLeadIds = paginated.data.map(item => item.id)
+
+        for (let i = 0; i < paginated.data.length; i++) {
+            organizationLeadIds.push(paginated.data[i].id);
+            domains.push(paginated.data[i].lead.domain);
+        }
+
+        const companies = await this.companyStorageService.getCompaniesByDomain(domains)
 
         if( organizationLeadIds.length === 0){
             return paginated
         }
 
         const transformedData:Promise<ReturnLeadGridDto>[] = paginated.data.map(async (item) => {
+                const recipientCompany = companies.find(company=>company.domain === item.lead.domain)
                 const communicationHistory = item.communications.map(communication=>{
                     return {
                         id: communication.id,
@@ -203,6 +207,7 @@ export class LeadManagementService {
                         organizationLeadId: communication.organizationLeadId
                     }
                 });
+
                 return {
                     isDiscarded: item.isDiscarded,
                     leadId: item.lead.id,
@@ -210,8 +215,8 @@ export class LeadManagementService {
                     lastName: item.lead.lastName,
                     photoURL: item.lead.photoURL,
                     email: item.lead.email,
-                    companyName: item.recipientCompany?.companyName,
-                    companyLogoURL: item.recipientCompany?.logoURL,
+                    companyName: recipientCompany.name,
+                    companyLogoURL: recipientCompany.logo,
                     campaignName: item.campaign.name,
                     campaignCreatedAt: item.campaign.createdAt,
                     lastCommunication: item.lastContactedAt,
@@ -221,7 +226,7 @@ export class LeadManagementService {
                     leadTitle: item.lead.title
                 }
             })
-
+        
         paginated.data = await Promise.all(transformedData) as unknown as OrganizationLead[]
 
         return paginated
@@ -247,9 +252,6 @@ export class LeadManagementService {
             .createQueryBuilder('organizationLead')
             .innerJoin('organizationLead.organization', 'organization')
             .innerJoin('organizationLead.lead', 'leads')
-            .leftJoin("leads.recipientCompany", "recipientCompany")
-            .leftJoin("leads.leadEducationHistory", "leadEducationHistory")
-            .leftJoin("leads.leadEmploymentHistory", "leadEmploymentHistory")
             .where('organization.id = :organizationId', { organizationId })
             .andWhere('leads.id = :leadId', { leadId })
             .select("leads.id", "id")
@@ -267,16 +269,7 @@ export class LeadManagementService {
             .addSelect("leads.city", "city")
             .addSelect("leads.country", "country")
             .addSelect("leads.phoneNumbers", "phoneNumbers")
-            .addSelect("recipientCompany.companyName", "companyName")
-            .addSelect("recipientCompany.website", "website")
-            .addSelect("recipientCompany.linkedinURL", "recipientCompanyLinkedinURL")
-            .addSelect("recipientCompany.facebookURL", "recipientCompanyFacebookURL")
-            .addSelect("recipientCompany.twitterURL", "recipientCompanyTwitterURL")
-            .addSelect("recipientCompany.phoneNumbers", "recipientCompanyPhoneNumbers")
-            .addSelect("recipientCompany.logoURL", "logoURL")
-            .addSelect("recipientCompany.primaryDomain", "primaryDomain")
-            .addSelect("leadEmploymentHistory.history", "employmentHistory")
-            .addSelect("leadEducationHistory.history", "educationHistory")
+            .addSelect("leads.domain", "domain")
             .addSelect("organizationLead.talkingPoints", "talkingPoints")
             .addSelect("organizationLead.campaignId", "campaignId")
             .addSelect("organizationLead.isDiscarded", "isDiscarded")
@@ -288,8 +281,14 @@ export class LeadManagementService {
 
         const communicationHistory = await this.getCommunicationHistoryBulk([selectedLead.oid])
         const talkingPoints = await this.getTalkingPointsForLead(organizationId,selectedLead.id)
+        const recipientCompany = await this.companyStorageService.getCompanyByDomain(selectedLead.domain)
         selectedLead.talkingPoints = talkingPoints ? talkingPoints.talkingPoints : []
         selectedLead.communicationHistory = communicationHistory[selectedLead.oid]
+        selectedLead.recipientCompany = {
+            companyName: recipientCompany.name,
+            companyLogoURL: recipientCompany.logo,
+            domain: recipientCompany.domain
+        }
 
         return {
             content:selectedLead,

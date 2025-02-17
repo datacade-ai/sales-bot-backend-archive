@@ -33,11 +33,12 @@ export class LeadTransactionService {
         return this.leadRepository.saveLead(leadToSave);
     }
 
-    private async createOrganizationLead(leadId: number, organizationId: string, campaignId: number) {
+    private async createOrganizationLead(leadId: number, organizationId: string, campaignId: number, userOrganizationId: number) {
         return this.organizationLeadRepository.create({
             leadId,
             organizationId: parseInt(organizationId),
             campaignId,
+            userOrganizationId
         });
     }
 
@@ -74,14 +75,15 @@ export class LeadTransactionService {
         })
 
         lead = await this.saveOrUpdateLead(leadToSave, referenceId)
+
         const organizationLead = await this.createOrganizationLead(
             lead.id,
             enrichmentData.custom.organizationId,
-            campaign.id
+            campaign.id,
+            campaign.baseColumn.userOrganizationId
         )
 
         await this.generateResearchData(organizationLead.id)
-
         return {
             lead,
             organizationLead
@@ -118,7 +120,9 @@ export class LeadTransactionService {
             leadId:lead.id,
             organizationId: parseInt(customData.organizationId),
             campaignId:campaign.id,
+            userOrganizationId: campaign.baseColumn.userOrganizationId
         }))
+
         await this.organizationLeadRepository.createMany(organizationLeadsToSave)
     }
 
