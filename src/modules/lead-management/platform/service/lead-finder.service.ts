@@ -146,17 +146,14 @@ export class LeadFinderService {
             }
 
             validLeads.push(lead)
-            enriched++
-        }
 
-        await Promise.all(
-            validLeads.map(lead => 
-                this.findAndStoreCompanies({
-                    referenceId: lead.custom.referenceId,
-                    domain: lead.contact.domain
-                })
-            )
-        )
+            await this.findAndStoreCompanies({
+                referenceId: lead.custom.referenceId,
+                domain: lead.contact.domain
+            })
+
+            enriched++
+        }   
 
         await Promise.all(
             validLeads.map(lead =>
