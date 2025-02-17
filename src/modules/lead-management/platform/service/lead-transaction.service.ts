@@ -130,31 +130,23 @@ export class LeadTransactionService {
         const organizationLeadWithRelations = await this.organizationLeadRepository.getOrganizationLeadDataForResearch(organizationLeadId)
         const company = await this.companyStorage.getCompanyByDomain(organizationLeadWithRelations.lead.domain)
 
-        try{    
-            this.eventEmitter.emit(Events.CREATE_RESEARCH_DATA ,{
-            context:{
-                organizationLeadId: organizationLeadWithRelations.id,
-                userOrganizationId: organizationLeadWithRelations.userOrganizationId
-            },
-            companyName: company.name,
-            companyDescription: company.description,
-            companyWebsite: company.rootUrl,
-            companyDomain: company.domain,
-            leadName: organizationLeadWithRelations.lead.firstName + " " + organizationLeadWithRelations.lead.lastName,
-            leadTitle: organizationLeadWithRelations.lead.title,
-            productName: organizationLeadWithRelations.campaign.productService,
-            productDescription: organizationLeadWithRelations.campaign.productServiceDescription,
-            productServiceName: organizationLeadWithRelations.campaign.productServiceName,
-            keyFeatures: organizationLeadWithRelations.campaign.keyFeatures,
-            painPoints: organizationLeadWithRelations.campaign.painPoints,
-                proofPoints: organizationLeadWithRelations.campaign.proofPoints
-            })
-        }catch(error){
-            console.log(
-                organizationLeadWithRelations.id,
-                organizationLeadWithRelations.lead.domain
-            )
-            console.log(error)
-        }
+        this.eventEmitter.emit(Events.CREATE_RESEARCH_DATA ,{
+        context:{
+            organizationLeadId: organizationLeadWithRelations.id,
+            userOrganizationId: organizationLeadWithRelations.userOrganizationId
+        },
+        companyName: company.name,
+        companyDescription: company.description,
+        companyWebsite: company.rootUrl,
+        companyDomain: company.domain,
+        leadName: organizationLeadWithRelations.lead.firstName + " " + organizationLeadWithRelations.lead.lastName,
+        leadTitle: organizationLeadWithRelations.lead.title,
+        productName: organizationLeadWithRelations.campaign.productService,
+        productDescription: organizationLeadWithRelations.campaign.productServiceDescription,
+        productServiceName: organizationLeadWithRelations.campaign.productServiceName,
+        keyFeatures: organizationLeadWithRelations.campaign.keyFeatures,
+        painPoints: organizationLeadWithRelations.campaign.painPoints,
+            proofPoints: organizationLeadWithRelations.campaign.proofPoints
+        })
     }
 }
