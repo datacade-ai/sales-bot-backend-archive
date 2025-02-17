@@ -140,7 +140,7 @@ export class LeadManagementService {
 
     async allowedLeadsForOrganization(userOrganizationPermissions:number[],query:PaginateQuery,organizationId:number) {
         const organizationLeadIds: number[] = [];
-        const domains: string[] = [];
+        const domains = new Set<string>();
 
         const paginated = await paginate(query, this.organizationLeadRepository, {
             where: {
@@ -187,10 +187,10 @@ export class LeadManagementService {
 
         for (let i = 0; i < paginated.data.length; i++) {
             organizationLeadIds.push(paginated.data[i].id);
-            domains.push(paginated.data[i].lead.domain);
+            domains.add(paginated.data[i].lead.domain);
         }
 
-        const companies = await this.companyStorageService.getCompaniesByDomain(domains)
+        const companies = await this.companyStorageService.getCompaniesByDomain([...domains])
 
         if( organizationLeadIds.length === 0){
             return paginated
