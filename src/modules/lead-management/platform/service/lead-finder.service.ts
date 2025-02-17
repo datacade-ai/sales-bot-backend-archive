@@ -14,8 +14,6 @@ import { CustomData } from "../../contact-finders/dtos/find-email-input.dto";
 import { LeadTransactionService } from "./lead-transaction.service";
 import { CompanyStorageService } from "../../lead-datastore/services/company-storage.service";
 import { LeadResponse } from "../../lead-providers/dto/leads-response.dto";
-import { OrganizationLead } from "../entities/organizationLeads.entity";
-import { Lead } from "../entities/leads.entity";
 import { LocationResolverLLMService } from "src/modules/LLM/agents/location-resolver/location-resolver";
 
 @Injectable()
@@ -130,61 +128,53 @@ export class LeadFinderService {
         const key = this.redisKey(id)
         const target:number = parseInt(await this.redis.get(key))
 
-        const findAndStoreCompaniesPromises : Promise<void>[] = []
-        const processEnrichmentPromises : Promise<{
-            lead: Lead;
-            organizationLead: OrganizationLead
-        }>[] = []
-        
+        const validLeads = []
 
         for (const lead of datas){
             const statusOfMostProbableEmail = lead.contact.emails.find(email => email.email === lead.contact.most_probable_email)
 
-            if (! statusOfMostProbableEmail){
-                continue
-            }
-        
+            if (!statusOfMostProbableEmail) continue
+            
             const { status } = statusOfMostProbableEmail
 
-            if( status === "INVALID" ){
-                continue
-            }
+            if (status === "INVALID") continue
             
-            else if (status === "CATCH_ALL"){
+            if (status === "CATCH_ALL") {
                 const verifiedEmail = await this.verifyCatchAllEmail(lead.contact.most_probable_email);
-
-                if (! verifiedEmail){
-                    continue
-                } 
-
+                if (!verifiedEmail) continue
                 lead.contact.most_probable_email = verifiedEmail
             }
-            console.log(
-                lead.contact.most_probable_email,
-                lead.contact.most_probable_email_status,
-                lead.contact.domain
 
-            )
-            findAndStoreCompaniesPromises.push(this.findAndStoreCompanies({referenceId:lead.custom.referenceId,domain:lead.contact.domain}))
-            processEnrichmentPromises.push(this.leadTransactionService.processEnrichmentData(lead));
-
+            validLeads.push(lead)
             enriched++
         }
 
-        await Promise.all(findAndStoreCompaniesPromises)
-        await Promise.all(processEnrichmentPromises)
+        await Promise.all(
+            validLeads.map(lead => 
+                this.findAndStoreCompanies({
+                    referenceId: lead.custom.referenceId,
+                    domain: lead.contact.domain
+                })
+            )
+        )
+
+        await Promise.all(
+            validLeads.map(lead =>
+                this.leadTransactionService.processEnrichmentData(lead)
+            )
+        )
 
         this.logger.log(`found ${enriched} enriched leads`)
 
-        if (target === enriched){
+        if (target === enriched) {
             await this.redis.delete(key);
         }
         
-        if (target > enriched){
+        if (target > enriched) {
             const newTarget = target - enriched;
             const campaignId = parseInt(datas[0].custom.campaignId)
-            await this.findCampaignLeads(campaignId,newTarget);
-            await this.redis.set(key,newTarget.toString());
+            await this.findCampaignLeads(campaignId, newTarget);
+            await this.redis.set(key, newTarget.toString());
         }
         
         return id
