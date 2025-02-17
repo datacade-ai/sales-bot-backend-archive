@@ -215,8 +215,8 @@ export class LeadManagementService {
                     lastName: item.lead.lastName,
                     photoURL: item.lead.photoURL,
                     email: item.lead.email,
-                    companyName: recipientCompany.name,
-                    companyLogoURL: recipientCompany.logo,
+                    companyName: recipientCompany?.name ?? null,
+                    companyLogoURL: recipientCompany?.logo ?? null,
                     campaignName: item.campaign.name,
                     campaignCreatedAt: item.campaign.createdAt,
                     lastCommunication: item.lastContactedAt,
@@ -285,9 +285,9 @@ export class LeadManagementService {
         selectedLead.talkingPoints = talkingPoints ? talkingPoints.talkingPoints : []
         selectedLead.communicationHistory = communicationHistory[selectedLead.oid]
         selectedLead.recipientCompany = {
-            companyName: recipientCompany.name,
-            companyLogoURL: recipientCompany.logo,
-            domain: recipientCompany.domain
+            companyName: recipientCompany?.name,
+            companyLogoURL: recipientCompany?.logo,
+            domain: recipientCompany?.domain
         }
 
         return {
