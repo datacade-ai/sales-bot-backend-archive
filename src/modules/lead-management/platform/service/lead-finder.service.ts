@@ -159,7 +159,11 @@ export class LeadFinderService {
 
                 lead.contact.most_probable_email = verifiedEmail
             }
-    
+            console.log(
+                lead.contact.most_probable_email,
+                lead.contact.most_probable_email_status,
+                lead.contact.domain
+            )
             processEnrichmentPromises.push(this.leadTransactionService.processEnrichmentData(lead));
             findAndStoreCompaniesPromises.push(this.findAndStoreCompanies({referenceId:lead.custom.referenceId,domain:lead.contact.domain}))
             enriched++

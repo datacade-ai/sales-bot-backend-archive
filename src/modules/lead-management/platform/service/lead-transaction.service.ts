@@ -126,7 +126,8 @@ export class LeadTransactionService {
         const organizationLeadWithRelations = await this.organizationLeadRepository.getOrganizationLeadDataForResearch(organizationLeadId)
         const company = await this.companyStorage.getCompanyByDomain(organizationLeadWithRelations.lead.domain)
 
-        this.eventEmitter.emit(Events.CREATE_RESEARCH_DATA ,{
+        try{    
+            this.eventEmitter.emit(Events.CREATE_RESEARCH_DATA ,{
             context:{
                 organizationLeadId: organizationLeadWithRelations.id,
                 userOrganizationId: organizationLeadWithRelations.userOrganizationId
@@ -142,7 +143,14 @@ export class LeadTransactionService {
             productServiceName: organizationLeadWithRelations.campaign.productServiceName,
             keyFeatures: organizationLeadWithRelations.campaign.keyFeatures,
             painPoints: organizationLeadWithRelations.campaign.painPoints,
-            proofPoints: organizationLeadWithRelations.campaign.proofPoints
-        })    
+                proofPoints: organizationLeadWithRelations.campaign.proofPoints
+            })
+        }catch(error){
+            console.log(
+                organizationLeadWithRelations.id,
+                organizationLeadWithRelations.lead.domain
+            )
+            console.log(error)
+        }
     }
 }
