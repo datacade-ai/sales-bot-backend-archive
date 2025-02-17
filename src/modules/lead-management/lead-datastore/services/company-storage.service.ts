@@ -59,5 +59,20 @@ export class CompanyStorageService {
 
         return company;
     }
+
+    async getCompaniesByDomain(domains: string[]) {
+        const companies = await this.companyModel.find(
+            { 
+                domain: { $in: domains }
+            },
+            {
+                name: 1,
+                logo: 1,
+                domain: 1
+            }
+        );
+
+        return companies;
+    }
 }
 

@@ -45,6 +45,7 @@ export class LeadManagementController {
         if (leadId) {
             return this.leadManagementService.getLeadDetails(organization.id,leadId);
         }
+
         return this.leadManagementService.allowedLeadsForOrganization(userOrganizationPermissions,paginate,organization.id);
     }
 
@@ -102,7 +103,6 @@ export class LeadManagementController {
     @SkipOrganization()
     @SkipPermission()
     async webhook(@Body() body:EnrichmentResponse){
-        console.log("I am here at the webhook")
         this.leadFinderService.ingestLeads(body)
         return {
             message: "Leads ingested successfully"

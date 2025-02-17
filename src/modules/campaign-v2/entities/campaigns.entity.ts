@@ -163,9 +163,6 @@ export class Campaign extends BaseEntity {
     @Column({ name: 'is_current', type: 'boolean', default: false })
     isCurrent: boolean;
 
-    // @OneToMany(() => GenerateMessage, generatedMessage => generatedMessage.campaign)
-    // generatedMessages: GenerateMessage[];
-
     @OneToMany(() => CampaignMailbox, campaignMailbox => campaignMailbox.campaign)
     campaignMailboxes: CampaignMailbox[];
 
