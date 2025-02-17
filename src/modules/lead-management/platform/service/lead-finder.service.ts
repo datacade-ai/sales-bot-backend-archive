@@ -163,14 +163,16 @@ export class LeadFinderService {
                 lead.contact.most_probable_email,
                 lead.contact.most_probable_email_status,
                 lead.contact.domain
+
             )
-            processEnrichmentPromises.push(this.leadTransactionService.processEnrichmentData(lead));
             findAndStoreCompaniesPromises.push(this.findAndStoreCompanies({referenceId:lead.custom.referenceId,domain:lead.contact.domain}))
+            processEnrichmentPromises.push(this.leadTransactionService.processEnrichmentData(lead));
+
             enriched++
         }
 
-        await Promise.all(processEnrichmentPromises)
         await Promise.all(findAndStoreCompaniesPromises)
+        await Promise.all(processEnrichmentPromises)
 
         this.logger.log(`found ${enriched} enriched leads`)
 
@@ -219,6 +221,5 @@ export class LeadFinderService {
         const companies = await this.leadsService.findCompanies(data)
         await this.companyStorage.storeCompany(companies.company,data.referenceId)
     }
-    
 }
 
