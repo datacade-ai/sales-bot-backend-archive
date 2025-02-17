@@ -10,8 +10,7 @@ import { EventEmitter2, OnEvent } from "@nestjs/event-emitter";
 import { getEventForNodeType } from "../dto/create-workflow.dto";
 import { ContentService } from "src/modules/content/content.service";
 import { ContentType } from "src/modules/content/entities/content.entity";
-// import { EmailStatus } from "src/modules/generated-email-management/dto/statuses.enum";
-// import { GeneratedMessageService } from "src/modules/generated-email-management/generatedMessage.service";
+
 
 @Injectable()
 export class WorkflowOrganizationLeadService{
@@ -57,6 +56,11 @@ export class WorkflowOrganizationLeadService{
                 workflow.organizationLeadId,
                 workflow.workflow.type
             )
+
+            if (content.length === 0) {
+                this.logger.log(`No content found for organization lead ${workflow.organizationLeadId} with type ${workflow.workflow.type}`);
+                continue;
+            }
 
             const event = getEventForNodeType(workflow.workflow.type)
             

@@ -26,7 +26,6 @@ export class SendGridService {
 
     try {
       await sgMail.send(msg);
-      console.log('Email sent successfully');
     } catch (error) {
       throw new BadRequestException('Error sending email via SendGrid');
     }
@@ -43,9 +42,7 @@ export class SendGridService {
     };
 
     try {
-      console.log("msg->",msg)
       await sgMail.send(msg);
-      console.log('Email sent successfully');
     } catch (error) {
       throw new BadRequestException('Error sending email via SendGrid');
     }

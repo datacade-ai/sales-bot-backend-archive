@@ -1,18 +1,22 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { Body, Controller, Get, Inject, Post, Query, ValidationPipe } from "@nestjs/common";
-import { LeadManagementService } from "./leadManagement.service";
+import { LeadManagementService } from "../service/leadManagement.service";
 import { Organization } from "src/decorators/organization.decorator";
-import { Organizations } from "../organization/entities/organization.entity";
-import { RequestLeadDiscardDto, RequestLeadUnDiscardDto } from "./dto/leadDiscard.dto";
+import { Organizations } from "../../../organization/entities/organization.entity";
 import { Paginate, PaginateQuery } from "nestjs-paginate";
 import { Role } from "src/guards/role.decorator";
 import { Roles } from "src/common/db/seeds/utils/enums";
 import { UserOrganizationsPermissions } from "src/common/decorators/permission.decorator";
 import { SkipAuth, SkipOrganization, SkipPermission } from "src/guards/skip.decorator";
-import { SaveResearchBodyDto } from "./dto/save-research-body.dto";
-import { LeadTransaction } from "./leadTransaction";
-import { LeadCreationRequestDto } from "./dto/lead-transaction/lead-creation-request.dto";
-import { PaginationDto } from "../common/dto/pagination-dto";
+import { LeadTransaction } from "../service/leadTransaction";
+import { PaginationDto } from "../../../common/dto/pagination-dto";
+import { LeadFinderService } from "../service/lead-finder.service";
+import { PeopleFiltersDto } from "../../lead-providers/dto/ocean-search-params.dto";
+import { CompaniesFiltersDto } from "../../lead-providers/dto/ocean-search-params.dto";
+import { LeadCreationRequestDto } from "../dto/lead-transaction/lead-creation-request.dto";
+import { RequestLeadDiscardDto, RequestLeadUnDiscardDto } from "../dto/leadDiscard.dto";
+import { EnrichmentResponse } from "../dto/ocean-webhook-request.dto";
+import { SaveResearchBodyDto } from "../dto/save-research-body.dto";
 
 @Controller("leads")
 export class LeadManagementController {
@@ -21,10 +25,15 @@ export class LeadManagementController {
         private readonly leadManagementService: LeadManagementService,
         
         @Inject(LeadTransaction)
-        private readonly leadTransaction: LeadTransaction
+        private readonly leadTransaction: LeadTransaction,
+
+        @Inject(LeadFinderService)
+        private readonly leadFinderService:LeadFinderService
     ) {}
 
     @Role([Roles.SUPER_USER, Roles.ORGANIZATION_OWNER, Roles.ORGANIZATION_MEMBER, Roles.ORGANIZATION_ADMIN ])
+
+
     @Get()
     async getLeads(
         @Organization() organization:Organizations,
@@ -36,6 +45,7 @@ export class LeadManagementController {
         if (leadId) {
             return this.leadManagementService.getLeadDetails(organization.id,leadId);
         }
+
         return this.leadManagementService.allowedLeadsForOrganization(userOrganizationPermissions,paginate,organization.id);
     }
 
@@ -79,4 +89,23 @@ export class LeadManagementController {
         return this.leadTransaction.StartTransactionV2(researchDataDto)
     }
 
+    @Post("/sample")
+    @Role([Roles.SUPER_USER, Roles.ORGANIZATION_OWNER, Roles.ORGANIZATION_MEMBER, Roles.ORGANIZATION_ADMIN ])
+    async getSampleLeads(
+        @Body("peopleFilters") peopleFilters:PeopleFiltersDto,
+        @Body("companiesFilters") companiesFilters:CompaniesFiltersDto
+    ){
+        return this.leadFinderService.getSampleLeads(peopleFilters,companiesFilters)
+    }
+
+    @Post("/webhook")
+    @SkipAuth()
+    @SkipOrganization()
+    @SkipPermission()
+    async webhook(@Body() body:EnrichmentResponse){
+        this.leadFinderService.ingestLeads(body)
+        return {
+            message: "Leads ingested successfully"
+        }
+    }
 }

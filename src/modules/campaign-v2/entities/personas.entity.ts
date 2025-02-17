@@ -2,7 +2,7 @@ import { Entity, Column, ManyToOne, JoinColumn, OneToMany } from 'typeorm';
 import { BaseEntity } from 'src/entity-base/base.entity';
 import { CampaignDetails } from './campaignsDetails.entity';
 import { Campaign } from './campaigns.entity';
-import { OrganizationLead } from 'src/modules/lead-management/entities/organizationLeads.entity';
+import { OrganizationLead } from 'src/modules/lead-management/platform/entities/organizationLeads.entity';
 import { BaseEmbeddedEntity } from 'src/entity-base/base-embedded.entity';
 
 @Entity('persona')

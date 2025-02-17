@@ -2,10 +2,11 @@ import { Injectable, Logger} from "@nestjs/common";
 import { CampaignAnalyticsDto, LeadsReachedOnEmailDto, LeadsReachedOnLinkedinAndEmailDto, LeadsReachedOnLinkedinDto } from "../dto/campaign-anaylytics.dto";
 import { ClassificationType } from "../../content/enums/classfication-type.enum";
 import { CampaignRepository } from "../repository/campaign.repository";
-import { ContentEntity, ContentStatus, ContentType } from "src/modules/content/entities/content.entity";
+import { ContentEntity,ContentType } from "src/modules/content/entities/content.entity";
 import { ScheduleStatus } from "src/modules/schedule-mail/enum/schedule-status.enum";
 import { LinkedinActionStatus } from "src/modules/linkedin/entities/linkedin-actions.entity";
 import { CommunicationEntity } from "src/modules/communication/entity/communication.entity";
+import { LeadStatus } from "src/modules/lead-management/platform/enum/lead-status.enum";
 
 interface CommunicationStats {
     hasLinkedinCommunication: boolean;
@@ -32,8 +33,7 @@ export class CampaignAnalyticsService {
     private initializeStats(): CampaignAnalyticsDto {
         return {
             activeCampaigns: 0,
-            pendingEmailContent: 0,
-            pendingLinkedinContent: 0,
+            pendingLeadsCount: 0,
             expectedLeadsToday: 0,
             scheduledLinkedinMessages: 0,
             scheduledEmails: 0,
@@ -72,9 +72,6 @@ export class CampaignAnalyticsService {
         switch (content.type) {
             case ContentType.EMAIL:
             case ContentType.FOLLOWUP:
-                if (content.status === ContentStatus.PENDING) {
-                    stats.pendingEmailContent++;
-                }
                 if (content.scheduledMail?.status === ScheduleStatus.SCHEDULED) {
                     stats.scheduledEmails++;
                 }
@@ -82,9 +79,6 @@ export class CampaignAnalyticsService {
 
             case ContentType.LINKEDIN_MESSAGE:
             case ContentType.LINKEDIN_FOLLOWUP:
-                if (content.status === ContentStatus.PENDING) {
-                    stats.pendingLinkedinContent++;
-                }
                 if (content.linkedinAction?.actionStatus === LinkedinActionStatus.PENDING) {
                     stats.scheduledLinkedinMessages++;
                 }
@@ -250,6 +244,11 @@ export class CampaignAnalyticsService {
                     );
                     
                     this.updateChannelStats(communicationStats, stats);
+
+                    if( orgLead.leadStatus === LeadStatus.EMAIL_GENERATED ){
+                        stats.pendingLeadsCount++;
+                    }
+                    
                     stats.totalLeadsGenerated ++;
                 }
             }
