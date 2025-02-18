@@ -116,6 +116,13 @@ export class LeadManagementController {
     @Get("/company")
     @Role([Roles.SUPER_USER, Roles.ORGANIZATION_OWNER, Roles.ORGANIZATION_MEMBER, Roles.ORGANIZATION_ADMIN ])
     async getCompanyByDomain(@Query("domain") domain:string){
-        return this.companyStorageService.getCompanyByDomain(domain.trim())
+        try {
+            return await this.companyStorageService.getCompanyByDomain(domain.trim())
+        } catch (error) {
+            console.log(error)
+            return {
+                message: "Company not found"
+            }
+        }
     }
 }
