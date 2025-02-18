@@ -17,6 +17,7 @@ import { LeadCreationRequestDto } from "../dto/lead-transaction/lead-creation-re
 import { RequestLeadDiscardDto, RequestLeadUnDiscardDto } from "../dto/leadDiscard.dto";
 import { EnrichmentResponse } from "../dto/ocean-webhook-request.dto";
 import { SaveResearchBodyDto } from "../dto/save-research-body.dto";
+import { CompanyStorageService } from "../../lead-datastore/services/company-storage.service";
 
 @Controller("leads")
 export class LeadManagementController {
@@ -28,7 +29,10 @@ export class LeadManagementController {
         private readonly leadTransaction: LeadTransaction,
 
         @Inject(LeadFinderService)
-        private readonly leadFinderService:LeadFinderService
+        private readonly leadFinderService:LeadFinderService,
+
+        @Inject(CompanyStorageService)
+        private readonly companyStorageService:CompanyStorageService
     ) {}
 
     @Role([Roles.SUPER_USER, Roles.ORGANIZATION_OWNER, Roles.ORGANIZATION_MEMBER, Roles.ORGANIZATION_ADMIN ])
@@ -107,5 +111,11 @@ export class LeadManagementController {
         return {
             message: "Leads ingested successfully"
         }
+    }
+
+    @Get("/company")
+    @Role([Roles.SUPER_USER, Roles.ORGANIZATION_OWNER, Roles.ORGANIZATION_MEMBER, Roles.ORGANIZATION_ADMIN ])
+    async getCompanyByDomain(@Query("domain") domain:string){
+        return this.companyStorageService.getCompanyByDomain(domain.trim())
     }
 }
