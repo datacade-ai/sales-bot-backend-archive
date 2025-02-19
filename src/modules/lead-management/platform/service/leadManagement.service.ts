@@ -1,31 +1,33 @@
 import {Injectable, NotFoundException, BadRequestException} from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
-import { OrganizationLead } from "./entities/organizationLeads.entity";
+import { OrganizationLead } from "../../platform/entities/organizationLeads.entity";
 import { In, IsNull, Not, Repository } from "typeorm";
-import { RequestLeadDiscardDto, RequestLeadUnDiscardDto } from "./dto/leadDiscard.dto";
-import { Organizations } from "../organization/entities/organization.entity";
-import { LeadCommunication } from "./entities/leadCommunication.entity";
+import { RequestLeadDiscardDto, RequestLeadUnDiscardDto } from "../dto/leadDiscard.dto";
+import { Organizations } from "../../../organization/entities/organization.entity";
+import { LeadCommunication } from "../../platform/entities/leadCommunication.entity";
 import { FilterOperator, PaginateQuery, paginate } from 'nestjs-paginate'
-import { ReturnLeadGridDto } from "./dto/return-lead-grid.dto";
-import { BulkLeadCommunicationDto } from "./dto/bulk-lead-communication.dto";
+import { ReturnLeadGridDto } from "../dto/return-lead-grid.dto";
+import { BulkLeadCommunicationDto } from "../dto/bulk-lead-communication.dto";
 import { Events } from "src/events/events.enum";
 import { EventEmitter2, OnEvent } from "@nestjs/event-emitter";
-import { SaveResearchBodyDto } from "./dto/save-research-body.dto";
-import { NotificationDto } from "../events/dto/notification.dto";
+import { SaveResearchBodyDto } from "../dto/save-research-body.dto";
+import { NotificationDto } from "../../../events/dto/notification.dto";
 import { NotificationMessage, NotificationType } from "src/common/enum/user-notification.enum";
-import { LeadStatus } from "./enum/lead-status.enum";
-import { UpdateOrganizationLeadByIdDto, UpdateOrganizationLeadDto } from "./dto/update-lead-dto";
-import { LeadRepository } from "./services/lead.repository";
-import { CreateLeadListDto } from "./dto/create-lead-list.dto";
-import { Lead } from "./entities/leads.entity";
-import { OrganizationLeadRepository } from "./services/organization-lead.dto";
-import { ResearchParamsDto } from "../content/dto/research-param.dto";
-import { LeadSource } from "../campaign-v2/enum/lead-source";
-import { OrganizationLeadInboxDto } from "./dto/organization-lead-inbox.dto";
-import { PaginationDto } from "../common/dto/pagination-dto";
+import { LeadStatus } from "../../platform/enum/lead-status.enum";
+import { UpdateOrganizationLeadByIdDto, UpdateOrganizationLeadDto } from "../dto/update-lead-dto";
+import { Lead } from "../../platform/entities/leads.entity";
+import { ResearchParamsDto } from "../../../content/dto/research-param.dto";
+import { LeadSource } from "../../../campaign-v2/enum/lead-source";
+import { PaginationDto } from "../../../common/dto/pagination-dto";
 import { Logger } from "@nestjs/common";
-import { ScheduleStatus } from "../schedule-mail/enum/schedule-status.enum";
-import { LinkedinActionStatus } from "../linkedin/entities/linkedin-actions.entity";
+import { ScheduleStatus } from "../../../schedule-mail/enum/schedule-status.enum";
+import { LinkedinActionStatus } from "../../../linkedin/entities/linkedin-actions.entity";
+import { OrganizationLeadRepository } from "../repository/organization-lead.repository";
+import { LeadRepository } from "../repository/lead.repository";
+import { CreateLeadListDto } from "../dto/create-lead-list.dto";
+import { OrganizationLeadInboxDto } from "../dto/organization-lead-inbox.dto";
+import { CompanyStorageService } from "../../lead-datastore/services/company-storage.service";
+import { LeadDetailsDto } from "../dto/lead-details.dto";
 
 @Injectable()
 export class LeadManagementService {
@@ -33,15 +35,12 @@ export class LeadManagementService {
     constructor(
         @InjectRepository(OrganizationLead)
         private readonly organizationLeadRepository: Repository<OrganizationLead>,
-
         @InjectRepository(LeadCommunication)
         private readonly leadCommunicationRepository: Repository<LeadCommunication>,
-
         private readonly eventEmitter: EventEmitter2,
-
         private readonly leadRepository: LeadRepository,
-
         private readonly organizationLeadRepositoryService: OrganizationLeadRepository,
+        private readonly companyStorageService: CompanyStorageService
     ) {}
 
     async getOrganizationLeadsByUserOrganizationIdsWithScheduledContent(userOrganizationIds: number[],query: PaginateQuery) {
@@ -141,6 +140,9 @@ export class LeadManagementService {
     }
 
     async allowedLeadsForOrganization(userOrganizationPermissions:number[],query:PaginateQuery,organizationId:number) {
+        const organizationLeadIds: number[] = [];
+        const domains = new Set<string>();
+
         const paginated = await paginate(query, this.organizationLeadRepository, {
             where: {
                 organization: {id: organizationId},
@@ -150,7 +152,6 @@ export class LeadManagementService {
             sortableColumns: [
                 'lead.firstName',
                 'lead.lastName',
-                'recipientCompany.companyName',
                 'lead.email',
                 'lastContactedAt',
                 'campaign.name',
@@ -161,7 +162,6 @@ export class LeadManagementService {
             searchableColumns: [
                 'lead.firstName',
                 'lead.lastName',
-                'recipientCompany.companyName',
                 'lead.email',
                 'campaign.name',
                 'campaign.createdAt',
@@ -174,26 +174,31 @@ export class LeadManagementService {
                 'lead.firstName': [ FilterOperator.ILIKE ],
                 'lead.lastName': [ FilterOperator.ILIKE ],
                 'lead.email': [ FilterOperator.ILIKE ],
-                'recipientCompany.companyName': [ FilterOperator.ILIKE ],
                 'lastContactedAt': [FilterOperator.GT, FilterOperator.LT, FilterOperator.BTW],
                 'leadStatus': [FilterOperator.EQ],
                 'campaign.parentId': [FilterOperator.EQ]
             },
             relations: {
                 lead:true,
-                recipientCompany:true,
                 campaign:true,
                 communications:true
             }
         });
 
-        const organizationLeadIds = paginated.data.map(item => item.id)
+
+        for (let i = 0; i < paginated.data.length; i++) {
+            organizationLeadIds.push(paginated.data[i].id);
+            domains.add(paginated.data[i].lead.domain);
+        }
+
+        const companies = await this.companyStorageService.getCompaniesByDomain([...domains])
 
         if( organizationLeadIds.length === 0){
             return paginated
         }
 
         const transformedData:Promise<ReturnLeadGridDto>[] = paginated.data.map(async (item) => {
+                const recipientCompany = companies.find(company=>company.domain === item.lead.domain)
                 const communicationHistory = item.communications.map(communication=>{
                     return {
                         id: communication.id,
@@ -203,6 +208,7 @@ export class LeadManagementService {
                         organizationLeadId: communication.organizationLeadId
                     }
                 });
+
                 return {
                     isDiscarded: item.isDiscarded,
                     leadId: item.lead.id,
@@ -210,8 +216,8 @@ export class LeadManagementService {
                     lastName: item.lead.lastName,
                     photoURL: item.lead.photoURL,
                     email: item.lead.email,
-                    companyName: item.recipientCompany?.companyName,
-                    companyLogoURL: item.recipientCompany?.logoURL,
+                    companyName: recipientCompany?.name ?? null,
+                    companyLogoURL: recipientCompany?.logo ?? null,
                     campaignName: item.campaign.name,
                     campaignCreatedAt: item.campaign.createdAt,
                     lastCommunication: item.lastContactedAt,
@@ -221,7 +227,7 @@ export class LeadManagementService {
                     leadTitle: item.lead.title
                 }
             })
-
+        
         paginated.data = await Promise.all(transformedData) as unknown as OrganizationLead[]
 
         return paginated
@@ -241,70 +247,58 @@ export class LeadManagementService {
         return lastCommunication.length > 0 ? lastCommunication[0].createdAt : null;
     }
 
-    async getLeadDetails(organizationId: number,leadId:number) {
+    async getLeadDetails(organizationLeadId:number) {
+        const selectedLead = await this.organizationLeadRepository.findOne({
+            where:{
+                id:organizationLeadId
+            },
+            relations:{
+                communications:true,
+                lead:true,
+                organization:true
+            }
+        }).catch((error)=>{
+            throw new BadRequestException(error)
+        })
 
-        const query = this.organizationLeadRepository
-            .createQueryBuilder('organizationLead')
-            .innerJoin('organizationLead.organization', 'organization')
-            .innerJoin('organizationLead.lead', 'leads')
-            .leftJoin("leads.recipientCompany", "recipientCompany")
-            .leftJoin("leads.leadEducationHistory", "leadEducationHistory")
-            .leftJoin("leads.leadEmploymentHistory", "leadEmploymentHistory")
-            .where('organization.id = :organizationId', { organizationId })
-            .andWhere('leads.id = :leadId', { leadId })
-            .select("leads.id", "id")
-            .addSelect("leads.firstName", "firstName")
-            .addSelect("leads.lastName", "lastName")
-            .addSelect("leads.linkedinURL", "linkedinURL")
-            .addSelect("leads.title", "title")
-            .addSelect("leads.photoURL", "photoURL")
-            .addSelect("leads.twitterURL", "twitterURL")
-            .addSelect("leads.githubURL", "githubURL")
-            .addSelect("leads.facebookURL", "facebookURL")
-            .addSelect("leads.headline", "headline")
-            .addSelect("leads.email", "email")
-            .addSelect("leads.state", "state")
-            .addSelect("leads.city", "city")
-            .addSelect("leads.country", "country")
-            .addSelect("leads.phoneNumbers", "phoneNumbers")
-            .addSelect("recipientCompany.companyName", "companyName")
-            .addSelect("recipientCompany.website", "website")
-            .addSelect("recipientCompany.linkedinURL", "recipientCompanyLinkedinURL")
-            .addSelect("recipientCompany.facebookURL", "recipientCompanyFacebookURL")
-            .addSelect("recipientCompany.twitterURL", "recipientCompanyTwitterURL")
-            .addSelect("recipientCompany.phoneNumbers", "recipientCompanyPhoneNumbers")
-            .addSelect("recipientCompany.logoURL", "logoURL")
-            .addSelect("recipientCompany.primaryDomain", "primaryDomain")
-            .addSelect("leadEmploymentHistory.history", "employmentHistory")
-            .addSelect("leadEducationHistory.history", "educationHistory")
-            .addSelect("organizationLead.talkingPoints", "talkingPoints")
-            .addSelect("organizationLead.campaignId", "campaignId")
-            .addSelect("organizationLead.isDiscarded", "isDiscarded")
-            .addSelect("organizationLead.id", "oid")
+        const recipientCompany = await this.companyStorageService.getCompanyByDomain(selectedLead.lead.domain)
 
-        
-        const selectedLead = await query
-            .getRawOne()
-
-        const communicationHistory = await this.getCommunicationHistoryBulk([selectedLead.oid])
-        const talkingPoints = await this.getTalkingPointsForLead(organizationId,selectedLead.id)
-        selectedLead.talkingPoints = talkingPoints ? talkingPoints.talkingPoints : []
-        selectedLead.communicationHistory = communicationHistory[selectedLead.oid]
-
-        return {
-            content:selectedLead,
+        const leadDetailsDto:LeadDetailsDto = {
+            oid: selectedLead.id,
+            talkingPoints: selectedLead.talkingPoints,
+            isDiscarded: selectedLead.isDiscarded,
+            campaignId: selectedLead.campaignId,
+            id: selectedLead.lead.id,
+            firstName: selectedLead.lead.firstName,
+            lastName: selectedLead.lead.lastName,
+            linkedinURL: selectedLead.lead.linkedinURL,
+            title: selectedLead.lead.title,
+            photoURL: selectedLead.lead.photoURL,
+            email: selectedLead.lead.email,
+            state: selectedLead.lead.state,
+            city: selectedLead.lead.city,
+            country: selectedLead.lead.country,
+            domain: selectedLead.lead.domain,
+            communicationHistory: selectedLead.communications.map(communication => {
+                return {
+                    id: communication.id,
+                    type: communication.type,
+                    createdAt: communication.createdAt,
+                    isIncoming: communication.isIncoming,
+                    classificationType: communication.classificationType,
+                    body: communication.body
+                };
+            }),
+            recipientCompany: {
+                companyName: recipientCompany?.name,
+                companyLogoURL: recipientCompany?.logo,
+                domain: recipientCompany?.domain
+            }
         }
+
+        return leadDetailsDto
     }
     
-    async getTalkingPointsForLead(organizationId:number,leadId:number){
-        return this.organizationLeadRepository.findOne({
-            where: {
-                organization: {id:organizationId},
-                lead: {id:leadId}
-            },
-        })
-    }
-
     async discardLead(LeadDiscardDto:RequestLeadDiscardDto){
         const organizationLead = await this.organizationLeadRepository.findOne({
             where:{

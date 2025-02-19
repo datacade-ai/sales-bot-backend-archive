@@ -128,7 +128,6 @@ export class LinkedinActionsService {
     }
 
     async processMessage(input: ProcessLinkedinMessageDto){
-        console.log("processMessage->",input)
         const cleanUrl = input.linkedinUrl.endsWith('/') ? input.linkedinUrl.slice(0, -1) : input.linkedinUrl;
         const action = await this.findOrganizationLeadByLinkedinUrl(
             cleanUrl,

@@ -1,7 +1,7 @@
 import { Workflow } from "./workflow.entity";
 import { Column, Entity, JoinColumn, ManyToOne, OneToOne } from "typeorm";
 import { BaseEntity } from "src/entity-base/base.entity";
-import { OrganizationLead } from "src/modules/lead-management/entities/organizationLeads.entity";
+import { OrganizationLead } from "src/modules/lead-management/platform/entities/organizationLeads.entity";
 import { OrganizationLeadWorkflowStatus } from "../enum/workflow-node-status.enum";
 
 @Entity({name:"organization_lead_workflow"})

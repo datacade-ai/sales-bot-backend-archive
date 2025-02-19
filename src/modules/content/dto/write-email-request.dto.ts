@@ -1,6 +1,6 @@
 import { IsString, IsInt, IsOptional, IsArray, ValidateNested } from 'class-validator';
 import { Type } from 'class-transformer';
-import { Lead } from 'src/modules/lead-management/entities/leads.entity';
+import { Lead } from 'src/modules/lead-management/platform/entities/leads.entity';
 import { EmailInstructions } from 'src/modules/campaign-v2/entities/campaign.enum';
 
 export class ApproachDto {

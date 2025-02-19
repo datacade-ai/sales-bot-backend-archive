@@ -63,8 +63,7 @@ export class CampaignRepository {
                 },
                 ...(parentCampaignId && { parentId: parentCampaignId }),
                 isCurrent: true,
-                isDeleted: false,
-                isActive: true,
+                isDeleted: false
             },
             relations: {
                 parent: {
@@ -96,6 +95,7 @@ export class CampaignRepository {
                         organizationLeads:{
                             id:true,
                             createdAt:true,
+                            leadStatus:true,
                             contents:{
                                 id:true,
                                 status:true,

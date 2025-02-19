@@ -15,7 +15,7 @@ import { PersonalityService } from './service/personality.service';
 import { LanguageService } from './service/language.service';
 import { PaginateQuery } from 'nestjs-paginate';
 import { UserOrganizationsPermissions } from 'src/common/decorators/permission.decorator';
-import { FindLeadsRequestDto } from '../campaign-v2/dto/ocean-search-params.dto';
+import { FindLeadsRequestDto } from '../lead-management/lead-providers/dto/ocean-search-params.dto';
 import { UpdateContentDto } from './dto/update-content.dto';
 
 @Controller('content')
@@ -57,7 +57,6 @@ export class ContentController {
                 message: "Error handled successfully"
             }
         } catch (error) {
-            console.log(error)
             throw new BadRequestException(error.message);
         }
     }

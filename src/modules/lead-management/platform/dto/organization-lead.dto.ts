@@ -1,5 +1,5 @@
 import { Organizations } from "src/modules/organization/entities/organization.entity";
-import { Lead } from "../entities/leads.entity";
+import { Lead } from "src/modules/lead-management/platform/entities/leads.entity";
 import { RecipientCompany } from "src/modules/recipient-company/entities/recipientCompany.entity"
 import { LeadStatus } from "../enum/lead-status.enum";
 
