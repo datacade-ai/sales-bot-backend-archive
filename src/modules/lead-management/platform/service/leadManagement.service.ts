@@ -260,14 +260,14 @@ export class LeadManagementService {
             },
             relations:{
                 communications:true,
-                lead:true,
-                organization:true
+                lead:{recipientCompany:true},
+                organization:true,
             }
         }).catch((error)=>{
             throw new BadRequestException(error)
         })
 
-        const recipientCompany = await this.companyStorageService.getCompanyByDomain(selectedLead.lead.domain)
+        const recipientCompany = await this.companyStorageService.getCompanyByDomain(selectedLead.lead.recipientCompany?.primaryDomain || selectedLead.lead.domain)
 
         const leadDetailsDto:LeadDetailsDto = {
             oid: selectedLead.id,
@@ -284,7 +284,7 @@ export class LeadManagementService {
             state: selectedLead.lead.state,
             city: selectedLead.lead.city,
             country: selectedLead.lead.country,
-            domain: selectedLead.lead.domain,
+            domain: selectedLead.lead.recipientCompany?.primaryDomain || selectedLead.lead.domain,
             communicationHistory: selectedLead.communications.map(communication => {
                 return {
                     id: communication.id,
