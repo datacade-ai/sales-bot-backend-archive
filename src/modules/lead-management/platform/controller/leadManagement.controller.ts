@@ -1,5 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { Body, Controller, Get, Inject, Post, Query, ValidationPipe } from "@nestjs/common";
+import { Body, Controller, Get, Inject, Param, Post, Query, ValidationPipe } from "@nestjs/common";
 import { LeadManagementService } from "../service/leadManagement.service";
 import { Organization } from "src/decorators/organization.decorator";
 import { Organizations } from "../../../organization/entities/organization.entity";
@@ -42,15 +42,14 @@ export class LeadManagementController {
     async getLeads(
         @Organization() organization:Organizations,
         @Paginate() paginate:PaginateQuery,
-        @Query("leadId") leadId:number,
         @UserOrganizationsPermissions() userOrganizationPermissions:number[]
     ) {
-
-        if (leadId) {
-            return this.leadManagementService.getLeadDetails(organization.id,leadId);
-        }
-
         return this.leadManagementService.allowedLeadsForOrganization(userOrganizationPermissions,paginate,organization.id);
+    }
+
+    @Get("/:organizationLeadId")
+    async getLeadDetails(@Param("organizationLeadId") organizationLeadId:number){
+        return this.leadManagementService.getLeadDetails(organizationLeadId)
     }
 
     @Role([Roles.SUPER_USER, Roles.ORGANIZATION_OWNER, Roles.ORGANIZATION_MEMBER, Roles.ORGANIZATION_ADMIN ])
