@@ -180,16 +180,17 @@ export class LeadManagementService {
                 'campaign.parentId': [FilterOperator.EQ]
             },
             relations: {
-                lead:true,
+                lead:{
+                    recipientCompany:true
+                },
                 campaign:true,
-                communications:true
-            }
+                communications:true            }
         });
 
 
         for (let i = 0; i < paginated.data.length; i++) {
             organizationLeadIds.push(paginated.data[i].id);
-            domains.add(paginated.data[i].lead.domain);
+            domains.add(paginated.data[i].lead.recipientCompany?.primaryDomain || paginated.data[i].lead.domain);
         }
 
         const companies = await this.companyStorageService.getCompaniesByDomain([...domains])
@@ -202,6 +203,7 @@ export class LeadManagementService {
                 const domain = item.lead.recipientCompany?.primaryDomain || item.lead.domain
                 
                 const recipientCompany = companies.find(company=>company.domain === domain)
+                
                 const communicationHistory = item.communications.map(communication=>{
                     return {
                         id: communication.id,
