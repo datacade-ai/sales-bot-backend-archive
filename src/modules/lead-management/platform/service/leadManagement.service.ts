@@ -28,6 +28,7 @@ import { CreateLeadListDto } from "../dto/create-lead-list.dto";
 import { OrganizationLeadInboxDto } from "../dto/organization-lead-inbox.dto";
 import { CompanyStorageService } from "../../lead-datastore/services/company-storage.service";
 import { LeadDetailsDto } from "../dto/lead-details.dto";
+import { CompanyResponse } from "../../lead-providers/dto/company-response.dto";
 
 @Injectable()
 export class LeadManagementService {
@@ -224,7 +225,8 @@ export class LeadManagementService {
                     communicationHistory: communicationHistory,
                     organizationLeadCreatedAt: item.createdAt,
                     leadStatus: item.leadStatus,
-                    leadTitle: item.lead.title
+                    leadTitle: item.lead.title,
+                    organizationLeadId: item.id
                 }
             })
         
@@ -566,5 +568,29 @@ export class LeadManagementService {
         await this.organizationLeadRepository.update(organizationLeadId,{
             leadStatus: LeadStatus.IN_WORKFLOW
         })
+    }
+
+    async createManualRecipientCompany(){
+        const leadsWithCompanies = await this.organizationLeadRepository.find({
+            where:{
+                recipientCompanyId:Not(IsNull())
+            },
+            relations:{
+                lead:true,
+                recipientCompany:true
+            }
+        })
+
+        for(const leadWithCompany of leadsWithCompanies){
+            const { lead, recipientCompany } = leadWithCompany
+            
+            const company:Partial<CompanyResponse> = {
+                domain: recipientCompany.primaryDomain,
+                name: recipientCompany.companyName,
+                logo: recipientCompany.logoURL
+            }
+            console.log(company)
+            this.companyStorageService.storeCompany(company as CompanyResponse,lead.referenceId)
+        }
     }
 }

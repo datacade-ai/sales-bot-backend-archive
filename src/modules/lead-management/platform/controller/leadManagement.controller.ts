@@ -36,20 +36,15 @@ export class LeadManagementController {
     ) {}
 
     @Role([Roles.SUPER_USER, Roles.ORGANIZATION_OWNER, Roles.ORGANIZATION_MEMBER, Roles.ORGANIZATION_ADMIN ])
-
-
-    @Get()
-    async getLeads(
-        @Organization() organization:Organizations,
-        @Paginate() paginate:PaginateQuery,
-        @UserOrganizationsPermissions() userOrganizationPermissions:number[]
-    ) {
-        return this.leadManagementService.allowedLeadsForOrganization(userOrganizationPermissions,paginate,organization.id);
-    }
-
-    @Get("/:organizationLeadId")
-    async getLeadDetails(@Param("organizationLeadId") organizationLeadId:number){
-        return this.leadManagementService.getLeadDetails(organizationLeadId)
+    @Get("/company")
+    async getCompanyByDomain(@Query("domain") domain:string){
+        try {
+            return await this.companyStorageService.getCompanyByDomain(domain.trim())
+        } catch (error) {
+            return {
+                message: "Company not found"
+            }
+        }
     }
 
     @Role([Roles.SUPER_USER, Roles.ORGANIZATION_OWNER, Roles.ORGANIZATION_MEMBER, Roles.ORGANIZATION_ADMIN ])
@@ -112,16 +107,18 @@ export class LeadManagementController {
         }
     }
 
-    @Get("/company")
+    @Get("/:organizationLeadId")
+    async getLeadDetails(@Param("organizationLeadId") organizationLeadId:number){
+        return this.leadManagementService.getLeadDetails(organizationLeadId)
+    }
+
     @Role([Roles.SUPER_USER, Roles.ORGANIZATION_OWNER, Roles.ORGANIZATION_MEMBER, Roles.ORGANIZATION_ADMIN ])
-    async getCompanyByDomain(@Query("domain") domain:string){
-        try {
-            return await this.companyStorageService.getCompanyByDomain(domain.trim())
-        } catch (error) {
-            console.log(error)
-            return {
-                message: "Company not found"
-            }
-        }
+    @Get()
+    async getLeads(
+        @Organization() organization:Organizations,
+        @Paginate() paginate:PaginateQuery,
+        @UserOrganizationsPermissions() userOrganizationPermissions:number[]
+    ) {
+        return this.leadManagementService.allowedLeadsForOrganization(userOrganizationPermissions,paginate,organization.id);
     }
 }

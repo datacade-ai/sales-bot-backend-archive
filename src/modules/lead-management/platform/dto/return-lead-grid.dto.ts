@@ -36,4 +36,6 @@ export class ReturnLeadGridDto {
   campaignCreatedAt: Date;
 
   leadStatus:LeadStatus; 
+
+  organizationLeadId:number;
 }
