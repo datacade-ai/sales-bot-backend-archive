@@ -224,7 +224,8 @@ export class LeadManagementService {
                     communicationHistory: communicationHistory,
                     organizationLeadCreatedAt: item.createdAt,
                     leadStatus: item.leadStatus,
-                    leadTitle: item.lead.title
+                    leadTitle: item.lead.title,
+                    organizationLeadId: item.id
                 }
             })
         
