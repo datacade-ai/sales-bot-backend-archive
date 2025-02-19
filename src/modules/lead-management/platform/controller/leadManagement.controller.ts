@@ -36,15 +36,15 @@ export class LeadManagementController {
     ) {}
 
     @Role([Roles.SUPER_USER, Roles.ORGANIZATION_OWNER, Roles.ORGANIZATION_MEMBER, Roles.ORGANIZATION_ADMIN ])
-
-
-    @Get()
-    async getLeads(
-        @Organization() organization:Organizations,
-        @Paginate() paginate:PaginateQuery,
-        @UserOrganizationsPermissions() userOrganizationPermissions:number[]
-    ) {
-        return this.leadManagementService.allowedLeadsForOrganization(userOrganizationPermissions,paginate,organization.id);
+    @Get("/company")
+    async getCompanyByDomain(@Query("domain") domain:string){
+        try {
+            return await this.companyStorageService.getCompanyByDomain(domain.trim())
+        } catch (error) {
+            return {
+                message: "Company not found"
+            }
+        }
     }
 
     @Get("/:organizationLeadId")
@@ -112,16 +112,13 @@ export class LeadManagementController {
         }
     }
 
-    @Get("/company")
     @Role([Roles.SUPER_USER, Roles.ORGANIZATION_OWNER, Roles.ORGANIZATION_MEMBER, Roles.ORGANIZATION_ADMIN ])
-    async getCompanyByDomain(@Query("domain") domain:string){
-        try {
-            return await this.companyStorageService.getCompanyByDomain(domain.trim())
-        } catch (error) {
-            console.log(error)
-            return {
-                message: "Company not found"
-            }
-        }
+    @Get()
+    async getLeads(
+        @Organization() organization:Organizations,
+        @Paginate() paginate:PaginateQuery,
+        @UserOrganizationsPermissions() userOrganizationPermissions:number[]
+    ) {
+        return this.leadManagementService.allowedLeadsForOrganization(userOrganizationPermissions,paginate,organization.id);
     }
 }
