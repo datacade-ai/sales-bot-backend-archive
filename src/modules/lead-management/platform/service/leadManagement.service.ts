@@ -199,7 +199,8 @@ export class LeadManagementService {
         }
 
         const transformedData:Promise<ReturnLeadGridDto>[] = paginated.data.map(async (item) => {
-                const recipientCompany = companies.find(company=>company.domain === item.lead.domain)
+                const domain = item.lead.email?.split("@")[1]
+                const recipientCompany = companies.find(company=>company.domain === domain)
                 const communicationHistory = item.communications.map(communication=>{
                     return {
                         id: communication.id,
