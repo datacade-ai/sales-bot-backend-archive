@@ -47,11 +47,6 @@ export class LeadManagementController {
         }
     }
 
-    @Get("/:organizationLeadId")
-    async getLeadDetails(@Param("organizationLeadId") organizationLeadId:number){
-        return this.leadManagementService.getLeadDetails(organizationLeadId)
-    }
-
     @Role([Roles.SUPER_USER, Roles.ORGANIZATION_OWNER, Roles.ORGANIZATION_MEMBER, Roles.ORGANIZATION_ADMIN ])
     @Get("/inbox")
     async getCommunicationHistory(
@@ -110,6 +105,11 @@ export class LeadManagementController {
         return {
             message: "Leads ingested successfully"
         }
+    }
+
+    @Get("/:organizationLeadId")
+    async getLeadDetails(@Param("organizationLeadId") organizationLeadId:number){
+        return this.leadManagementService.getLeadDetails(organizationLeadId)
     }
 
     @Role([Roles.SUPER_USER, Roles.ORGANIZATION_OWNER, Roles.ORGANIZATION_MEMBER, Roles.ORGANIZATION_ADMIN ])
