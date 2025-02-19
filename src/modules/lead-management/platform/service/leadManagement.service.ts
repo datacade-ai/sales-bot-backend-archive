@@ -27,6 +27,7 @@ import { LeadRepository } from "../repository/lead.repository";
 import { CreateLeadListDto } from "../dto/create-lead-list.dto";
 import { OrganizationLeadInboxDto } from "../dto/organization-lead-inbox.dto";
 import { CompanyStorageService } from "../../lead-datastore/services/company-storage.service";
+import { LeadDetailsDto } from "../dto/lead-details.dto";
 
 @Injectable()
 export class LeadManagementService {
@@ -246,64 +247,58 @@ export class LeadManagementService {
         return lastCommunication.length > 0 ? lastCommunication[0].createdAt : null;
     }
 
-    async getLeadDetails(organizationId: number,leadId:number) {
+    async getLeadDetails(organizationLeadId:number) {
+        const selectedLead = await this.organizationLeadRepository.findOne({
+            where:{
+                id:organizationLeadId
+            },
+            relations:{
+                communications:true,
+                lead:true,
+                organization:true
+            }
+        }).catch((error)=>{
+            throw new BadRequestException(error)
+        })
 
-        const query = this.organizationLeadRepository
-            .createQueryBuilder('organizationLead')
-            .innerJoin('organizationLead.organization', 'organization')
-            .innerJoin('organizationLead.lead', 'leads')
-            .where('organization.id = :organizationId', { organizationId })
-            .andWhere('leads.id = :leadId', { leadId })
-            .select("leads.id", "id")
-            .addSelect("leads.firstName", "firstName")
-            .addSelect("leads.lastName", "lastName")
-            .addSelect("leads.linkedinURL", "linkedinURL")
-            .addSelect("leads.title", "title")
-            .addSelect("leads.photoURL", "photoURL")
-            .addSelect("leads.twitterURL", "twitterURL")
-            .addSelect("leads.githubURL", "githubURL")
-            .addSelect("leads.facebookURL", "facebookURL")
-            .addSelect("leads.headline", "headline")
-            .addSelect("leads.email", "email")
-            .addSelect("leads.state", "state")
-            .addSelect("leads.city", "city")
-            .addSelect("leads.country", "country")
-            .addSelect("leads.phoneNumbers", "phoneNumbers")
-            .addSelect("leads.domain", "domain")
-            .addSelect("organizationLead.talkingPoints", "talkingPoints")
-            .addSelect("organizationLead.campaignId", "campaignId")
-            .addSelect("organizationLead.isDiscarded", "isDiscarded")
-            .addSelect("organizationLead.id", "oid")
+        const recipientCompany = await this.companyStorageService.getCompanyByDomain(selectedLead.lead.domain)
 
-        
-        const selectedLead = await query
-            .getRawOne()
-
-        const communicationHistory = await this.getCommunicationHistoryBulk([selectedLead.oid])
-        const talkingPoints = await this.getTalkingPointsForLead(organizationId,selectedLead.id)
-        const recipientCompany = await this.companyStorageService.getCompanyByDomain(selectedLead.domain)
-        selectedLead.talkingPoints = talkingPoints ? talkingPoints.talkingPoints : []
-        selectedLead.communicationHistory = communicationHistory[selectedLead.oid]
-        selectedLead.recipientCompany = {
-            companyName: recipientCompany?.name,
-            companyLogoURL: recipientCompany?.logo,
-            domain: recipientCompany?.domain
+        const leadDetailsDto:LeadDetailsDto = {
+            oid: selectedLead.id,
+            talkingPoints: selectedLead.talkingPoints,
+            isDiscarded: selectedLead.isDiscarded,
+            campaignId: selectedLead.campaignId,
+            id: selectedLead.lead.id,
+            firstName: selectedLead.lead.firstName,
+            lastName: selectedLead.lead.lastName,
+            linkedinURL: selectedLead.lead.linkedinURL,
+            title: selectedLead.lead.title,
+            photoURL: selectedLead.lead.photoURL,
+            email: selectedLead.lead.email,
+            state: selectedLead.lead.state,
+            city: selectedLead.lead.city,
+            country: selectedLead.lead.country,
+            domain: selectedLead.lead.domain,
+            communicationHistory: selectedLead.communications.map(communication => {
+                return {
+                    id: communication.id,
+                    type: communication.type,
+                    createdAt: communication.createdAt,
+                    isIncoming: communication.isIncoming,
+                    classificationType: communication.classificationType,
+                    body: communication.body
+                };
+            }),
+            recipientCompany: {
+                companyName: recipientCompany?.name,
+                companyLogoURL: recipientCompany?.logo,
+                domain: recipientCompany?.domain
+            }
         }
 
-        return {
-            content:selectedLead,
-        }
+        return leadDetailsDto
     }
     
-    async getTalkingPointsForLead(organizationId:number,leadId:number){
-        return this.organizationLeadRepository.findOne({
-            where: {
-                organization: {id:organizationId},
-                lead: {id:leadId}
-            },
-        })
-    }
-
     async discardLead(LeadDiscardDto:RequestLeadDiscardDto){
         const organizationLead = await this.organizationLeadRepository.findOne({
             where:{
