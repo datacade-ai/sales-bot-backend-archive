@@ -28,6 +28,7 @@ import { CreateLeadListDto } from "../dto/create-lead-list.dto";
 import { OrganizationLeadInboxDto } from "../dto/organization-lead-inbox.dto";
 import { CompanyStorageService } from "../../lead-datastore/services/company-storage.service";
 import { LeadDetailsDto } from "../dto/lead-details.dto";
+import { CompanyResponse } from "../../lead-providers/dto/company-response.dto";
 
 @Injectable()
 export class LeadManagementService {
@@ -179,16 +180,17 @@ export class LeadManagementService {
                 'campaign.parentId': [FilterOperator.EQ]
             },
             relations: {
-                lead:true,
+                lead:{
+                    recipientCompany:true
+                },
                 campaign:true,
-                communications:true
-            }
+                communications:true            }
         });
 
 
         for (let i = 0; i < paginated.data.length; i++) {
             organizationLeadIds.push(paginated.data[i].id);
-            domains.add(paginated.data[i].lead.domain);
+            domains.add(paginated.data[i].lead.recipientCompany?.primaryDomain || paginated.data[i].lead.domain);
         }
 
         const companies = await this.companyStorageService.getCompaniesByDomain([...domains])
@@ -198,7 +200,10 @@ export class LeadManagementService {
         }
 
         const transformedData:Promise<ReturnLeadGridDto>[] = paginated.data.map(async (item) => {
-                const recipientCompany = companies.find(company=>company.domain === item.lead.domain)
+                const domain = item.lead.recipientCompany?.primaryDomain || item.lead.domain
+                
+                const recipientCompany = companies.find(company=>company.domain === domain)
+                
                 const communicationHistory = item.communications.map(communication=>{
                     return {
                         id: communication.id,
@@ -224,7 +229,8 @@ export class LeadManagementService {
                     communicationHistory: communicationHistory,
                     organizationLeadCreatedAt: item.createdAt,
                     leadStatus: item.leadStatus,
-                    leadTitle: item.lead.title
+                    leadTitle: item.lead.title,
+                    organizationLeadId: item.id
                 }
             })
         
@@ -254,14 +260,14 @@ export class LeadManagementService {
             },
             relations:{
                 communications:true,
-                lead:true,
-                organization:true
+                lead:{recipientCompany:true},
+                organization:true,
             }
         }).catch((error)=>{
             throw new BadRequestException(error)
         })
 
-        const recipientCompany = await this.companyStorageService.getCompanyByDomain(selectedLead.lead.domain)
+        const recipientCompany = await this.companyStorageService.getCompanyByDomain(selectedLead.lead.recipientCompany?.primaryDomain || selectedLead.lead.domain)
 
         const leadDetailsDto:LeadDetailsDto = {
             oid: selectedLead.id,
@@ -278,7 +284,7 @@ export class LeadManagementService {
             state: selectedLead.lead.state,
             city: selectedLead.lead.city,
             country: selectedLead.lead.country,
-            domain: selectedLead.lead.domain,
+            domain: selectedLead.lead.recipientCompany?.primaryDomain || selectedLead.lead.domain,
             communicationHistory: selectedLead.communications.map(communication => {
                 return {
                     id: communication.id,
@@ -566,5 +572,29 @@ export class LeadManagementService {
         await this.organizationLeadRepository.update(organizationLeadId,{
             leadStatus: LeadStatus.IN_WORKFLOW
         })
+    }
+
+    async createManualRecipientCompany(){
+        const leadsWithCompanies = await this.organizationLeadRepository.find({
+            where:{
+                recipientCompanyId:Not(IsNull())
+            },
+            relations:{
+                lead:true,
+                recipientCompany:true
+            }
+        })
+
+        for(const leadWithCompany of leadsWithCompanies){
+            const { lead, recipientCompany } = leadWithCompany
+            
+            const company:Partial<CompanyResponse> = {
+                domain: recipientCompany.primaryDomain,
+                name: recipientCompany.companyName,
+                logo: recipientCompany.logoURL
+            }
+            console.log(company)
+            this.companyStorageService.storeCompany(company as CompanyResponse,lead.referenceId)
+        }
     }
 }
