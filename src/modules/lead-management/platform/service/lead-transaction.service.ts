@@ -126,6 +126,14 @@ export class LeadTransactionService {
         await this.organizationLeadRepository.createMany(organizationLeadsToSave)
     }
 
+
+    async runFlowFromResearchForErroredLeads(campaignId:number){
+        const erroredLeads = await this.organizationLeadRepository.getErroredLeadsByCampaignId(campaignId)
+        for (const lead of erroredLeads){
+            await this.generateResearchData(lead.id)
+        }
+    }
+
     async generateResearchData(organizationLeadId:number){
         const organizationLeadWithRelations = await this.organizationLeadRepository.getOrganizationLeadDataForResearch(organizationLeadId)
         const company = await this.companyStorage.getCompanyByDomain(organizationLeadWithRelations.lead.domain)
