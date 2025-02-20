@@ -3,6 +3,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { OrganizationLead } from 'src/modules/lead-management/platform/entities/organizationLeads.entity';
 import { PaginationDto } from 'src/modules/common/dto/pagination-dto';
+import { LeadStatus } from '../enum/lead-status.enum';
 
 @Injectable()
 export class OrganizationLeadRepository {
@@ -117,6 +118,17 @@ export class OrganizationLeadRepository {
     }).catch((error)=>{
       throw new BadRequestException(error)
     })
+  }
 
+  async getErroredLeadsByCampaignId(campaignId:number){
+    return this.repository.find({
+      where:{
+        campaignId,
+        leadStatus:LeadStatus.ERROR_ON_RESEARCH
+      }
+    }).catch((error)=>{
+      throw new BadRequestException(error)
+    })
+    
   }
 }
