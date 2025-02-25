@@ -70,4 +70,8 @@ export class LeadsStorageService {
             }
         }).exec();
     }
+
+    async getAllLeads(){
+        return this.leadModel.find()
+    }
 }
