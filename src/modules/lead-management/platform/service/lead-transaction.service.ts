@@ -46,13 +46,13 @@ export class LeadTransactionService {
         let lead:Lead = null
         const referenceId = enrichmentData.custom.referenceId
         const datastoreLead = await this.leadsStorage.getLead(enrichmentData.custom.referenceId)
-
+        const linkedinUrl = enrichmentData.contact.social_medias.find(media => media.type === 'LINKEDIN')?.url
         datastoreLead.email = enrichmentData.contact.most_probable_email
         datastoreLead.phoneNumber = enrichmentData.contact.most_probable_phone
         datastoreLead.firstName = enrichmentData.contact.firstname
         datastoreLead.lastName = enrichmentData.contact.lastname
         datastoreLead.domain = enrichmentData.contact.domain
-        datastoreLead.linkedinUrl = enrichmentData.contact.social_medias.find(media => media.type === 'LINKEDIN')?.url  
+        datastoreLead.linkedinUrl = datastoreLead.linkedinUrl || linkedinUrl
 
         await this.leadsStorage.updateLead(datastoreLead)   
         const campaign = await this.campaignsV2Service.getCampaignById(+enrichmentData.custom.campaignId)
