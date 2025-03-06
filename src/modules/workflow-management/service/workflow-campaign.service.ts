@@ -6,6 +6,7 @@ import { OnEvent } from "@nestjs/event-emitter";
 import { WorkflowManagementService } from "./workflow-management.service";
 import { NodeDto, WorkflowDto } from "../dto/create-workflow.dto";
 import { Workflow } from "../entities/workflow.entity";
+import { ContentType } from "src/modules/content/entities/content.entity";
 
 @Injectable()
 export class WorkflowCampaignService{
@@ -28,6 +29,31 @@ export class WorkflowCampaignService{
         return this.workflowCampaignRepository.getWorkflowByCampaignId(campaignId)
     }
 
+    async getLinkedinConnectionNodeFromWorkflow(workflow:Workflow){
+        const node = await this.buildNodeStructure(workflow)
+
+        return this.traverseNodeFindLinkedinConnectionNode(node)
+    }
+
+    async traverseNodeFindLinkedinConnectionNode(node: NodeDto): Promise<NodeDto | null> {
+        if (!node) return null;
+    
+        if (node.type === ContentType.LINKEDIN_CONNECTION_MESSAGE) {
+            return node;
+        }
+    
+        if (node.onSuccess) {
+            const successResult = await this.traverseNodeFindLinkedinConnectionNode(node.onSuccess);
+            if (successResult) return successResult;
+        }
+    
+        if (node.onFailure) {
+            return this.traverseNodeFindLinkedinConnectionNode(node.onFailure);
+        }
+    
+        return null;
+    }
+    
 
     async buildNodeStructure(currentWorkflow: Workflow): Promise<NodeDto> {
         if (!currentWorkflow) return null;
