@@ -28,7 +28,7 @@ import { CreateLeadListDto } from "../dto/create-lead-list.dto";
 import { OrganizationLeadInboxDto } from "../dto/organization-lead-inbox.dto";
 import { CompanyStorageService } from "../../lead-datastore/services/company-storage.service";
 import { LeadDetailsDto } from "../dto/lead-details.dto";
-import { CompanyResponse } from "../../lead-providers/dto/company-response.dto";
+import { LeadsStorageService } from "../../lead-datastore/services/leads-storage.service";
 
 @Injectable()
 export class LeadManagementService {
@@ -41,7 +41,8 @@ export class LeadManagementService {
         private readonly eventEmitter: EventEmitter2,
         private readonly leadRepository: LeadRepository,
         private readonly organizationLeadRepositoryService: OrganizationLeadRepository,
-        private readonly companyStorageService: CompanyStorageService
+        private readonly companyStorageService: CompanyStorageService,
+        private readonly leadStorageService: LeadsStorageService
     ) {}
 
     async getOrganizationLeadsByUserOrganizationIdsWithScheduledContent(userOrganizationIds: number[],query: PaginateQuery) {
@@ -574,27 +575,13 @@ export class LeadManagementService {
         })
     }
 
-    async createManualRecipientCompany(){
-        const leadsWithCompanies = await this.organizationLeadRepository.find({
-            where:{
-                recipientCompanyId:Not(IsNull())
-            },
-            relations:{
-                lead:true,
-                recipientCompany:true
-            }
-        })
-
-        for(const leadWithCompany of leadsWithCompanies){
-            const { lead, recipientCompany } = leadWithCompany
-            
-            const company:Partial<CompanyResponse> = {
-                domain: recipientCompany.primaryDomain,
-                name: recipientCompany.companyName,
-                logo: recipientCompany.logoURL
-            }
-            console.log(company)
-            this.companyStorageService.storeCompany(company as CompanyResponse,lead.referenceId)
+    async addLinkedinAccountsToLeads(){
+        const leads = await this.leadStorageService.getAllLeads()
+        
+        for(const lead of leads){
+            const leadInDb = await this.leadRepository.findOneByReferenceId(lead.referenceId);
+            if (!leadInDb) continue;
+            await this.leadRepository.updateById(leadInDb.id,{linkedinURL:lead.linkedinUrl})
         }
     }
 }

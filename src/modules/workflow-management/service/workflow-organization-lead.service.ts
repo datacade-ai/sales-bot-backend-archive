@@ -10,7 +10,7 @@ import { EventEmitter2, OnEvent } from "@nestjs/event-emitter";
 import { getEventForNodeType } from "../dto/create-workflow.dto";
 import { ContentService } from "src/modules/content/content.service";
 import { ContentType } from "src/modules/content/entities/content.entity";
-
+import { WorkflowManagementService } from "./workflow-management.service";
 
 @Injectable()
 export class WorkflowOrganizationLeadService{
@@ -19,6 +19,7 @@ export class WorkflowOrganizationLeadService{
     constructor(
         private readonly workflowCampaignService:WorkflowCampaignService,
         private readonly workflowOrganizationLeadRepository:WorkflowOrganizationLeadRepository,
+        private readonly workflowManagementService:WorkflowManagementService,
         private readonly eventEmitter: EventEmitter2,
         private readonly contentService:ContentService
     ){}
@@ -137,9 +138,19 @@ export class WorkflowOrganizationLeadService{
     @OnEvent(Events.TRIGGER_SUCCESS_NODE_FOR_CONNECTION_MESSAGE)
     async triggerSuccessNodeForConnectionMessage(organizationLeadId:number){
         const organizationLeadWorkflow = await this.workflowOrganizationLeadRepository.getWorkflowByOrganizationLeadIdAndStatus(organizationLeadId,OrganizationLeadWorkflowStatus.WAITING_FOR_REPLY)
+        const campaignId = organizationLeadWorkflow.organizationLead.campaignId
+        const campaign = await this.workflowCampaignService.getWorkflowByCampaignId(campaignId)
+        
+        const linkedinConnectionNode = await this.workflowCampaignService.getLinkedinConnectionNodeFromWorkflow(campaign.workflow)
+        const workflow = await this.workflowManagementService.getWorkflowByUniqueId(linkedinConnectionNode.uniqueId)
 
         if( organizationLeadWorkflow.workflow.type != ContentType.LINKEDIN_CONNECTION_MESSAGE){
-            return
+            return this.workflowOrganizationLeadRepository.updateByOrganizationLeadId(organizationLeadId, {
+                workflowId: workflow.id,
+                status:OrganizationLeadWorkflowStatus.NOT_STARTED,
+                executionTime: new Date(Date.now() + workflow.delayTime * 1000),
+                maxWaitTime: null
+            })
         }
 
         await this.triggerNextNode(organizationLeadWorkflow, TreeEdge.YES)
