@@ -57,7 +57,11 @@ export class ContentController {
                 message: "Error handled successfully"
             }
         } catch (error) {
-            throw new BadRequestException(error.message);
+            if (error instanceof Error) {
+                throw new BadRequestException(error.message);
+            } else {
+                throw new BadRequestException(error);
+            }
         }
     }
 
