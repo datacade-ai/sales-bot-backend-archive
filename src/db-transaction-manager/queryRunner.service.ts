@@ -56,7 +56,11 @@ export class CustomQueryRunner {
             this.logger.error(`Error while creating entity ${entity}`);
             this.logger.debug("Transacrion rolled back");
             await this.rollbackTransaction();
-            throw new InternalServerErrorException(`Error while creating entity ${entity}` + error.message);
+            if (error instanceof Error) {
+                throw new InternalServerErrorException(`Error while creating entity ${entity}` + error.message);
+            } else {
+                throw new InternalServerErrorException(`Error while creating entity ${entity}` + String(error));
+            }
         }
     }
 
@@ -70,7 +74,11 @@ export class CustomQueryRunner {
             this.logger.error(`Error while creating entity ${entity}`);
             this.logger.debug("Transacrion rolled back");
             await this.rollbackTransaction();
-            throw new InternalServerErrorException(`Error while creating entity ${entity}` + error.message);
+            if (error instanceof Error) {
+                throw new InternalServerErrorException(`Error while creating entity ${entity}` + error.message);
+            } else {
+                throw new InternalServerErrorException(`Error while creating entity ${entity}` + String(error));
+            }
         }
     }
 

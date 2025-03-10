@@ -115,7 +115,11 @@ export class GCloudProvider{
             this.logger.debug('History received');
           }
         } catch (error) {
-          this.logger.error(`Error processing message: ${error.message}`);
+          if (error instanceof Error) {
+            this.logger.error(`Error processing message: ${error.message}`);
+          } else {
+            this.logger.error(`Error processing message: ${error}`);
+          }
         } finally {
           message.ack();
         }
