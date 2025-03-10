@@ -168,7 +168,7 @@ export class ScheduleMailService {
                 dayOfWeek
             );
         } catch (error) {
-            this.logger.error(`Error in filterValidMessages: ${error.message}`);
+            this.logger.error(`Error in filterValidMessages: ${error instanceof Error ? error.message : String(error)}`);
             return false;
         }
     }
@@ -243,7 +243,7 @@ export class ScheduleMailService {
 
                 sent++;
             } catch (error) {
-                this.logger.error(`Error in runScheduledMessages: ${error.message}`);
+                this.logger.error(`Error in runScheduledMessages: ${error instanceof Error ? error.message : String(error)}`);
                 continue;
             }
         if (sent > 0){

@@ -59,7 +59,7 @@ export class QueueProducerService {
       await this.eventMessageService.createEventLog({
         eventType: groupId,
         status: 'FAILED',
-        error: error.message,
+        error: error instanceof Error ? error.message : String(error),
         payload
       }); 
 

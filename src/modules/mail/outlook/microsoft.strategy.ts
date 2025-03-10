@@ -101,8 +101,12 @@ export class MicrosoftStrategy {
 
         return json;
     } catch (error) {
-        console.error('Error:', error.response ? error.response.data : error.message);
-        throw error;
+      if (error instanceof Error) {
+        console.error('Error:', error.message);
+      } else {
+        console.error('Error:', error);
+      }
+      throw error;
     }
   }
 
@@ -125,8 +129,12 @@ export class MicrosoftStrategy {
         const json = response.data;
         return json;
     } catch (error) {
-        console.error('Error:', error.response ? error.response.data : error.message);
-        throw error;
+      if (error instanceof Error) {
+        console.error('Error:', error.message);
+      } else {
+        console.error('Error:', error);
+      }
+      throw error;
     }
   }
 

@@ -51,7 +51,12 @@ export class LeadListenerService {
       return await data.queryRunner.updateOrCreate<LeadEmploymentHistory>(LeadEmploymentHistory,{lead:{id:data.lead.id}},leadEmploymentHistory)
     } catch (error) {
       data.queryRunner.rollbackTransaction()
-      throw new BadRequestException("Error creating lead employment history",error.message)
+      if (error instanceof Error) {
+        this.logger.error(error.message)
+      } else {
+        this.logger.error(error)
+      }
+      throw new BadRequestException("Error creating lead employment history",error instanceof Error ? error.message : String(error))
     } 
   }
 
@@ -64,7 +69,12 @@ export class LeadListenerService {
       return await queryRunner.updateOrCreate<LeadEmploymentHistory>(LeadEmploymentHistory,{lead:{id:lead.id}},leadEmploymentHistory)
     } catch (error) {
       queryRunner.rollbackTransaction()
-      throw new BadRequestException("Error creating lead employment history",error.message)
+      if (error instanceof Error) {
+        this.logger.error(error.message)
+      } else {
+        this.logger.error(error)
+      }
+      throw new BadRequestException("Error creating lead employment history",error instanceof Error ? error.message : String(error))
     } 
   }
 
@@ -83,7 +93,12 @@ export class LeadListenerService {
       return await data.queryRunner.updateOrCreate<LeadContactHistory>(LeadContactHistory,{lead:{id:data.lead.id}},leadEmploymentHistory)
     } catch (error) {
       data.queryRunner.rollbackTransaction()
-      throw new BadRequestException(error.message)
+      if (error instanceof Error) {
+        this.logger.error(error.message)
+      } else {
+        this.logger.error(error)
+      }
+      throw new BadRequestException(error instanceof Error ? error.message : String(error))
     } 
   }
 
@@ -115,8 +130,12 @@ export class LeadListenerService {
       return newOrganizationLead
     } catch (error) {
       data.queryRunner.rollbackTransaction()
-      this.logger.error(error.message)
-      throw new BadRequestException(error.message)
+      if (error instanceof Error) {
+        this.logger.error(error.message)
+      } else {
+        this.logger.error(error)
+      }
+      throw new BadRequestException(error instanceof Error ? error.message : String(error))
     }
   }
 
@@ -149,8 +168,12 @@ export class LeadListenerService {
       return newOrganizationLead
     } catch (error) {
       data.queryRunner.rollbackTransaction()
-      this.logger.error(error.message)
-      throw new BadRequestException(error.message)
+      if (error instanceof Error) {
+        this.logger.error(error.message)
+      } else {
+        this.logger.error(error)
+      }
+      throw new BadRequestException(error instanceof Error ? error.message : String(error))
     }
   }
 

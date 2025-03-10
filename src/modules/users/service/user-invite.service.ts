@@ -103,7 +103,7 @@ export class UserInviteService {
     try {
       return await this.jwtService.verifyInviteToken(token);
     } catch (error) {
-      if (error.message === 'Token has expired') {
+      if (error instanceof Error && error.message === 'Token has expired') {
         await this.removeUserInviteByInviteToken(token);
         throw new BadRequestException('Invite token has expired');
       }
