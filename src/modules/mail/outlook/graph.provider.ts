@@ -61,7 +61,12 @@ export class GraphProvider implements IEmailServerAPI{
 
       return response;
     } catch (error) {
-      throw new Error(`Failed to send draft: ${error.message}`);
+      if (error instanceof Error) {
+        console.error('Error details:', error.message);
+      } else {
+        console.error('Error details:', error);
+      }
+      throw new Error(`Failed to send draft: ${error instanceof Error ? error.message : String(error)}`);
     }
   }
 
@@ -75,7 +80,12 @@ export class GraphProvider implements IEmailServerAPI{
       });
       return response.data;
     } catch (error) {
-      throw new Error(`Failed to fetch user data: ${error.message}`);
+      if (error instanceof Error) {
+        console.error('Error details:', error.message);
+      } else {
+        console.error('Error details:', error);
+      }
+      throw new Error(`Failed to fetch user data: ${error instanceof Error ? error.message : String(error)}`);
     }
   }
 
@@ -108,7 +118,12 @@ export class GraphProvider implements IEmailServerAPI{
       return response.data;
     } catch (error) {
       this.logger.error(error)
-      throw new Error(`Failed to create draft: ${error.message}`);
+      if (error instanceof Error) {
+        console.error('Error details:', error.message);
+      } else {
+        console.error('Error details:', error);
+      }
+      throw new Error(`Failed to create draft: ${error instanceof Error ? error.message : String(error)}`);
     }
   }
 
@@ -124,8 +139,12 @@ export class GraphProvider implements IEmailServerAPI{
       return response.data;
     } catch (error) {
       // Log the error for more details
-      console.error('Error details:', error.response ? error.response.data : error.message);
-      throw new Error(`Failed to read emails: ${error.message}`);
+      if (error instanceof Error) {
+        console.error('Error details:', error.message);
+      } else {
+        console.error('Error details:', error);
+      }
+      throw new Error(`Failed to read emails: ${error instanceof Error ? error.message : String(error)}`);
     }
   }
 
@@ -160,7 +179,12 @@ export class GraphProvider implements IEmailServerAPI{
       });
       return response.data;
     }catch (error) {
-      throw new Error(`Failed to get threads: ${error.message}`);
+      if (error instanceof Error) {
+        console.error('Error details:', error.message);
+      } else {
+        console.error('Error details:', error);
+      }
+      throw new Error(`Failed to get threads: ${error instanceof Error ? error.message : String(error)}`);
     }
   }
 }

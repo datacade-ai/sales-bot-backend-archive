@@ -29,7 +29,11 @@ export class ApolloService {
       return {total_companies: response.data.pagination.total_entries};
       //return response.data
     } catch (error) {
-      console.error('Error fetching companies:', error.response ? error.response.data : error.message);
+      if (error instanceof Error) {
+        console.error('Error fetching companies:', error.message);
+      } else {
+        console.error('Error fetching companies:', error);
+      }
       throw error;
     }
   }
