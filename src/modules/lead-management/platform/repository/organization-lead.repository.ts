@@ -131,4 +131,12 @@ export class OrganizationLeadRepository {
     })
     
   }
+
+  async getAllErroredLeads(){
+    return this.repository.find({
+      where:{
+        leadStatus:LeadStatus.ERROR_ON_RESEARCH
+      }
+    })
+  }
 }

@@ -10,6 +10,7 @@ import { Lead } from "../entities/leads.entity";
 import { Events } from "../../../../events/events.enum";
 import { EventEmitter2 } from "@nestjs/event-emitter";
 import { CompanyStorageService } from "../../lead-datastore/services/company-storage.service";
+import { Cron, CronExpression } from "@nestjs/schedule";
 
 @Injectable()
 export class LeadTransactionService {
@@ -132,6 +133,12 @@ export class LeadTransactionService {
         for (const lead of erroredLeads){
             await this.generateResearchData(lead.id)
         }
+    }
+
+    @Cron(CronExpression.EVERY_30_MINUTES)
+    async runFlowFromResearchForAllErroredLeads(){
+        const erroredLeads = await this.organizationLeadRepository.getAllErroredLeads();
+        await Promise.all(erroredLeads.map(lead => this.generateResearchData(lead.id)));
     }
 
     async generateResearchData(organizationLeadId:number){
