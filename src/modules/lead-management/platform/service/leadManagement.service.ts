@@ -570,9 +570,16 @@ export class LeadManagementService {
 
     @OnEvent(Events.MARK_LEAD_AS_IN_WORKFLOW)
     async markLeadAsInWorkflow(organizationLeadId:number){
+        //log for debugging - will remove later
+        console.log("marking lead as in workflow", organizationLeadId)
+
         await this.organizationLeadRepository.update(organizationLeadId,{
             leadStatus: LeadStatus.IN_WORKFLOW
+        }).catch((error)=>{
+            throw new BadRequestException(error)
         })
+
+        console.log("lead status updated to in workflow", organizationLeadId)        
     }
 
     async addLinkedinAccountsToLeads(){
