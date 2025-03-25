@@ -20,6 +20,7 @@ import { LeadContactHistory } from "../entities/leadContactHistory.entity";
 import { LeadEmploymentHistory } from "../entities/leadEmploymentHistory.entity";
 import { Lead } from "../entities/leads.entity";
 import { OrganizationLead } from "../entities/organizationLeads.entity";
+import { EmailReplyParams } from "src/modules/mail/send-grid/dtos/reply.dto";
 
 
 @Injectable()
@@ -202,7 +203,9 @@ export class LeadListenerService {
           lead:true,
           campaign:{
             baseColumn:{
-              userOrganization:true
+              userOrganization:{
+                user: true
+              }
             }
           }
         }
@@ -213,7 +216,8 @@ export class LeadListenerService {
     }
 
     const { photoURL, firstName, lastName } = organizationLead.lead
-    const { userId} = organizationLead.campaign.baseColumn.userOrganization
+    const { userOrganization} = organizationLead.campaign.baseColumn
+    const { userId, user } = userOrganization
     
     const data = {
       name: lastName ? `${firstName} ${lastName}`.trim() : firstName,
@@ -243,6 +247,13 @@ export class LeadListenerService {
         }
       }
     }
+
+    const replyDto:EmailReplyParams = {
+      to: user.email,
+      from: `${firstName} ${lastName}`.trim()
+    }
+    
+    this.eventEmitter.emit( Events.REPLY_RECEIVED_EMAIL,replyDto)
     this.eventEmitter.emit( Events.SEND_NOTIFICATION_EVENT, notificationEvent )
   }
 }
